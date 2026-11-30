@@ -21,7 +21,7 @@ done
 check shellcheck -S warning -x "${shell_files[@]}"
 
 step "Python"
-for f in "$P"/usr/lib/carrel/panel-server.py "$P"/usr/lib/carrel/bin/carrel-{status,portal,panel-window}; do
+for f in "$P"/usr/lib/carrel/panel-server.py "$P"/usr/lib/carrel/bin/carrel-{status,portal,panel-window,touchpad}; do
   check python3 -c "import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])" "$f"
 done
 

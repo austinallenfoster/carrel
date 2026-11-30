@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Carrel control panel backend.
 
-Serves the small Wi-Fi / Bluetooth / apps / battery / power panel on 127.0.0.1 only.
+Serves the small Wi-Fi / Bluetooth / trackpad / apps / battery / power panel on 127.0.0.1 only.
 Runs as root (via systemd) so the writer account never needs admin rights:
 it can join, switch and forget Wi-Fi networks, and pair keyboards, mice and
 trackpads over Bluetooth, through this panel, and nothing else.
@@ -37,9 +37,9 @@ def panel_page(raw):
     """The panel page, with the shortcut keys shown the way this keyboard works."""
     page = raw.decode("utf-8")
     if read_conf().get("MAC_SHORTCUTS", "1") == "1":
-        page = page.replace("Esc closes this panel", "Esc or Cmd+Option+W closes this panel")
+        page = page.replace("Esc closes this panel", "Esc or ⌘⌥W to close")
     else:
-        page = page.replace("Esc closes this panel", "Esc or Ctrl+Alt+W closes this panel")
+        page = page.replace("Esc closes this panel", "Esc or Ctrl+Alt+W to close")
         page = page.replace("<kbd>⌘</kbd><kbd>Tab</kbd>", "<kbd>Alt</kbd><kbd>Tab</kbd>")
         page = page.replace("<kbd>⌘</kbd>", "<kbd>Ctrl</kbd>").replace("<kbd>⌥</kbd>", "<kbd>Alt</kbd>")
         page = page.replace("⌘ works like a PC's Ctrl key", "Ctrl is Ctrl")
@@ -58,6 +58,55 @@ DEFAULT_APP_FILE = os.path.join(STATE_DIR, "default-app")
 BLOCKED_FILE = os.path.join(STATE_DIR, "blocked.json")
 BLOCKED_KEEP = 200
 blocked_lock = threading.Lock()
+
+
+# ---- trackpad: settings the writer's screen applies (carrel-touchpad, run by carrel-watch)
+TOUCHPAD_FILE = os.path.join(STATE_DIR, "touchpad.json")
+TOUCHPAD_CHOICES = {
+    "scroll": ("slowest", "slow", "normal", "fast", "fastest"),
+    "pointer": ("slow", "normal", "fast"),
+}
+
+
+def on_a_mac():
+    try:
+        with open("/sys/class/dmi/id/sys_vendor") as fh:
+            return "apple" in fh.read().lower()
+    except OSError:
+        return False
+
+
+def touchpad_settings():
+    # Same defaults as carrel-touchpad: natural scrolling on Macs, traditional on PCs.
+    settings = {"scroll": "normal", "natural": on_a_mac(), "tap": True, "pointer": "normal"}
+    try:
+        with open(TOUCHPAD_FILE) as fh:
+            saved = json.load(fh)
+    except (OSError, ValueError):
+        saved = {}
+    if isinstance(saved, dict):
+        for key, value in saved.items():
+            if key in TOUCHPAD_CHOICES and value in TOUCHPAD_CHOICES[key]:
+                settings[key] = value
+            elif key in ("natural", "tap") and isinstance(value, bool):
+                settings[key] = value
+    return settings
+
+
+def set_touchpad(body):
+    settings = touchpad_settings()
+    for key, value in body.items():
+        if key in TOUCHPAD_CHOICES and value in TOUCHPAD_CHOICES[key]:
+            settings[key] = value
+        elif key in ("natural", "tap") and isinstance(value, bool):
+            settings[key] = value
+    os.makedirs(STATE_DIR, exist_ok=True)
+    tmp = TOUCHPAD_FILE + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(settings, fh)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, TOUCHPAD_FILE)
+    return {"ok": True, **settings}
 
 
 # ---- writing apps ---------------------------------------------------------------------
@@ -696,6 +745,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, BT.status())
         if url.path == "/api/apps":
             return self.send(200, apps_status())
+        if url.path == "/api/touchpad":
+            return self.send(200, touchpad_settings())
         if url.path == "/api/blocked":
             return self.send(200, {"blocked": read_blocked()})
         if url.path == "/api/networks":
@@ -737,6 +788,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, note_blocked(body.get("url", ""), body.get("frame")))
         if path == "/api/blocked/clear":
             return self.send(200, clear_blocked())
+        if path == "/api/touchpad":
+            return self.send(200, set_touchpad(body))
+        if path == "/api/reboot":
+            self.send(200, {"ok": True})
+            subprocess.Popen(["systemctl", "reboot"])
+            return None
         if path == "/api/poweroff":
             self.send(200, {"ok": True})
             subprocess.Popen(["systemctl", "poweroff"])

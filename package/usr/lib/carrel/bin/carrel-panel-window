@@ -44,7 +44,7 @@ class PanelApp(Gtk.Application):
         view.connect("decide-policy", self.only_the_panel)
         view.connect("create", lambda *_: None)        # no pop-up windows
         view.connect("close", lambda *_: self.quit())  # page's Esc handler calls window.close()
-        tab = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in ("wifi", "bluetooth", "apps", "welcome", "shortcuts") else "wifi"
+        tab = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in ("wifi", "bluetooth", "trackpad", "apps", "welcome", "shortcuts") else "wifi"
         view.load_uri(PANEL_URL + "#" + tab)
 
         self.win.add(view)

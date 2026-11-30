@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Applies the trackpad settings from the panel (scrolling speed and direction, tap to
+click, pointer speed) to the Carrel screen. Run by carrel-watch at start and whenever
+the settings change. No settings saved yet: natural scrolling on a Mac, traditional
+on a PC, normal speeds."""
+import json
+import subprocess
+
+SETTINGS = "/var/lib/carrel/touchpad.json"
+SCROLL = {"slowest": 0.15, "slow": 0.25, "normal": 0.4, "fast": 0.7, "fastest": 1.0}
+POINTER = {"slow": -0.3, "normal": 0.0, "fast": 0.3}
+
+
+def on_a_mac():
+    try:
+        with open("/sys/class/dmi/id/sys_vendor") as fh:
+            return "apple" in fh.read().lower()
+    except OSError:
+        return False
+
+
+def main():
+    s = {"scroll": "normal", "natural": on_a_mac(), "tap": True, "pointer": "normal"}
+    try:
+        with open(SETTINGS) as fh:
+            saved = json.load(fh)
+        if isinstance(saved, dict):
+            s.update(saved)
+    except (OSError, ValueError):
+        pass
+    on_off = lambda v: "enabled" if v is True else "disabled"   # noqa: E731
+    commands = [
+        f"scroll_factor {SCROLL.get(s['scroll'], SCROLL['normal'])}",
+        f"natural_scroll {on_off(s['natural'])}",
+        f"tap {on_off(s['tap'])}",
+        f"pointer_accel {POINTER.get(s['pointer'], 0.0)}",
+    ]
+    for c in commands:
+        subprocess.run(["swaymsg", f"input type:touchpad {c}"],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=False)
+
+
+if __name__ == "__main__":
+    main()

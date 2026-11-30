@@ -199,6 +199,11 @@ check_running() {
   # The top bar is dark (#1c1b19); look at the screen's top-left corner.
   local px; px=$(convert "$OUT/pkg-desktop.png" -crop 1x1+4+4 -depth 8 txt:- 2>/dev/null | grep -o '#[0-9A-F]\{6\}' | head -n 1)
   if [[ $px == "#1C1B19" ]]; then pass "Top bar visible on screen"; else flunk "Top bar not visible on screen (top-left pixel $px)"; fi
+  # The quill at the top left of the bar: some light pixels there.
+  local bright; bright=$(convert "$OUT/pkg-desktop.png" -crop 24x18+2+1 -colorspace Gray -format '%[fx:maxima]' info: 2>/dev/null)
+  if awk -v b="${bright:-0}" 'BEGIN { exit !(b > 0.6) }'; then pass "Quill at the top left of the bar"; else flunk "No quill at the top left of the bar (brightest $bright)"; fi
+  if vm "curl -fsS -H 'X-Writerdeck: 1' -H 'Content-Type: application/json' -d '{\"scroll\": \"slow\"}' http://127.0.0.1:8099/api/touchpad" | grep -q '"scroll": "slow"' \
+     && vm "grep -q '\"slow\"' /var/lib/carrel/touchpad.json"; then pass "Trackpad settings saved from the panel"; else flunk "Trackpad settings not saved"; fi
   local uid; uid=$(vm id -u writer 2>/dev/null)
   for s in greetd carrel-panel NetworkManager; do
     if vm "systemctl is-active --quiet $s"; then pass "$s running"; else flunk "$s not running"; fi

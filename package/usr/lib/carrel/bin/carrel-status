@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Carrel status bar: Docs · Word · ⌘ Shortcuts · Bluetooth · Wi-Fi · battery · clock.
+"""Carrel status bar: quill · Docs · Word · ⌘ Shortcuts · Bluetooth · Wi-Fi · battery · clock.
 
 Feeds sway's built-in bar (i3bar JSON protocol). The app names switch between the
 writing apps (the one showing is bright); clicking anything else opens the panel.
+The quill sits at the far left (its block stretches across the empty part of the
+bar, so the whole left side opens the panel too).
 While a pop-up window is open on this screen (something Docs or Word opened, or the
 Wi-Fi login window), a "✕ Close" button appears at the left; clicking it closes the
 pop-up and leaves the writing app alone. Updates every 5 seconds, right away after a
@@ -26,6 +28,10 @@ APPS_DIR = os.environ.get("CARREL_APPS_DIR", "/usr/lib/carrel/apps")
 # windows (whose app_id starts with "chrome-"), and the Wi-Fi login window. Only the
 # ones on the screen you're looking at.
 POPUPS = ['[workspace=__focused__ app_id="^chromium"]', '[workspace=__focused__ app_id="io.carrel.portal"]']
+# Must match the bar settings in sway.conf.
+BAR_FONT = "DejaVu Sans 10"
+EDGE_PADDING = 10
+QUILL = "\ue000"   # Carrel's pixel quill, from the Carrel Icons font
 # Which panel tab each part of the bar opens.
 TABS = {"shortcuts": "shortcuts", "bluetooth": "bluetooth"}
 
@@ -118,6 +124,55 @@ def battery():
     return None
 
 
+_layout = None
+
+
+def text_width(text):
+    """Width in pixels of text in the bar's font, as swaybar draws it."""
+    global _layout
+    if _layout is None:
+        try:
+            import gi
+            gi.require_version("Pango", "1.0")
+            gi.require_version("PangoCairo", "1.0")
+            from gi.repository import Pango, PangoCairo
+            ctx = PangoCairo.FontMap.get_default().create_context()
+            PangoCairo.context_set_resolution(ctx, 96)
+            _layout = Pango.Layout.new(ctx)
+            _layout.set_font_description(Pango.FontDescription.from_string(BAR_FONT))
+        except (ImportError, ValueError):
+            _layout = False
+    if not _layout:
+        return 8 * len(text)   # rough fallback
+    _layout.set_text(text, -1)
+    return _layout.get_pixel_size()[0]
+
+
+def bar_width():
+    try:
+        outs = json.loads(run(["swaymsg", "-t", "get_outputs"]) or "[]")
+        out = next((o for o in outs if o.get("focused")), None) or next(o for o in outs if o.get("active"))
+        return int(out["rect"]["width"])
+    except (ValueError, StopIteration, KeyError, TypeError):
+        return 0
+
+
+def with_quill(blocks):
+    """Put the quill at the far left: its block takes up all the room the others leave."""
+    # Pango markup names the font: other fonts use this private character for other things.
+    quill = {"name": "quill", "full_text": f' <span font_family="Carrel Icons">{QUILL}</span>',
+             "markup": "pango", "separator": False, "separator_block_width": 0, "align": "left",
+             "color": "#ece8df"}
+    width = bar_width()
+    if width:
+        used = EDGE_PADDING + sum(text_width(b["full_text"]) for b in blocks)
+        used += sum(b.get("separator_block_width", 9) for b in blocks[:-1])
+        room = width - used - 6   # a few pixels to spare, so it's never cut off
+        if room > 30:
+            quill["min_width"] = room
+    return [quill] + blocks
+
+
 def block(name, text, color=None):
     b = {"name": name, "full_text": f" {text} ", "separator": False, "separator_block_width": 14}
     if color:
@@ -196,7 +251,7 @@ def line():
     if bat:
         blocks.append(block("battery", *bat))
     blocks.append(block("clock", time.strftime("%-I:%M %p")))
-    return blocks
+    return with_quill(blocks)
 
 
 def listen_for_clicks():
