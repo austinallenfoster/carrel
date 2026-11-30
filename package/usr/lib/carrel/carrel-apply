@@ -74,7 +74,14 @@ rm -f "$tmp"
 # --- internet-picture block -------------------------------------------------------
 # NetworkManager runs a small local name server; it answers "nowhere" for picture servers.
 if [[ $BLOCK_WEB_PICTURES == 1 ]]; then
-  printf '# Managed by Carrel (carrel-apply).\n[main]\ndns=dnsmasq\n' > /etc/NetworkManager/conf.d/10-carrel-dns.conf
+  # rc-manager=file: NetworkManager points the system at its own name server directly.
+  printf '# Managed by Carrel (carrel-apply).\n[main]\ndns=dnsmasq\nrc-manager=file\n' > /etc/NetworkManager/conf.d/10-carrel-dns.conf
+  # If systemd-resolved runs the name lookups instead (some Debian images), it would
+  # route around the block: hand lookups to NetworkManager from the next start.
+  if [[ -L /etc/resolv.conf ]] && readlink /etc/resolv.conf | grep -q systemd; then
+    cp --remove-destination "$(readlink -f /etc/resolv.conf)" /etc/resolv.conf   # lookups keep working until then
+    systemctl disable systemd-resolved.service >/dev/null 2>&1 || true
+  fi
   {
     echo "# Managed by Carrel (carrel-apply): no pictures from the internet."
     for host in $PICTURE_HOSTS; do
