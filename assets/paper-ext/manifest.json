@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Writerdeck paper mode",
+  "version": "1.0",
+  "description": "Shows Google Docs in grayscale when paper mode is on.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyi2GkOmOn8KV+HYB5vG3atoE+GcHbQ8EinOkfavpG+msRy/LGlCfol+qNmXFXmoLv9301dZWlDeW32OLqv0AmFn0N651uJFi9mE2FcPjtlajOwe9awtPNYax0VzQb+Jx9BSrFcxi7RED6ZYatiq5Zn++VUdBDbQFtCA+ZE0cXepAqRmDYflDW+eIOuWaKgFa3kHDuu8zG1gsnbfDbC7a0Nfwm0NXTaDtINKUfFPj2QfzhnABBUNSKhvQZcjqWQ7jnR3kAK7hIw0MYUaOR0X7Jsiuor4Qb748EF+BoZYrgQgHK76rAMoseSCuAsEqRU6K68ch6ea5qZKQZYMQgxDAfQIDAQAB",
+  "host_permissions": [
+    "http://127.0.0.1:@@PORT@@/*",
+    "https://docs.google.com/*"
+  ],
+  "background": {
+    "service_worker": "bg.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://docs.google.com/*"
+      ],
+      "js": [
+        "paper.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "update_url": "http://127.0.0.1:@@PORT@@/paper-update.xml",
+  "permissions": [
+    "scripting"
+  ]
+}

@@ -1,0 +1,658 @@
+#!/usr/bin/env python3
+"""Carrel control panel backend.
+
+Serves the small Wi-Fi / Bluetooth / battery / power panel on 127.0.0.1 only.
+Runs as root (via systemd) so the writer account never needs admin rights:
+it can join, switch and forget Wi-Fi networks, and pair keyboards, mice and
+trackpads over Bluetooth, through this panel, and nothing else.
+"""
+import glob
+import json
+import os
+import random
+import re
+import subprocess
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
+
+PORT = int(os.environ.get("CARREL_PANEL_PORT", "8099"))
+HTML_PATH = os.environ.get("CARREL_PANEL_HTML", "/usr/lib/carrel/panel.html")
+CONF_PATH = os.environ.get("CARREL_CONF", "/etc/carrel/carrel.conf")
+
+
+def read_conf():
+    """KEY="value" settings from carrel.conf (the keyholder's settings file)."""
+    import shlex
+    try:
+        with open(CONF_PATH) as fh:
+            words = shlex.split(fh.read(), comments=True)
+    except (OSError, ValueError):
+        return {}
+    return dict(w.split("=", 1) for w in words if "=" in w)
+
+
+def panel_page(raw):
+    """The panel page, with the shortcut keys shown the way this keyboard works."""
+    page = raw.decode("utf-8")
+    if read_conf().get("MAC_SHORTCUTS", "1") == "1":
+        page = page.replace("Esc closes this panel", "Esc or Cmd+Option+W closes this panel")
+    else:
+        page = page.replace("Esc closes this panel", "Esc or Ctrl+Alt+W closes this panel")
+        page = page.replace("<kbd>⌘</kbd>", "<kbd>Ctrl</kbd>").replace("<kbd>⌥</kbd>", "<kbd>Alt</kbd>")
+        page = page.replace("⌘ works like a PC's Ctrl key", "Ctrl is Ctrl")
+    return page.encode("utf-8")
+LIB_DIR = os.environ.get("CARREL_LIB_DIR", "/usr/lib/carrel")
+# The browser installs the paper-mode add-on from here (named in the browser policy).
+STATIC = {"/paper-update.xml": ("paper-update.xml", "text/xml"),
+          "/paper.crx": ("paper.crx", "application/x-chrome-extension")}
+RUN_DIR = os.environ.get("CARREL_RUN_DIR", "/run/carrel")
+PORTAL_FLAG = os.path.join(RUN_DIR, "portal-request")
+STATE_DIR = os.environ.get("CARREL_STATE_DIR", "/var/lib/carrel")
+PAPER_FILE = os.path.join(STATE_DIR, "paper-mode")
+ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
+
+
+def run(args, timeout=45):
+    try:
+        p = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        return p.returncode, p.stdout, p.stderr
+    except subprocess.TimeoutExpired:
+        return 1, "", "timed out"
+    except FileNotFoundError as exc:
+        return 1, "", str(exc)
+
+
+def split_terse(line):
+    """Split one line of `nmcli -t` output. nmcli escapes ':' and '\\' with a backslash."""
+    fields, cur, escaped = [], [], False
+    for ch in line:
+        if escaped:
+            cur.append(ch)
+            escaped = False
+        elif ch == "\\":
+            escaped = True
+        elif ch == ":":
+            fields.append("".join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+    fields.append("".join(cur))
+    return fields
+
+
+def known_wifi():
+    _, out, _ = run(["nmcli", "-t", "-f", "NAME,TYPE", "connection", "show"])
+    names = set()
+    for line in out.splitlines():
+        f = split_terse(line)
+        if len(f) >= 2 and f[1] == "802-11-wireless":
+            names.add(f[0])
+    return names
+
+
+def wifi_device_present():
+    _, out, _ = run(["nmcli", "-t", "-f", "TYPE", "device"])
+    return any(line.strip() == "wifi" for line in out.splitlines())
+
+
+def battery():
+    for bat in sorted(glob.glob("/sys/class/power_supply/BAT*")):
+        try:
+            with open(os.path.join(bat, "capacity")) as fh:
+                cap = int(fh.read().strip())
+            with open(os.path.join(bat, "status")) as fh:
+                state = fh.read().strip()
+            return {"battery": cap, "charging": state in ("Charging", "Full", "Not charging")}
+        except (OSError, ValueError):
+            continue
+    return {"battery": None, "charging": False}
+
+
+def status():
+    _, out, _ = run(["nmcli", "-t", "-f", "CONNECTIVITY", "general"])
+    connectivity = out.strip() or "unknown"
+    _, out, _ = run(["nmcli", "-t", "-f", "ACTIVE,SSID", "device", "wifi"])
+    ssid = ""
+    for line in out.splitlines():
+        f = split_terse(line)
+        if len(f) >= 2 and f[0] == "yes":
+            ssid = f[1]
+            break
+    result = {"connectivity": connectivity, "ssid": ssid, "wifi_ok": wifi_device_present()}
+    result.update(battery())
+    return result
+
+
+def networks(rescan):
+    args = ["nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list",
+            "--rescan", "yes" if rescan else "auto"]
+    _, out, _ = run(args)
+    known = known_wifi()
+    best = {}
+    for line in out.splitlines():
+        f = split_terse(line)
+        if len(f) < 4 or not f[1].strip():
+            continue  # hidden networks have no name
+        ssid, security = f[1], f[3].strip()
+        try:
+            signal = int(f[2] or 0)
+        except ValueError:
+            signal = 0
+        entry = best.setdefault(ssid, {
+            "ssid": ssid, "signal": 0, "in_use": False, "known": ssid in known,
+            "secure": False, "enterprise": False,
+        })
+        entry["signal"] = max(entry["signal"], signal)
+        entry["in_use"] = entry["in_use"] or f[0].strip() == "*"
+        entry["secure"] = entry["secure"] or security not in ("", "--")
+        entry["enterprise"] = entry["enterprise"] or "802.1X" in security
+    return sorted(best.values(), key=lambda n: (not n["in_use"], not n["known"], -n["signal"]))
+
+
+def friendly(err):
+    text = (err or "").strip()
+    low = text.lower()
+    if "secrets were required" in low or "psk" in low or "password" in low:
+        return "That password didn't work. Check it and try again."
+    if "no network with ssid" in low:
+        return "That network is out of range right now. Try Rescan."
+    if "timed out" in low or "timeout" in low:
+        return "The network didn't answer in time. Try again."
+    if not text:
+        return "Couldn't connect to that network."
+    return "Couldn't connect: " + text.splitlines()[-1][:200]
+
+
+def connect(ssid, password):
+    if not ssid or len(ssid) > 64:
+        return {"ok": False, "error": "That network name doesn't look right."}
+    if len(password) > 128:
+        return {"ok": False, "error": "That password is too long."}
+    known = known_wifi()
+    if ssid in known and not password:
+        rc, _, err = run(["nmcli", "--wait", "30", "connection", "up", "id", ssid])
+        if rc != 0:
+            return {"ok": False, "error": friendly(err), "need_password": True}
+        return {"ok": True}
+    if ssid in known:
+        # New password for a saved network: try it, and put the old one back if it fails.
+        _, old, _ = run(["nmcli", "-s", "-g", "802-11-wireless-security.psk", "connection", "show", "id", ssid])
+        run(["nmcli", "connection", "modify", "id", ssid, "802-11-wireless-security.psk", password])
+        rc, _, err = run(["nmcli", "--wait", "30", "connection", "up", "id", ssid])
+        if rc != 0:
+            run(["nmcli", "connection", "modify", "id", ssid, "802-11-wireless-security.psk", old.strip()])
+            return {"ok": False, "error": friendly(err), "need_password": True}
+        return {"ok": True}
+    args = ["nmcli", "--wait", "30", "device", "wifi", "connect", ssid]
+    if password:
+        args += ["password", password]
+    rc, _, err = run(args)
+    if rc != 0:
+        run(["nmcli", "connection", "delete", "id", ssid])  # don't keep a broken profile
+        return {"ok": False, "error": friendly(err), "need_password": True}
+    return {"ok": True}
+
+
+def forget(ssid):
+    if ssid not in known_wifi():
+        return {"ok": False, "error": "That isn't a saved Wi-Fi network."}
+    rc, _, err = run(["nmcli", "connection", "delete", "id", ssid])
+    return {"ok": rc == 0, "error": "" if rc == 0 else friendly(err)}
+
+
+def paper_on():
+    try:
+        with open(PAPER_FILE) as fh:
+            return fh.read().strip() == "on"
+    except OSError:
+        return False
+
+
+def set_paper(on):
+    os.makedirs(STATE_DIR, exist_ok=True)
+    with open(PAPER_FILE, "w") as fh:
+        fh.write("on\n" if on else "off\n")
+    os.chmod(PAPER_FILE, 0o644)
+    return {"ok": True, "on": bool(on)}
+
+
+def request_portal():
+    os.makedirs(RUN_DIR, exist_ok=True)
+    with open(PORTAL_FLAG, "w") as fh:
+        fh.write(str(time.time()))
+    os.chmod(PORTAL_FLAG, 0o644)
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------------------
+#  Bluetooth: keyboards, mice and trackpads only (talks to BlueZ over D-Bus)
+# ---------------------------------------------------------------------------
+try:
+    import gi
+    gi.require_version("Gio", "2.0")
+    from gi.repository import Gio, GLib
+except (ImportError, ValueError):          # no GObject bindings: the panel still does Wi-Fi
+    Gio = GLib = None
+
+BLUEZ = "org.bluez"
+HID_UUIDS = {"00001124-0000-1000-8000-00805f9b34fb",   # classic keyboards/mice (HID)
+             "00001812-0000-1000-8000-00805f9b34fb"}   # Bluetooth LE keyboards/mice (HOGP)
+INPUT_ICONS = ("input-keyboard", "input-mouse", "input-tablet", "input-gaming")
+MAC_RE = re.compile(r"^[0-9A-F]{2}(:[0-9A-F]{2}){5}$")
+AGENT_PATH = "/io/carrel/agent"
+AGENT_XML = """<node><interface name="org.bluez.Agent1">
+  <method name="Release"/>
+  <method name="RequestPinCode"><arg type="o" direction="in"/><arg type="s" direction="out"/></method>
+  <method name="DisplayPinCode"><arg type="o" direction="in"/><arg type="s" direction="in"/></method>
+  <method name="RequestPasskey"><arg type="o" direction="in"/><arg type="u" direction="out"/></method>
+  <method name="DisplayPasskey"><arg type="o" direction="in"/><arg type="u" direction="in"/><arg type="q" direction="in"/></method>
+  <method name="RequestConfirmation"><arg type="o" direction="in"/><arg type="u" direction="in"/></method>
+  <method name="RequestAuthorization"><arg type="o" direction="in"/></method>
+  <method name="AuthorizeService"><arg type="o" direction="in"/><arg type="s" direction="in"/></method>
+  <method name="Cancel"/>
+</interface></node>"""
+BT_ERRORS = {
+    "AuthenticationFailed": "The code didn't match. Try again, type the code exactly, then press Enter.",
+    "AuthenticationCanceled": "Pairing was canceled.",
+    "AuthenticationRejected": "The device said no. Put it in pairing mode and try again.",
+    "AuthenticationTimeout": "It took too long. Try again, and type the code right away.",
+    "ConnectionAttemptFailed": "Couldn't reach it. Make sure it's on and in pairing mode, then try again.",
+    "InProgress": "Already working on it. Give it a moment.",
+    "NotReady": "Bluetooth is still starting. Try again in a few seconds.",
+}
+
+
+def kind_of(icon, dev_class):
+    if icon == "input-keyboard":
+        return "keyboard"
+    if icon == "input-mouse":
+        return "mouse"
+    if icon == "input-tablet":
+        return "trackpad"
+    if icon == "input-gaming":
+        return "controller"
+    if (dev_class >> 8) & 0x1F == 0x05:     # Bluetooth "peripheral" class: keyboards and pointers
+        return "keyboard" if dev_class & 0x40 else "mouse" if dev_class & 0x80 else "input device"
+    return ""
+
+
+class Bluetooth:
+    """Pairing and connecting input devices. Our pairing helper (a BlueZ "agent")
+    only says yes while the panel is pairing that exact device, and only to
+    keyboard/mouse services, so nothing else can sneak a connection in."""
+
+    def __init__(self):
+        self.bus = None
+        self.agent_ok = False
+        self.pending = None      # device being paired
+        self.prompt = None       # code the writer types on the keyboard
+        self.result = None       # last pairing outcome, shown in the panel
+        self.names = {}
+        self.discover_until = 0
+        if Gio is None:
+            return
+        ready = threading.Event()
+        threading.Thread(target=self._loop, args=(ready,), daemon=True).start()
+        ready.wait(5)
+
+    def _loop(self, ready):
+        try:
+            bus_type = Gio.BusType.SESSION if os.environ.get("CARREL_BT_BUS") == "session" else Gio.BusType.SYSTEM
+            self.bus = Gio.bus_get_sync(bus_type, None)
+            node = Gio.DBusNodeInfo.new_for_xml(AGENT_XML)
+            self.bus.register_object(AGENT_PATH, node.interfaces[0], self._agent_call, None, None)
+            self.bus.signal_subscribe("org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged",
+                                      "/org/freedesktop/DBus", BLUEZ, Gio.DBusSignalFlags.NONE,
+                                      self._bluez_restarted)
+        except Exception:        # no system bus (or no BlueZ): Bluetooth just shows as unavailable
+            self.bus = None
+        ready.set()
+        if self.bus:
+            GLib.MainLoop().run()
+
+    def _bluez_restarted(self, *_args):
+        self.agent_ok = False
+
+    # --- D-Bus helpers ------------------------------------------------------
+    def call(self, path, iface, method, args=None, timeout=10000):
+        return self.bus.call_sync(BLUEZ, path, iface, method, args, None,
+                                  Gio.DBusCallFlags.NONE, timeout, None)
+
+    def set_prop(self, path, iface, prop, value):
+        self.call(path, "org.freedesktop.DBus.Properties", "Set",
+                  GLib.Variant("(ssv)", (iface, prop, value)))
+
+    def objects(self):
+        reply = self.call("/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects")
+        return reply.unpack()[0]
+
+    def adapter(self, objs=None):
+        objs = objs if objs is not None else self.objects()
+        for path in sorted(objs):
+            if "org.bluez.Adapter1" in objs[path]:
+                return path, objs[path]["org.bluez.Adapter1"]
+        return None, None
+
+    def device_path(self, address):
+        address = str(address).upper()
+        if not MAC_RE.match(address):
+            return None
+        objs = self.objects()
+        for path, ifaces in objs.items():
+            dev = ifaces.get("org.bluez.Device1")
+            if dev and dev.get("Address", "").upper() == address:
+                return path
+        return None
+
+    def ensure_agent(self):
+        if self.agent_ok:
+            return
+        try:
+            self.call("/org/bluez", "org.bluez.AgentManager1", "RegisterAgent",
+                      GLib.Variant("(os)", (AGENT_PATH, "KeyboardDisplay")))
+        except GLib.Error as exc:
+            if "AlreadyExists" not in str(exc):
+                raise
+        self.call("/org/bluez", "org.bluez.AgentManager1", "RequestDefaultAgent",
+                  GLib.Variant("(o)", (AGENT_PATH,)))
+        self.agent_ok = True
+
+    @staticmethod
+    def friendly(exc):
+        text = str(exc)
+        for key, message in BT_ERRORS.items():
+            if key in text:
+                return message
+        return "That didn't work. Turn the device off and on, put it in pairing mode, and try again."
+
+    # --- the pairing helper (BlueZ calls these) ------------------------------
+    def _agent_call(self, _conn, _sender, _path, _iface, method, params, invocation):
+        args = params.unpack()
+        dev = args[0] if args else None
+        name = self.names.get(dev, "the device")
+
+        def reject():
+            invocation.return_dbus_error("org.bluez.Error.Rejected", "Not allowed")
+
+        def new_code():
+            return random.SystemRandom().randint(0, 999999)
+
+        if method in ("RequestPinCode", "RequestPasskey", "RequestConfirmation", "RequestAuthorization") \
+                and dev != self.pending:
+            return reject()                     # only the device the writer chose to pair
+        if method == "RequestPinCode":
+            code = f"{new_code():06d}"
+            self.prompt = {"device": name, "code": code}
+            return invocation.return_value(GLib.Variant("(s)", (code,)))
+        if method == "RequestPasskey":
+            code = new_code()
+            self.prompt = {"device": name, "code": f"{code:06d}"}
+            return invocation.return_value(GLib.Variant("(u)", (code,)))
+        if method == "DisplayPinCode":
+            self.prompt = {"device": name, "code": str(args[1])}
+        elif method == "DisplayPasskey":
+            self.prompt = {"device": name, "code": f"{args[1]:06d}", "typed": int(args[2])}
+        elif method == "RequestConfirmation":
+            self.prompt = {"device": name, "code": f"{args[1]:06d}", "confirm": True}
+        elif method == "AuthorizeService":
+            if str(args[1]).lower() not in HID_UUIDS:
+                return reject()                 # keyboards and mice only: no audio, files or networking
+        elif method == "Cancel":
+            self.prompt = None
+        elif method == "Release":
+            self.agent_ok = False
+        invocation.return_value(None)
+
+    # --- what the panel asks for ---------------------------------------------
+    def status(self):
+        if self.bus is None:
+            return {"available": False}
+        try:
+            objs = self.objects()
+        except GLib.Error:
+            return {"available": False}
+        apath, adapter = self.adapter(objs)
+        if not apath:
+            return {"available": False}
+        if self.discover_until and time.time() > self.discover_until:
+            self.stop_scan()
+        devices = []
+        for path, ifaces in objs.items():
+            dev = ifaces.get("org.bluez.Device1")
+            if not dev or not path.startswith(apath + "/"):
+                continue
+            kind = kind_of(dev.get("Icon", ""), int(dev.get("Class", 0)))
+            paired = bool(dev.get("Paired"))
+            name = dev.get("Name") or ""
+            if not paired and (not kind or not name):
+                continue                        # only named keyboards, mice and trackpads
+            self.names[path] = name or dev.get("Alias", "device")
+            devices.append({"address": dev.get("Address", ""), "name": self.names[path],
+                            "kind": kind or "device", "paired": paired,
+                            "connected": bool(dev.get("Connected")), "rssi": int(dev.get("RSSI", -999))})
+        devices.sort(key=lambda d: (not d["connected"], not d["paired"], -d["rssi"], d["name"].lower()))
+        return {"available": True, "powered": bool(adapter.get("Powered")),
+                "discovering": bool(adapter.get("Discovering")), "devices": devices[:30],
+                "pairing": self.pending is not None, "prompt": self.prompt, "result": self.result}
+
+    def power(self, on):
+        if self.bus is None:
+            return {"ok": False, "error": "Bluetooth isn't available on this computer."}
+        if on:
+            for soft in glob.glob("/sys/class/rfkill/rfkill*/soft"):
+                try:
+                    with open(os.path.join(os.path.dirname(soft), "type")) as fh:
+                        if fh.read().strip() == "bluetooth":
+                            with open(soft, "w") as out:
+                                out.write("0")
+                except OSError:
+                    pass
+        try:
+            apath, _ = self.adapter()
+            if not apath:
+                return {"ok": False, "error": "No Bluetooth adapter found."}
+            self.set_prop(apath, "org.bluez.Adapter1", "Powered", GLib.Variant("b", bool(on)))
+            return {"ok": True}
+        except GLib.Error as exc:
+            return {"ok": False, "error": self.friendly(exc)}
+
+    def scan(self):
+        if self.bus is None:
+            return {"ok": False, "error": "Bluetooth isn't available on this computer."}
+        try:
+            apath, adapter = self.adapter()
+            if not apath:
+                return {"ok": False, "error": "No Bluetooth adapter found."}
+            if not adapter.get("Powered"):
+                self.power(True)
+            self.ensure_agent()
+            try:
+                self.call(apath, "org.bluez.Adapter1", "SetDiscoveryFilter",
+                          GLib.Variant("(a{sv})", ({"Transport": GLib.Variant("s", "auto")},)))
+            except GLib.Error:
+                pass
+            try:
+                self.call(apath, "org.bluez.Adapter1", "StartDiscovery")
+            except GLib.Error as exc:
+                if "InProgress" not in str(exc):
+                    raise
+            self.discover_until = time.time() + 30
+            return {"ok": True}
+        except GLib.Error as exc:
+            return {"ok": False, "error": self.friendly(exc)}
+
+    def stop_scan(self):
+        self.discover_until = 0
+        try:
+            apath, adapter = self.adapter()
+            if apath and adapter.get("Discovering"):
+                self.call(apath, "org.bluez.Adapter1", "StopDiscovery")
+        except GLib.Error:
+            pass
+
+    def pair(self, address):
+        path = self.device_path(address) if self.bus else None
+        if not path:
+            return {"ok": False, "error": "That device isn't nearby anymore. Search again."}
+        if self.pending:
+            return {"ok": False, "error": "Already pairing. Finish that one first."}
+        try:
+            self.ensure_agent()
+        except GLib.Error as exc:
+            return {"ok": False, "error": self.friendly(exc)}
+        self.stop_scan()                        # pairing is more reliable without a search running
+        self.pending, self.prompt, self.result = path, None, None
+        threading.Thread(target=self._pair, args=(path,), daemon=True).start()
+        return {"ok": True}
+
+    def _pair(self, path):
+        name = self.names.get(path, "the device")
+        try:
+            try:
+                self.call(path, "org.bluez.Device1", "Pair", timeout=90000)
+            except GLib.Error as exc:
+                if "AlreadyExists" not in str(exc):
+                    raise
+            self.set_prop(path, "org.bluez.Device1", "Trusted", GLib.Variant("b", True))   # reconnect by itself
+            try:
+                self.call(path, "org.bluez.Device1", "Connect", timeout=20000)
+            except GLib.Error:
+                pass                            # many keyboards connect on their own a moment later
+            self.result = {"ok": True, "message": f"Paired with {name}."}
+        except GLib.Error as exc:
+            self.result = {"ok": False, "message": self.friendly(exc)}
+        finally:
+            self.pending, self.prompt = None, None
+
+    def device_action(self, address, action):
+        path = self.device_path(address) if self.bus else None
+        if not path:
+            return {"ok": False, "error": "That device isn't nearby anymore."}
+        try:
+            if action == "connect":
+                self.call(path, "org.bluez.Device1", "Connect", timeout=20000)
+            elif action == "disconnect":
+                self.call(path, "org.bluez.Device1", "Disconnect")
+            elif action == "forget":
+                adapter_path = path.rsplit("/", 1)[0]
+                self.call(adapter_path, "org.bluez.Adapter1", "RemoveDevice", GLib.Variant("(o)", (path,)))
+            return {"ok": True}
+        except GLib.Error as exc:
+            return {"ok": False, "error": self.friendly(exc)}
+
+
+BT = Bluetooth()
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "carrel"
+
+    def log_message(self, *_args):
+        pass
+
+    def send(self, code, body, ctype="application/json"):
+        data = body if isinstance(body, bytes) else json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def trusted(self, api):
+        # Only the panel page itself may call the API: right Host (blocks DNS rebinding)
+        # and a custom header (forces a CORS preflight we never answer).
+        if self.headers.get("Host") not in ALLOWED_HOSTS:
+            return False
+        return not api or self.headers.get("X-Writerdeck") == "1"
+
+    def do_GET(self):
+        url = urlsplit(self.path)
+        if url.path == "/":
+            if not self.trusted(api=False):
+                return self.send(403, {"error": "forbidden"})
+            try:
+                with open(HTML_PATH, "rb") as fh:
+                    page = panel_page(fh.read())
+            except OSError:
+                return self.send(500, {"error": "panel page missing"})
+            return self.send(200, page, "text/html; charset=utf-8")
+        if url.path in STATIC:
+            if not self.trusted(api=False):
+                return self.send(403, {"error": "forbidden"})
+            name, ctype = STATIC[url.path]
+            try:
+                with open(os.path.join(LIB_DIR, name), "rb") as fh:
+                    data = fh.read()
+            except OSError:
+                return self.send(404, {"error": "not found"})
+            return self.send(200, data, ctype)
+        if not self.trusted(api=True):
+            return self.send(403, {"error": "forbidden"})
+        if url.path == "/api/status":
+            return self.send(200, status())
+        if url.path == "/api/paper":
+            return self.send(200, {"on": paper_on()})
+        if url.path == "/api/connectivity":
+            args = ["nmcli", "networking", "connectivity"]
+            if parse_qs(url.query).get("check") == ["1"]:
+                args.append("check")
+            _, out, _ = run(args, timeout=20)
+            return self.send(200, {"connectivity": out.strip() or "unknown"})
+        if url.path == "/api/bt":
+            return self.send(200, BT.status())
+        if url.path == "/api/networks":
+            rescan = parse_qs(url.query).get("rescan") == ["1"]
+            return self.send(200, networks(rescan))
+        return self.send(404, {"error": "not found"})
+
+    def do_POST(self):
+        if not self.trusted(api=True):
+            return self.send(403, {"error": "forbidden"})
+        try:
+            length = max(0, min(int(self.headers.get("Content-Length") or 0), 4096))
+            body = json.loads(self.rfile.read(length) or b"{}")
+            if not isinstance(body, dict):
+                raise ValueError
+        except ValueError:
+            return self.send(400, {"error": "bad request"})
+        path = urlsplit(self.path).path
+        ssid = str(body.get("ssid", ""))
+        if path == "/api/connect":
+            return self.send(200, connect(ssid, str(body.get("password", ""))))
+        if path == "/api/forget":
+            return self.send(200, forget(ssid))
+        if path == "/api/paper":
+            return self.send(200, set_paper(bool(body.get("on"))))
+        if path == "/api/bt/power":
+            return self.send(200, BT.power(bool(body.get("on"))))
+        if path == "/api/bt/scan":
+            return self.send(200, BT.scan())
+        if path == "/api/bt/pair":
+            return self.send(200, BT.pair(body.get("address", "")))
+        if path in ("/api/bt/connect", "/api/bt/disconnect", "/api/bt/forget"):
+            return self.send(200, BT.device_action(body.get("address", ""), path.rsplit("/", 1)[1]))
+        if path == "/api/portal":
+            return self.send(200, request_portal())
+        if path == "/api/poweroff":
+            self.send(200, {"ok": True})
+            subprocess.Popen(["systemctl", "poweroff"])
+            return None
+        return self.send(404, {"error": "not found"})
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        # A window closed mid-request is normal; don't fill the log with it.
+        import sys
+        if isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError)):
+            return
+        super().handle_error(request, client_address)
+
+
+if __name__ == "__main__":
+    Server(("127.0.0.1", PORT), Handler).serve_forever()

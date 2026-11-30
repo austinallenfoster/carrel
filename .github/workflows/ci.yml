@@ -1,0 +1,105 @@
+name: Carrel CI
+# Every push: static checks and a package build, then real Debian 13 virtual machines
+# install it (fresh, and updating from the 1.4 script version) and check it boots into
+# Carrel. Results and startup screenshots go to the ci-results branch.
+# Tags like v1.5: the same, then the package and setup script are published as a release.
+on:
+  push:
+    branches: [main, package]
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck sway >/dev/null
+      - name: Static checks and package build
+        run: tests/static.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: dist/*.deb
+
+  vm:
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [fresh, migrate]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: deb
+          path: dist
+      - name: Tools and KVM access
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils cloud-image-utils socat imagemagick >/dev/null
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: VM test (${{ matrix.scenario }})
+        run: tests/vm-test.sh ${{ matrix.scenario }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vm-${{ matrix.scenario }}
+          path: vm-results/${{ matrix.scenario }}
+
+  results:
+    needs: vm
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: vm-*
+          path: results
+      - name: Publish to the ci-results branch
+        run: |
+          git clone -q --depth 1 --branch ci-results "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" pub 2>/dev/null \
+            || { git init -q pub && git -C pub checkout -q -b ci-results; }
+          cd pub
+          git config user.name "carrel-ci" && git config user.email "ci@users.noreply.github.com"
+          dest="runs/${{ github.run_id }}"
+          rm -rf "$dest" latest && mkdir -p "$dest"
+          cp -r ../results/* "$dest/" 2>/dev/null || true
+          printf 'run %s\nref %s\ncommit %s\nresult %s\n' "${{ github.run_id }}" "${{ github.ref_name }}" "${{ github.sha }}" "${{ needs.vm.result }}" > "$dest/RUN.txt"
+          cp -r "$dest" latest
+          ls runs | sort -n | head -n -10 | xargs -r -I{} rm -rf "runs/{}"
+          git add -A && git commit -qm "CI results for run ${{ github.run_id }} (${{ github.ref_name }})"
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:ci-results
+
+  release:
+    needs: vm
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: deb
+          path: dist
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          test -f "dist/carrel_${v}_all.deb"
+          grep -qx "CARREL_VERSION=\"$v\"" carrel-setup.sh
+          ( cd dist && sha256sum "carrel_${v}_all.deb" ) > SHA256SUMS
+          sha256sum carrel-setup.sh >> SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" "dist/carrel_${v}_all.deb" carrel-setup.sh SHA256SUMS \
+            --title "Carrel $v" --notes "Carrel $v. Install or update with carrel-setup.sh (see the README)."

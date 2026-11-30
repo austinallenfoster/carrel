@@ -1,0 +1,30 @@
+# Carrel boot screen: white page, pixel-script logo that fades in.
+Window.SetBackgroundTopColor(1, 1, 1);
+Window.SetBackgroundBottomColor(1, 1, 1);
+
+logo.image = Image("logo.png");
+# Shrink the logo if a screen is ever too narrow for it.
+max_width = Window.GetWidth() * 0.9;
+if (logo.image.GetWidth() > max_width)
+  logo.image = logo.image.Scale(max_width, logo.image.GetHeight() * max_width / logo.image.GetWidth());
+
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(Window.GetX() + (Window.GetWidth() - logo.image.GetWidth()) / 2);
+logo.sprite.SetY(Window.GetY() + (Window.GetHeight() - logo.image.GetHeight()) / 2);
+logo.sprite.SetOpacity(0);
+
+fade = 0;
+fun refresh_callback ()
+{
+  if (fade < 1)
+  {
+    fade = fade + 0.03;
+    if (fade > 1) fade = 1;
+    logo.sprite.SetOpacity(fade);
+  }
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+# Keep any boot messages and prompts off the screen (they're still logged).
+fun message_callback (text) { }
+Plymouth.SetMessageFunction(message_callback);

@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""Carrel status bar: ⌘ Shortcuts · Bluetooth · Wi-Fi · battery · clock, across the top.
+
+Feeds sway's built-in bar (i3bar JSON protocol). Clicking anywhere on it opens
+the Wi-Fi panel. While a pop-up window is open (something Docs opened, or the
+Wi-Fi login window), a "✕ Close" button appears at the left; clicking it closes
+the pop-up and leaves Docs alone. Updates every 5 seconds, right away after a
+click, and whenever a window opens or closes.
+"""
+import glob
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+
+PANEL = "/usr/lib/carrel/bin/carrel-panel"
+# Windows that count as pop-ups: browser windows other than the Docs app window
+# (whose app_id starts with "chrome-"), and the Wi-Fi login window.
+POPUPS = ['[app_id="^chromium"]', '[app_id="io.carrel.portal"]']
+# Which panel tab each part of the bar opens.
+TABS = {"shortcuts": "shortcuts", "bluetooth": "bluetooth"}
+
+
+def panel_port():
+    # Fixed: the paper-mode add-on is built to talk to this port.
+    return int(os.environ.get("CARREL_PANEL_PORT", "8099"))
+
+
+def bluetooth():
+    """Bluetooth icon, plus the connected device's name. None if there's no Bluetooth."""
+    port = panel_port()
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/api/bt",
+                                 headers={"X-Writerdeck": "1", "Host": f"127.0.0.1:{port}"})
+    try:
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            s = json.load(resp)
+    except (OSError, ValueError):
+        return None
+    if not s.get("available"):
+        return None
+    if not s.get("powered"):
+        return ("ᛒ", "#8a857b")
+    names = [d["name"] for d in s.get("devices", []) if d.get("connected")]
+    if names:
+        name = names[0] if len(names[0]) <= 16 else names[0][:15] + "…"
+        return (f"ᛒ {name}" + (f" +{len(names) - 1}" if len(names) > 1 else ""), None)
+    return ("ᛒ", None)
+wake = threading.Event()
+
+
+def run(args):
+    try:
+        return subprocess.run(args, capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def wifi():
+    ssid = ""
+    for line in run(["nmcli", "-t", "-f", "ACTIVE,SSID", "device", "wifi"]).splitlines():
+        if line.startswith("yes:"):
+            ssid = line[4:].replace("\\:", ":")
+            break
+    state = run(["nmcli", "-t", "-f", "CONNECTIVITY", "general"]).strip()
+    if not ssid:
+        wired = any(l.endswith(":connected") for l in
+                    run(["nmcli", "-t", "-f", "TYPE,STATE", "device"]).splitlines()
+                    if l.startswith("ethernet:"))
+        return ("▂▄▆ Wired", None) if wired else ("No Wi-Fi", "#e07a66")
+    if state == "portal":
+        return (f"▂▄▆ {ssid} · login needed", "#e0b866")
+    if state in ("limited", "none"):
+        return (f"▂▄▆ {ssid} · no internet", "#e0b866")
+    return (f"▂▄▆ {ssid}", None)
+
+
+def battery():
+    for bat in sorted(glob.glob("/sys/class/power_supply/BAT*")):
+        try:
+            cap = int(open(os.path.join(bat, "capacity")).read().strip())
+            state = open(os.path.join(bat, "status")).read().strip()
+        except (OSError, ValueError):
+            continue
+        charging = state in ("Charging", "Full", "Not charging")
+        color = "#e07a66" if cap <= 10 and not charging else None
+        return (f"{cap}%" + (" ⚡" if charging else ""), color)
+    return None
+
+
+def block(name, text, color=None):
+    b = {"name": name, "full_text": f" {text} ", "separator": False, "separator_block_width": 14}
+    if color:
+        b["color"] = color
+    return b
+
+
+def paper_on():
+    try:
+        return open("/var/lib/carrel/paper-mode").read().strip() == "on"
+    except OSError:
+        return False
+
+
+def popup_open():
+    try:
+        tree = json.loads(run(["swaymsg", "-t", "get_tree"]) or "{}")
+    except ValueError:
+        return False
+    stack = [tree]
+    while stack:
+        node = stack.pop()
+        app = node.get("app_id") or ""
+        if node.get("pid") and (app.startswith("chromium") or app == "io.carrel.portal"):
+            return True
+        stack.extend(node.get("nodes", []) + node.get("floating_nodes", []))
+    return False
+
+
+def close_popups():
+    for criteria in POPUPS:
+        run(["swaymsg", criteria + " kill"])
+
+
+def line():
+    blocks = []
+    if popup_open():
+        blocks.append(block("close", "✕ Close", "#ffffff"))
+    blocks.append(block("shortcuts", "⌘ Shortcuts", "#b8b2a6"))
+    if paper_on():
+        blocks.append(block("paper", "paper"))
+    bt = bluetooth()
+    if bt:
+        blocks.append(block("bluetooth", *bt))
+    text, color = wifi()
+    blocks.append(block("wifi", text, color))
+    bat = battery()
+    if bat:
+        blocks.append(block("battery", *bat))
+    blocks.append(block("clock", time.strftime("%-I:%M %p")))
+    return blocks
+
+
+def listen_for_clicks():
+    for raw in sys.stdin:
+        raw = raw.strip().lstrip(",")
+        if raw in ("", "["):
+            continue
+        try:
+            click = json.loads(raw)
+        except ValueError:
+            continue
+        if click.get("name") == "close":
+            close_popups()
+        else:
+            tab = TABS.get(click.get("name"), "wifi")
+            subprocess.Popen([PANEL, tab], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        wake.set()
+
+
+def watch_windows():
+    """Refresh the bar as soon as a window opens or closes."""
+    while True:
+        try:
+            proc = subprocess.Popen(["swaymsg", "-t", "subscribe", "-m", '["window"]'],
+                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            for _ in proc.stdout:
+                wake.set()
+        except OSError:
+            pass
+        time.sleep(5)
+
+
+def main():
+    print(json.dumps({"version": 1, "click_events": True}), flush=True)
+    print("[", flush=True)
+    threading.Thread(target=listen_for_clicks, daemon=True).start()
+    threading.Thread(target=watch_windows, daemon=True).start()
+    while True:
+        print(json.dumps(line()) + ",", flush=True)
+        wake.wait(5)
+        wake.clear()
+
+
+if __name__ == "__main__":
+    main()

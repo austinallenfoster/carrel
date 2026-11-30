@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Carrel Wi-Fi login window.
+
+Public Wi-Fi (coffee shops, airports, hotels) often wants you to click "I agree"
+on a login page before you get internet. Those pages live on random websites,
+so the Docs-only browser can't show them. This small window can, with limits:
+
+  * it only opens while the network has NOT let you online yet,
+  * it has no address bar, no downloads and no pop-up windows,
+  * it closes itself the moment the internet works, or after 5 minutes.
+"""
+import json
+import os
+import threading
+import time
+import urllib.request
+from urllib.parse import urlsplit
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("WebKit2", "4.1")
+from gi.repository import GLib, Gtk, WebKit2  # noqa: E402
+
+START_URL = "http://neverssl.com/"   # plain-HTTP page that login portals intercept
+MAX_SECONDS = 300
+NOT_ONLINE = {"portal"}
+
+
+def panel_port():
+    # Fixed: the paper-mode add-on is built to talk to this port.
+    return int(os.environ.get("CARREL_PANEL_PORT", "8099"))
+
+
+def connectivity(check=False):
+    """Ask the Carrel panel service (it runs NetworkManager's online check as root)."""
+    port = panel_port()
+    url = f"http://127.0.0.1:{port}/api/connectivity" + ("?check=1" if check else "")
+    req = urllib.request.Request(url, headers={"X-Writerdeck": "1", "Host": f"127.0.0.1:{port}"})
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            return json.load(resp).get("connectivity", "unknown")
+    except (OSError, ValueError):
+        return "unknown"
+
+
+class PortalApp(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="io.carrel.portal")
+        self.started = time.monotonic()
+        self.label = None
+
+    def do_activate(self):
+        if self.label is not None:
+            return  # already open
+        if connectivity(check=True) not in NOT_ONLINE:
+            self.quit()  # already online (or no network): nothing to log in to
+            return
+        win = Gtk.ApplicationWindow(application=self, title="Wi-Fi login")
+        win.set_default_size(1000, 700)
+
+        bar = Gtk.Box(spacing=12)
+        bar.set_border_width(8)
+        self.label = Gtk.Label(xalign=0)
+        self.label.set_line_wrap(True)
+        close = Gtk.Button(label="Close")
+        close.connect("clicked", lambda *_: self.quit())
+        bar.pack_start(self.label, True, True, 0)
+        bar.pack_end(close, False, False, 0)
+
+        context = WebKit2.WebContext.new_ephemeral()
+        context.connect("download-started", lambda _ctx, download: download.cancel())
+        view = WebKit2.WebView.new_with_context(context)
+        # Plain software drawing: avoids blank windows on some graphics setups.
+        view.get_settings().set_hardware_acceleration_policy(WebKit2.HardwareAccelerationPolicy.NEVER)
+        view.connect("create", self.keep_popups_in_this_window)
+        view.connect("decide-policy", self.only_the_login_site)
+        view.load_uri(START_URL)
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        box.pack_start(bar, False, False, 0)
+        box.pack_start(view, True, True, 0)
+        win.add(box)
+        self.update_label(MAX_SECONDS)
+        win.show_all()
+        threading.Thread(target=self.watch, daemon=True).start()
+
+    @staticmethod
+    def only_the_login_site(view, decision, decision_type):
+        """Redirects and form submits may go anywhere (that's how login pages work),
+        but clicking a link to a different website is blocked."""
+        if decision_type not in (WebKit2.PolicyDecisionType.NAVIGATION_ACTION,
+                                 WebKit2.PolicyDecisionType.NEW_WINDOW_ACTION):
+            return False
+        action = decision.get_navigation_action()
+        if action.get_navigation_type() != WebKit2.NavigationType.LINK_CLICKED:
+            return False
+        target = urlsplit(action.get_request().get_uri() or "").hostname
+        current = urlsplit(view.get_uri() or "").hostname
+        if target and current and target != current:
+            decision.ignore()
+            return True
+        return False
+
+    @staticmethod
+    def keep_popups_in_this_window(view, action):
+        uri = action.get_request().get_uri()
+        if uri:
+            view.load_uri(uri)
+        return None
+
+    def update_label(self, left):
+        left = max(0, int(left))
+        self.label.set_text(
+            "Log in to this Wi-Fi network. This window closes on its own once you're online "
+            f"({left // 60}:{left % 60:02d} left)."
+        )
+        return False
+
+    def watch(self):
+        while True:
+            time.sleep(4)
+            left = MAX_SECONDS - (time.monotonic() - self.started)
+            if left <= 0 or connectivity(check=True) not in NOT_ONLINE:
+                GLib.idle_add(self.quit)
+                return
+            GLib.idle_add(self.update_label, left)
+
+
+if __name__ == "__main__":
+    os.environ.setdefault("WEBKIT_DISABLE_COMPOSITING_MODE", "1")
+    GLib.set_prgname("io.carrel.portal")   # window id the sway rules look for
+    PortalApp().run(None)

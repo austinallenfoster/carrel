@@ -1,0 +1,57 @@
+#!/bin/bash
+# Hands over from the script-based install (Carrel 1.4 and earlier, which kept its
+# files under "writerdeck" names) to the Carrel package. Run by the package's
+# install step. Keeps: Google sign-in and Wi-Fi networks (never touched here),
+# the keyholder's boot password and admin password, the admin account record,
+# the lock date and the paper-mode choice. Removes the old copies of everything
+# the package now provides.
+set -u
+
+OLD_CONF=/etc/writerdeck
+OLD_LIB=/usr/local/lib/writerdeck
+OLD_STATE=/var/lib/writerdeck
+STATE=/var/lib/carrel
+
+if [[ ! -d $OLD_CONF && ! -d $OLD_LIB && ! -e /usr/local/sbin/carrel && ! -e /usr/local/bin/writerdeck-session ]]; then
+  exit 0
+fi
+echo "Carrel: moving the earlier install over to the Carrel package (sign-in, Wi-Fi and the lock stay as they are)"
+mkdir -p "$STATE"
+
+# --- keep -------------------------------------------------------------------------
+copy_once() { [[ -f $1 && ! -f $2 ]] && cp -p "$1" "$2"; return 0; }
+copy_once "$OLD_CONF/admin-user" "$STATE/admin-user"
+copy_once "$OLD_CONF/locked" "$STATE/locked"
+copy_once "$OLD_STATE/paper-mode" "$STATE/paper-mode"
+# A writer account with a non-default name: carry it into the settings file.
+if [[ -f $OLD_CONF/writer-user ]]; then
+  old_writer=$(cat "$OLD_CONF/writer-user")
+  if [[ -n $old_writer && $old_writer != writer ]] && grep -q '^WRITER_USER="writer"$' /etc/carrel/carrel.conf; then
+    sed -i "s/^WRITER_USER=\"writer\"$/WRITER_USER=\"$old_writer\"/" /etc/carrel/carrel.conf
+  fi
+fi
+# The keyholder's boot password stays where it is: /etc/grub.d/01_writerdeck_password.
+
+# --- remove the old copies --------------------------------------------------------------
+systemctl disable --now writerdeck-panel.service writerdeck-paper-default.service >/dev/null 2>&1 || true
+rm -f /etc/systemd/system/writerdeck-panel.service \
+      /etc/systemd/system/writerdeck-paper-default.service \
+      /etc/systemd/system/greetd.service.d/writerdeck.conf \
+      /etc/systemd/system/plymouth-quit.service.d/carrel.conf \
+      /etc/systemd/logind.conf.d/writerdeck.conf \
+      /etc/sysctl.d/90-writerdeck.conf \
+      /etc/chromium/policies/managed/writerdeck.json \
+      /etc/NetworkManager/conf.d/10-writerdeck-dns.conf \
+      /etc/NetworkManager/dnsmasq.d/writerdeck-no-pictures.conf \
+      /usr/lib/systemd/system-sleep/writerdeck-wifi \
+      /etc/default/grub.d/writerdeck.cfg \
+      /etc/grub.d/42_writerdeck_maintenance \
+      /usr/local/sbin/carrel /usr/local/sbin/writerdeck
+rmdir /etc/systemd/system/greetd.service.d /etc/systemd/system/plymouth-quit.service.d 2>/dev/null || true
+for name in session docs panel panel-window paper watch portal status; do
+  rm -f "/usr/local/bin/writerdeck-$name"
+done
+rm -rf /usr/share/plymouth/themes/writerdeck /usr/local/share/fonts/carrel "$OLD_LIB" "$OLD_STATE" "$OLD_CONF"
+if command -v fc-cache >/dev/null; then fc-cache -f >/dev/null 2>&1 || true; fi
+systemctl daemon-reload || true
+echo "Carrel: earlier install handed over"

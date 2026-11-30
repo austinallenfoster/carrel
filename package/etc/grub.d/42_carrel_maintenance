@@ -1,0 +1,16 @@
+#!/bin/sh
+# Carrel maintenance entry: boots to a text login instead of the Docs kiosk.
+# Once `carrel lock` has run, choosing it needs the keyholder's boot password.
+set -e
+. /usr/share/grub/grub-mkconfig_lib
+KERNEL=$(ls -1 /boot/vmlinuz-* 2>/dev/null | sort -V | tail -n 1)
+[ -n "$KERNEL" ] || exit 0
+VERSION=${KERNEL#/boot/vmlinuz-}
+INITRD=/boot/initrd.img-$VERSION
+ROOT_UUID=$(grub-probe --target=fs_uuid /)
+BOOT_DEVICE=$(grub-probe --target=device /boot)
+echo "menuentry 'Carrel maintenance (keyholder only)' --class debian {"
+prepare_grub_to_access_device "$BOOT_DEVICE" | sed 's/^/\t/'
+echo "	linux $(make_system_path_relative_to_its_root "$KERNEL") root=UUID=$ROOT_UUID ro ${GRUB_CMDLINE_LINUX:-} systemd.unit=multi-user.target"
+echo "	initrd $(make_system_path_relative_to_its_root "$INITRD")"
+echo "}"

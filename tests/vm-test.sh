@@ -1,0 +1,196 @@
+#!/bin/bash
+# Boots a real Debian 13 virtual machine (QEMU/KVM), installs Carrel into it,
+# reboots, and checks that it comes up as a Carrel machine. Saves screenshots
+# (including a strip of frames across startup) and a report to $OUT.
+#
+#   tests/vm-test.sh fresh     a brand-new install from the package
+#   tests/vm-test.sh migrate   install Carrel 1.4 (the script version) first, lock it,
+#                              then update to the package the way `carrel update` does
+#
+# Needs: qemu-system-x86, qemu-utils, cloud-image-utils, socat, imagemagick,
+# openssh-client, KVM. Built for GitHub's Ubuntu runners.
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+SCENARIO=${1:-fresh}
+OUT=${OUT:-$PWD/vm-results/$SCENARIO}
+WORK=${WORK:-$PWD/vm-work/$SCENARIO}
+IMAGE_URL=${IMAGE_URL:-https://cloud.debian.org/images/cloud/trixie/latest/debian-13-generic-amd64.qcow2}
+DEB=$(ls dist/carrel_*_all.deb | tail -n 1)
+mkdir -p "$OUT" "$WORK"
+REPORT="$OUT/report.md"
+: > "$REPORT"
+fail=0
+
+log()    { printf '%s  %s\n' "$(date -u +%H:%M:%S)" "$*" | tee -a "$OUT/log.txt"; }
+report() { printf '%s\n' "$*" >> "$REPORT"; }
+pass()   { report "- ✅ $*"; log "PASS $*"; }
+flunk()  { report "- ❌ $*"; log "FAIL $*"; fail=1; }
+
+# --- the machine ---------------------------------------------------------------------
+ssh_opts=(-i "$WORK/key" -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5)
+vm()   { ssh "${ssh_opts[@]}" keeper@127.0.0.1 "$@"; }
+vmcp() { scp -P 2222 -i "$WORK/key" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR "$@"; }
+monitor() { echo "$1" | socat - "UNIX-CONNECT:$WORK/mon.sock" >/dev/null 2>&1; }
+shot() {   # name
+  monitor "screendump $WORK/$1.ppm"; sleep 0.5
+  convert "$WORK/$1.ppm" "$OUT/$1.png" 2>/dev/null && rm -f "$WORK/$1.ppm"
+}
+wait_ssh() {   # seconds
+  local t=0
+  until vm true 2>/dev/null; do sleep 5; t=$((t + 5)); [[ $t -ge $1 ]] && return 1; done
+}
+
+prepare_image() {
+  log "Downloading the Debian 13 image"
+  [[ -f $WORK/base.qcow2 ]] || curl -fsSL -o "$WORK/base.qcow2" "$IMAGE_URL" || { flunk "Couldn't download $IMAGE_URL"; return 1; }
+  qemu-img create -f qcow2 -F qcow2 -b "$WORK/base.qcow2" "$WORK/disk.qcow2" 20G >/dev/null
+  rm -f "$WORK/key" "$WORK/key.pub"
+  ssh-keygen -q -t ed25519 -N "" -f "$WORK/key"
+  cat > "$WORK/user-data" <<EOF
+#cloud-config
+hostname: carrel-test
+users:
+  - name: keeper
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: false
+    plain_text_passwd: keeper
+    ssh_authorized_keys: ["$(cat "$WORK/key.pub")"]
+EOF
+  printf 'instance-id: carrel-test\nlocal-hostname: carrel-test\n' > "$WORK/meta-data"
+  cloud-localds "$WORK/seed.img" "$WORK/user-data" "$WORK/meta-data"
+}
+
+boot() {
+  log "Starting the virtual machine"
+  qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 4096 \
+    -drive "file=$WORK/disk.qcow2,if=virtio" -drive "file=$WORK/seed.img,if=virtio,format=raw" \
+    -netdev user,id=n0,hostfwd=tcp::2222-:22 -device virtio-net-pci,netdev=n0 \
+    -device virtio-vga -display none \
+    -monitor "unix:$WORK/mon.sock,server,nowait" -serial "file:$WORK/serial.log" \
+    -pidfile "$WORK/qemu.pid" -daemonize
+}
+
+reboot_and_film() {   # prefix
+  log "Rebooting; filming startup"
+  vm sudo systemctl reboot >/dev/null 2>&1 || true
+  sleep 3
+  local i
+  for i in $(seq -w 1 30); do shot "$1-boot-$i"; sleep 2; done
+  wait_ssh 300 || { flunk "The machine didn't come back after rebooting"; return 1; }
+  sleep 40                              # let the session start and Docs open
+  shot "$1-desktop"
+}
+
+# Install Carrel 1.4 (the last script version) from the main branch history.
+install_14() {
+  log "Installing Carrel 1.4 (script version)"
+  git show c818881:carrel-setup.sh > "$WORK/carrel-setup-1.4.sh" || { flunk "Couldn't get the 1.4 script"; return 1; }
+  vmcp "$WORK/carrel-setup-1.4.sh" keeper@127.0.0.1:/tmp/carrel-setup-1.4.sh
+  if vm "sudo bash /tmp/carrel-setup-1.4.sh install" > "$OUT/install-1.4.log" 2>&1; then pass "Carrel 1.4 installed"; else flunk "Carrel 1.4 install failed (see install-1.4.log)"; return 1; fi
+}
+
+# The keyholder lock, typed in as a keyholder would.
+lock_it() {   # command
+  log "Locking (keyholder passwords)"
+  if printf 'YES\nboot-pass\nboot-pass\nadmin-pass\nadmin-pass\n' \
+       | vm "script -qec '$1' /dev/null" > "$OUT/lock.log" 2>&1 \
+     && vm "sudo grep -q password_pbkdf2 /boot/grub/grub.cfg"; then
+    pass "Keyholder lock set"
+  else
+    flunk "Keyholder lock failed (see lock.log)"
+  fi
+}
+
+install_package() {
+  log "Installing the Carrel package with the setup script"
+  vmcp carrel-setup.sh "$DEB" keeper@127.0.0.1:/tmp/
+  # Same path `carrel update` takes: the setup script's install, run as root from the admin account.
+  if vm "sudo cp /tmp/carrel-setup.sh /var/tmp/carrel-update.sh && sudo CARREL_DEB=/tmp/$(basename "$DEB") bash /var/tmp/carrel-update.sh install" > "$OUT/install-package.log" 2>&1; then
+    pass "Carrel $(cat VERSION) package installed"
+  else
+    flunk "Package install failed (see install-package.log)"
+    return 1
+  fi
+}
+
+check_running() {
+  log "Checking the running machine"
+  local uid; uid=$(vm id -u writer 2>/dev/null)
+  for s in greetd carrel-panel NetworkManager; do
+    if vm "systemctl is-active --quiet $s"; then pass "$s running"; else flunk "$s not running"; fi
+  done
+  local failed; failed=$(vm "systemctl --failed --no-legend --plain" 2>/dev/null | awk '{print $1}' | tr '\n' ' ')
+  if [[ -z ${failed// } ]]; then pass "No failed services"; else flunk "Failed services: $failed"; fi
+  if vm "systemctl is-system-running" 2>/dev/null | grep -qE 'running|degraded'; then pass "Startup finished"; else flunk "Startup didn't finish: $(vm systemctl is-system-running 2>&1)"; fi
+  if vm "pgrep -u writer -x sway >/dev/null"; then pass "Carrel screen (sway) running as writer"; else flunk "sway not running as writer"; fi
+  if vm "pgrep -u writer -f 'chromium.*--app=https://docs.google.com' >/dev/null"; then pass "Docs (Chromium app window) running"; else flunk "Docs not running"; fi
+  local tree
+  tree=$(vm "sudo -u writer env SWAYSOCK=\$(ls /run/user/$uid/sway-ipc.*.sock | head -n 1) swaymsg -t get_tree" 2>/dev/null)
+  if grep -q '"app_id": "chrome-docs.google.com' <<<"$tree"; then pass "Docs window on screen"; else flunk "No Docs window in the screen tree"; fi
+  if vm "sudo -u writer env SWAYSOCK=\$(ls /run/user/$uid/sway-ipc.*.sock | head -n 1) swaymsg -t get_bar_config" 2>/dev/null >/dev/null; then pass "Top bar configured"; else flunk "Top bar missing"; fi
+  # sway shows its red "errors in your config file" bar with swaynag; there's no battery here to cause the other one.
+  if vm "pgrep -u writer -x swaynag >/dev/null"; then flunk "sway is showing an error bar (config errors?)"; else pass "No sway error bar"; fi
+  if vm "curl -fsS -H 'X-Writerdeck: 1' http://127.0.0.1:8099/api/status" > "$OUT/panel-status.json" 2>/dev/null; then pass "Panel answers on 127.0.0.1:8099"; else flunk "Panel not answering"; fi
+  if vm "curl -fsS http://127.0.0.1:8099/paper-update.xml | grep -q ehcgponipmpiacffpejjhfacobbbnkoi"; then pass "Paper-mode add-on served"; else flunk "Paper-mode add-on not served"; fi
+  if vm "cat /var/lib/carrel/paper-mode" 2>/dev/null | grep -qx on; then pass "Paper mode on at startup"; else flunk "Paper mode not on at startup"; fi
+  if vm "test -f /etc/chromium/policies/managed/carrel.json && python3 -c 'import json; json.load(open(\"/etc/chromium/policies/managed/carrel.json\"))'"; then pass "Browser lock in place"; else flunk "Browser lock missing or broken"; fi
+  if vm "getent ahostsv4 lh3.googleusercontent.com" 2>/dev/null | grep -q '^0\.0\.0\.0'; then pass "Internet pictures blocked"; else flunk "Picture block not active"; fi
+  if vm "grep -q 'Theme=carrel' /etc/plymouth/plymouthd.conf && grep -qw splash /proc/cmdline"; then pass "Boot screen set up"; else flunk "Boot screen not set up"; fi
+  if vm "sudo grep -q \"Carrel maintenance (keyholder only)\" /boot/grub/grub.cfg"; then pass "Maintenance entry in boot menu"; else flunk "Maintenance entry missing"; fi
+  if vm "apt-mark showhold | grep -qx linux-image-amd64"; then pass "Kernel updates held"; else flunk "Kernel updates not held"; fi
+  if vm "id -nG writer | tr ' ' '\n' | grep -qx sudo"; then flunk "writer is an admin"; else pass "writer has no admin rights"; fi
+  if vm "carrel version" | grep -qx "$(cat VERSION)"; then pass "carrel version reports $(cat VERSION)"; else flunk "carrel version wrong: $(vm carrel version 2>&1)"; fi
+  vm "sudo carrel doctor" > "$OUT/doctor.txt" 2>&1 || true
+}
+
+check_migration() {
+  log "Checking the handover from 1.4"
+  local leftovers
+  leftovers=$(vm "ls -d /etc/writerdeck /usr/local/lib/writerdeck /usr/local/bin/writerdeck-* /usr/local/sbin/carrel /etc/systemd/system/writerdeck-panel.service /etc/chromium/policies/managed/writerdeck.json /etc/systemd/system/plymouth-quit.service.d/carrel.conf 2>/dev/null" | tr '\n' ' ')
+  if [[ -z ${leftovers// } ]]; then pass "Old 1.4 files removed"; else flunk "Old files left behind: $leftovers"; fi
+  if vm "command -v carrel" | grep -qx /usr/sbin/carrel; then pass "carrel command is the package's"; else flunk "carrel command resolves to $(vm command -v carrel)"; fi
+  if vm "sudo grep -q password_pbkdf2 /boot/grub/grub.cfg && sudo grep -q -- '--unrestricted' /boot/grub/grub.cfg"; then pass "Keyholder boot password kept; normal boot still password-free"; else flunk "Boot password lost or normal boot locked"; fi
+  if vm "test -f /var/lib/carrel/admin-user && grep -qx keeper /var/lib/carrel/admin-user"; then pass "Admin account record kept"; else flunk "Admin account record missing"; fi
+  if vm "sudo test -f /home/writer/.config/chromium/carrel-test-marker"; then pass "Browser profile (Google sign-in) kept"; else flunk "Browser profile changed"; fi
+  if vm "sudo test -f /etc/NetworkManager/system-connections/carrel-test-wifi.nmconnection"; then pass "Saved Wi-Fi networks kept"; else flunk "Saved Wi-Fi network lost"; fi
+}
+
+# --- run -------------------------------------------------------------------------------
+report "## VM test: $SCENARIO ($(date -u +%F\ %H:%MZ), package $(basename "$DEB"))"
+report ""
+prepare_image || exit 1
+boot
+wait_ssh 300 || { flunk "The machine never came up"; cp "$WORK/serial.log" "$OUT/"; exit 1; }
+vm "cloud-init status --wait" >/dev/null 2>&1 || true
+pass "Debian 13 machine up"
+
+if [[ $SCENARIO == migrate ]]; then
+  install_14 || { cp "$WORK/serial.log" "$OUT/"; exit 1; }
+  reboot_and_film "v14"
+  if vm "pgrep -u writer -x sway >/dev/null"; then pass "1.4 running before the update"; else flunk "1.4 not running before the update"; fi
+  # Things the handover must keep: a signed-in browser profile and a saved Wi-Fi network.
+  vm "sudo -u writer mkdir -p /home/writer/.config/chromium && sudo -u writer touch /home/writer/.config/chromium/carrel-test-marker"
+  vm "sudo nmcli connection add type wifi con-name carrel-test-wifi ifname '*' ssid carrel-test-wifi >/dev/null"
+  lock_it "sudo carrel lock"
+fi
+
+install_package || { cp "$WORK/serial.log" "$OUT/"; exit 1; }
+reboot_and_film "pkg"
+check_running
+[[ $SCENARIO == migrate ]] && check_migration
+if [[ $SCENARIO == fresh ]]; then
+  lock_it "sudo carrel lock"
+  if vm "sudo grep -q -- '--unrestricted' /boot/grub/grub.cfg"; then pass "Normal boot stays password-free after locking"; else flunk "Normal boot needs a password after locking"; fi
+fi
+
+vm "sudo journalctl -b --no-pager -p warning" > "$OUT/journal-warnings.txt" 2>&1 || true
+vm "sudo journalctl -b --no-pager -u greetd -u carrel-panel" > "$OUT/journal-carrel.txt" 2>&1 || true
+cp "$WORK/serial.log" "$OUT/" 2>/dev/null || true
+kill "$(cat "$WORK/qemu.pid")" 2>/dev/null || true
+
+report ""
+if [[ $fail == 0 ]]; then report "**RESULT: PASSED**"; else report "**RESULT: FAILED**"; fi
+log "Done ($([[ $fail == 0 ]] && echo passed || echo failed))"
+exit $fail

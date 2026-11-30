@@ -1,0 +1,91 @@
+#!/bin/sh
+# Carrel: system setup after the files are in place (install and every update).
+# Steps that need apt or debconf themselves (holding kernel updates, the Mac boot
+# loader setting) run afterwards from `carrel finish`, because apt is busy here.
+set -e
+
+[ "$1" = configure ] || exit 0
+
+CONF=/etc/carrel/carrel.conf
+STATE=/var/lib/carrel
+WRITER_USER=writer
+# shellcheck source=/dev/null
+. "$CONF"
+mkdir -p "$STATE"
+
+# 1. Hand over from the earlier script-based install, if this machine has one.
+/usr/lib/carrel/migrate-from-script
+
+# 2. The writer account: auto-login only, no password, no admin rights.
+if ! id "$WRITER_USER" >/dev/null 2>&1; then
+  useradd --create-home --shell /bin/bash --comment "Writer" "$WRITER_USER"
+fi
+passwd -l "$WRITER_USER" >/dev/null
+usermod -aG video "$WRITER_USER"          # screen brightness keys
+gpasswd -d "$WRITER_USER" sudo >/dev/null 2>&1 || true
+
+# The keyholder's admin account (recorded once; the setup script passes it in).
+if [ ! -s "$STATE/admin-user" ]; then
+  admin=${CARREL_ADMIN_USER:-${SUDO_USER:-}}
+  if [ -z "$admin" ] || [ "$admin" = root ] || [ "$admin" = "$WRITER_USER" ]; then
+    admin=$(getent group sudo | cut -d: -f4 | tr ',' '\n' | grep -vx "$WRITER_USER" | head -n 1 || true)
+  fi
+  [ -n "$admin" ] && echo "$admin" > "$STATE/admin-user"
+fi
+
+# 3. Settings-based files: browser lock, picture block, keyboard, auto-login.
+/usr/lib/carrel/carrel-apply
+
+# 4. Services. Enabling doesn't start anything; the next boot does.
+systemctl daemon-reload
+systemctl set-default graphical.target >/dev/null
+systemctl enable greetd.service carrel-panel.service carrel-paper-default.service NetworkManager.service >/dev/null 2>&1
+systemctl enable mbpfan.service >/dev/null 2>&1 || true
+systemctl enable bluetooth.service >/dev/null 2>&1 || true
+# Close the side doors: other text consoles and Ctrl+Alt+Del.
+for t in 2 3 4 5 6; do systemctl mask "getty@tty$t.service" >/dev/null 2>&1 || true; done
+systemctl mask ctrl-alt-del.target >/dev/null 2>&1 || true
+# The panel runs the new version right away, if it's running.
+systemctl try-restart carrel-panel.service >/dev/null 2>&1 || true
+
+# 5. Keep logs across reboots, for the keyholder.
+mkdir -p /var/log/journal
+systemd-tmpfiles --create --prefix /var/log/journal >/dev/null 2>&1 || true
+
+# 6. Boot screen. Rebuild the boot image only when the theme changed (it takes a while).
+mkdir -p /etc/plymouth
+printf '[Daemon]\nTheme=carrel\nShowDelay=0\n' > /etc/plymouth/plymouthd.conf
+theme_sum=$(cat /usr/share/plymouth/themes/carrel/* /etc/plymouth/plymouthd.conf | sha256sum | cut -d' ' -f1)
+if [ "$(cat "$STATE/boot-screen.sum" 2>/dev/null)" != "$theme_sum" ] && command -v update-initramfs >/dev/null; then
+  if update-initramfs -u >/dev/null 2>&1; then
+    echo "$theme_sum" > "$STATE/boot-screen.sum"
+  else
+    echo "Carrel: couldn't rebuild the boot image; the boot screen may not show." >&2
+  fi
+fi
+
+# 7. Boot menu. Macs boot reliably only from the "removable media" location.
+if [ -d /sys/firmware/efi ] && [ -d /boot/efi/EFI ]; then
+  grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable >/dev/null 2>&1 \
+    || echo "Carrel: couldn't copy the boot loader to the removable location (hold Option at power-on and pick EFI Boot if the Mac shows a folder)." >&2
+fi
+if command -v update-grub >/dev/null; then
+  update-grub >/dev/null 2>&1 || update-grub
+fi
+if [ -f /etc/grub.d/01_carrel_password ] || [ -f /etc/grub.d/01_writerdeck_password ]; then
+  chmod 0600 /boot/grub/grub.cfg       # locked: keep the boot password hash private
+fi
+
+# 8. Hand the Ethernet adapter to NetworkManager too (takes effect after reboot).
+if [ -f /etc/network/interfaces ] && grep -qE '^\s*(auto|allow-hotplug)\s+[^l]' /etc/network/interfaces; then
+  cp -a /etc/network/interfaces /etc/network/interfaces.carrel-backup
+  printf 'source /etc/network/interfaces.d/*\n\nauto lo\niface lo inet loopback\n' > /etc/network/interfaces
+fi
+
+# 9. The MacBook Wi-Fi driver (Broadcom "wl"), in place of the open drivers that don't work.
+if grep -qs '^0x14e4$' /sys/bus/pci/devices/*/vendor; then
+  modprobe -r b43 bcma ssb brcmsmac 2>/dev/null || true
+  modprobe wl 2>/dev/null || true
+fi
+
+exit 0
