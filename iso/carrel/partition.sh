@@ -6,7 +6,8 @@
 #                                  everything on it is removed except that partition, and Carrel
 #                                  goes in the freed space. Carrel deletes CARRELINST on first start.
 . /usr/share/debconf/confmodule
-log() { logger -t carrel "$*"; }
+log() { logger -t carrel "$*"; echo "carrel: $*" > /dev/ttyS0 2>/dev/null || true; }
+db_settitle carrel/title
 
 mode=usb
 grep -q 'carrel/mode=app' /proc/cmdline && mode=app
@@ -25,6 +26,7 @@ cdrom_disk=$(disk_of "$(dev_at /cdrom)")
 hd_part=$(dev_at /hd-media)
 hd_disk=$(disk_of "$hd_part")
 log "mode=$mode cdrom=$(dev_at /cdrom) ($cdrom_disk) hd-media=$hd_part ($hd_disk)"
+log "mounts: $(awk '{print $1" "$2}' /proc/mounts | tr '\n' ';')"
 
 stop() {   # template
   db_input critical "$1" || true
@@ -37,15 +39,24 @@ if [ "$mode" = app ]; then
   [ -n "$hd_disk" ] || { log "app mode but no /hd-media"; stop carrel/no-disk; }
   keep=${hd_part#/dev/}
   # The parted tool (carried on the image) removes macOS's partitions; partman then fills the gap.
-  for u in /cdrom/carrel/udeb/*.udeb; do udpkg --unpack "$u" >/dev/null 2>&1 || log "couldn't unpack $u"; done
+  for u in /cdrom/carrel/udeb/*.udeb; do
+    udpkg --unpack "$u" >/dev/null 2>&1 || log "couldn't unpack $u"
+  done
+  command -v parted >/dev/null 2>&1 || { log "no parted"; stop carrel/app-mode-problem; }
+  log "before: $(parted -s -m "/dev/$hd_disk" unit MiB print 2>&1 | tr '\n' ';')"
   for p in /sys/block/"$hd_disk"/"$hd_disk"*; do
     [ -e "$p/partition" ] || continue
     name=$(basename "$p")
     [ "$name" = "$keep" ] && continue
     num=$(cat "$p/partition")
     log "removing /dev/$name (partition $num)"
-    parted -s "/dev/$hd_disk" rm "$num" || log "parted rm $num failed"
+    out=$(parted -s "/dev/$hd_disk" rm "$num" 2>&1) || log "parted rm $num: $out"
   done
+  left=$(parted -s -m "/dev/$hd_disk" print 2>/dev/null | grep -c '^[0-9]*:')
+  log "after: $(parted -s -m "/dev/$hd_disk" unit MiB print 2>&1 | tr '\n' ';')"
+  # Exactly one partition left (the installer's own), or stop: never fall back to wiping the
+  # whole drive, which would take the installer with it.
+  [ "$left" = 1 ] || { log "$left partitions left, expected 1"; stop carrel/app-mode-problem; }
   db_set partman-auto/init_automatically_partition biggest_free
   db_fset partman-auto/init_automatically_partition seen true
   exit 0
@@ -79,6 +90,6 @@ else
   db_get carrel/pick-disk
   disk=$RET
 fi
-log "installing on $disk"
+log "installing on $disk (of $count candidates)"
 db_set partman-auto/disk "$disk"
 db_fset partman-auto/disk seen true

@@ -1,3 +1,7 @@
+Template: carrel/title
+Type: title
+Description: Carrel
+
 Template: carrel/confirm-erase
 Type: select
 Choices-C: cancel, erase
@@ -33,3 +37,10 @@ Description: Carrel didn't finish installing
  Something went wrong while installing Carrel. The details are in /var/log/carrel-install.log on the drive.
  .
  Start the installer again from the beginning. If it happens again, get in touch with whoever gave you Carrel.
+
+Template: carrel/app-mode-problem
+Type: note
+Description: Carrel can't make room on this Mac
+ The installer couldn't clear macOS off this Mac's drive, so nothing was erased. The Mac will restart now (it may go back to macOS).
+ .
+ You can install Carrel from a USB stick instead.
