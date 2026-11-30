@@ -148,8 +148,23 @@ log "First start"
 boot firstboot
 sleep 100; shot "5-first-start"
 sleep 80; shot "6-first-start-later"
+sleep 150                                   # the system log reaches the disk every 5 minutes
 mon quit; sleep 3
 sfdisk -d "$DISK" > "$OUT/partitions-after-first-start.txt" 2>&1
+# The first start's log, from the disk: Carrel's services, and anything that failed.
+line=$(grep -i 'type=0FC63DAF-8483-4772-8E79-3D69D8477DE4' "$OUT/partitions-after-first-start.txt" | head -n 1)
+s0=$(sed -n 's/.*start= *\([0-9]*\).*/\1/p' <<<"$line"); z0=$(sed -n 's/.*size= *\([0-9]*\).*/\1/p' <<<"$line")
+if [[ -n $s0 && -n $z0 ]]; then
+  dd if="$DISK" of="$WORK/root.img" bs=4M skip=$((s0 * 512)) count=$((z0 * 512)) iflag=skip_bytes,count_bytes conv=sparse status=none
+  jdir=$(debugfs -R "ls /var/log/journal" "$WORK/root.img" 2>/dev/null | grep -o '[0-9a-f]\{32\}' | head -n 1)
+  if [[ -n $jdir ]]; then
+    mkdir -p "$WORK/journal"
+    debugfs -R "rdump /var/log/journal/$jdir $WORK/journal" "$WORK/root.img" >/dev/null 2>&1
+    journalctl -D "$WORK/journal/$jdir" --no-pager -o short-monotonic -u carrel-installer-cleanup -u greetd -u carrel-panel > "$OUT/journal-first-start.txt" 2>&1
+    journalctl -D "$WORK/journal/$jdir" --no-pager -p warning > "$OUT/journal-first-start-warnings.txt" 2>&1
+  fi
+  rm -rf "$WORK/root.img" "$WORK/journal"
+fi
 if [[ $SCENARIO == app ]]; then
   if grep -q 'name="CARRELINST"' "$OUT/partitions-after-first-start.txt"; then flunk "Installer partition still there after first start"; else pass "Installer partition removed on first start"; fi
   last_sector=$(( $(stat -c %s "$DISK") / 512 - 34 ))

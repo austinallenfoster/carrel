@@ -3,7 +3,8 @@
 # (labelled CARRELINST, holding the installer and carrel-os.iso) right after Carrel's system
 # partition. Delete it and give its space to Carrel. Run once by carrel-installer-cleanup.service.
 set -euo pipefail
-part=$(readlink -f /dev/disk/by-label/CARRELINST 2>/dev/null) || { echo "No installer partition."; exit 0; }
+part=$(blkid -o device -t LABEL=CARRELINST 2>/dev/null | head -n 1)
+[[ -n $part ]] || { echo "No installer partition."; exit 0; }
 root=$(findmnt -no SOURCE /)
 disk=$(lsblk -no PKNAME "$part" | head -n 1)
 root_disk=$(lsblk -no PKNAME "$root" | head -n 1)
@@ -22,7 +23,12 @@ umount "$mnt"; rmdir "$mnt"
 num=$(cat "/sys/class/block/${part##*/}/partition")
 root_num=$(cat "/sys/class/block/${root##*/}/partition")
 echo "Deleting the installer partition $part (number $num on /dev/$disk)"
-sfdisk --delete "/dev/$disk" "$num"
+# The disk is in use (Carrel runs from it), so write the table without asking the kernel to
+# re-read all of it, then tell the kernel about this one partition.
+sfdisk --no-reread --no-tell-kernel --delete "/dev/$disk" "$num" || true
+if sfdisk -d "/dev/$disk" | grep -q "^/dev/${disk}p\?$num :"; then
+  echo "Couldn't delete partition $num."; exit 1
+fi
 partx -d --nr "$num" "/dev/$disk" 2>/dev/null || true
 echo "Giving its space to Carrel's system partition $root"
 if growpart "/dev/$disk" "$root_num"; then

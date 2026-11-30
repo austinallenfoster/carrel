@@ -1,7 +1,6 @@
 [Unit]
 Description=Carrel: remove the installer partition left by the Mac app, and use its space
-ConditionPathExists=/dev/disk/by-label/CARRELINST
-After=local-fs.target systemd-udev-trigger.service
+After=local-fs.target systemd-udev-settle.service systemd-udev-trigger.service
 
 [Service]
 Type=oneshot
