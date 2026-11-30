@@ -79,6 +79,19 @@ It shows the installed and new versions and the fingerprint, asks before install
 The other keyholder commands are:
 - `sudo carrel doctor`: a health check
 - `sudo carrel update-kernel`: installs held-back kernel updates
+- `sudo carrel apply`: re-applies the settings after the keyholder edits `/etc/carrel/carrel.conf` (allowed sites, picture blocking, Mac or PC keyboard, paper mode at startup)
+
+## How it's built
+
+Carrel is a Debian package (`carrel_<version>_all.deb`) plus a small setup script that installs it:
+
+- `package/` holds every file Carrel puts on the machine, laid out where it goes. That includes the screen setup (sway), the panel, the browser lock, the boot screen and the keyholder's `carrel` command.
+- `tools/build-deb.sh` builds the package.
+- `tests/static.sh` checks the scripts, the screen config (with sway's own checker), the service files and the settings writer.
+- `tests/vm-test.sh` boots real Debian 13 virtual machines, installs Carrel, reboots, and checks the machine comes up as Carrel. It runs both a fresh install and an update from the older script version, and films startup.
+- GitHub Actions runs all of this on every change. Tagged versions are published as releases, and `carrel-setup.sh` installs the release package.
+
+What can't be tested in a virtual machine (the MacBook Wi-Fi driver, lid sleep, Bluetooth hardware) is tested on real MacBooks before a release.
 
 ## Roadmap
 
