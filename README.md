@@ -18,12 +18,14 @@ It's one setup script that runs on a fresh Debian Linux install. Your writing st
 - **A small panel** (⌘⌥W, or click the top bar):
   - Wi-Fi, including public Wi-Fi login pages
   - Bluetooth keyboards, mice and trackpads
+  - trackpad speed, scroll direction and tap to click
   - which app opens at power-on, and a list of pages the lock refused
+  - updates (your keyholder's password installs them)
   - a list of shortcuts
-  - Shut down
-- **A thin top bar** with your apps, the clock, battery, Wi-Fi and Bluetooth. Click an app to switch to it, or anything else to open the panel. A ✕ Close button appears whenever a pop-up opens.
+  - Restart and Shut down
+- **A thin top bar** with the Carrel quill, your apps, the clock, battery, Wi-Fi and Bluetooth. Click an app to switch to it, or the quill (or anything else) to open the panel. A ✕ Close button appears whenever a pop-up opens.
 - **Sleeps when you close the lid,** and wakes when you open it.
-- **Updates without a USB stick:** your keyholder runs one command.
+- **Updates without a USB stick:** your keyholder types their password in the panel.
 
 ![The Carrel panel](docs/panel.png)
 
@@ -72,11 +74,9 @@ You'll need:
 
 ## Updates
 
-Your keyholder:
-1. Boots **Carrel maintenance**.
-2. Logs in and runs `sudo carrel update`.
+When a new Carrel is out, the top bar says **Update available**. Open the panel's **Updates** tab, and your keyholder types their password to install it. It takes 5 to 20 minutes, and you can keep writing meanwhile. Then restart.
 
-It shows the installed and new versions and the fingerprint, asks before installing, and keeps the lock in place. `sudo carrel rollback` goes back to the previous version.
+The keyholder can also do it from **Carrel maintenance** in the boot menu with `sudo carrel update`. Either way it shows the version and the fingerprint, and keeps the lock in place. `sudo carrel rollback` goes back to the previous version.
 
 The other keyholder commands are:
 - `sudo carrel doctor`: a health check

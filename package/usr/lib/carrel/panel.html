@@ -40,6 +40,8 @@
   main { flex:1; overflow:auto; }
   .wrap { white-space:normal; margin:8px 2px 0; }
   .seg { display:flex; gap:6px; }
+  pre.log { margin:0; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:12px/1.45 ui-monospace, "DejaVu Sans Mono", monospace;
+            white-space:pre-wrap; word-break:break-word; color:var(--mut); max-height:170px; overflow:auto; }
   .seg button { flex:1; padding:7px 4px; }
   .seg button.on { background:var(--acc); border-color:var(--acc); color:var(--bg); }
   .choices { display:flex; gap:10px; margin-top:12px; }
@@ -61,7 +63,7 @@
 <body>
 <header><div id="clock">--:--</div><div class="right"><span id="bat"></span><button id="close" title="Close (Esc)" aria-label="Close">✕</button></div></header>
 <nav class="tabs">
-  <button data-tab="wifi">Wi-Fi</button><button data-tab="bluetooth">Bluetooth</button><button data-tab="trackpad">Trackpad</button><button data-tab="apps">Apps</button><button data-tab="shortcuts">Shortcuts</button>
+  <button data-tab="wifi">Wi-Fi</button><button data-tab="bluetooth">Bluetooth</button><button data-tab="trackpad">Trackpad</button><button data-tab="apps">Apps</button><button data-tab="updates">Updates</button><button data-tab="shortcuts">Shortcuts</button>
 </nav>
 <main>
 <div id="tab-wifi">
@@ -109,6 +111,22 @@
     <h2><span>Blocked recently</span><button id="blockedclear">Clear</button></h2>
     <ul id="blockedlist"><li class="meta">Nothing blocked yet.</li></ul>
     <p class="meta wrap">Pages the lock refused to open. If an app is missing something it needs, show this list to whoever set up your Carrel.</p>
+  </section>
+</div>
+<div id="tab-updates" hidden>
+  <section>
+    <div class="status" id="updstatus">Checking…</div>
+  </section>
+  <section id="updinstall" hidden>
+    <h2><span>Install it</span></h2>
+    <p class="meta wrap">Your keyholder types their password to install it. It takes 5 to 20 minutes;
+      keep Carrel plugged in and on Wi-Fi. You can keep writing meanwhile.</p>
+    <div class="form"><input id="updpass" type="password" placeholder="Keyholder's password" autocomplete="off">
+      <button class="primary" id="updgo">Install</button></div>
+  </section>
+  <section id="updprogress" hidden>
+    <h2><span>Progress</span></h2>
+    <pre class="log" id="updlog"></pre>
   </section>
 </div>
 <div id="tab-shortcuts" hidden>
@@ -296,7 +314,7 @@ async function refreshNetworks(rescan) {
 
 // ---- tabs (the top bar opens the panel on the right one: #wifi, #bluetooth, #apps, #shortcuts;
 // #welcome is the first-start question, on the apps tab)
-const TABS = ["wifi", "bluetooth", "trackpad", "apps", "shortcuts"];
+const TABS = ["wifi", "bluetooth", "trackpad", "apps", "updates", "shortcuts"];
 let tab = "wifi", welcome = false;
 function showTab(name) {
   welcome = name === "welcome";
@@ -312,7 +330,54 @@ function showTab(name) {
   if (name === "bluetooth") refreshBT();
   if (name === "apps") refreshApps();
   if (name === "trackpad") refreshTouchpad();
+  if (name === "updates") refreshUpdate(true);
 }
+
+// ---- updates
+let updChecked = false;
+async function refreshUpdate(check) {
+  let u;
+  try { u = await api("/api/update" + (check && !updChecked ? "?check=1" : "")); } catch (e) { return; }
+  if (check) updChecked = true;
+  const st = $("updstatus");
+  let html;
+  if (u.running) {
+    html = `<b>Installing Carrel ${esc(u.available || "")}…</b> Keep Carrel plugged in. You can keep writing.`;
+  } else if (u.result === 0) {
+    html = `<b>Update installed.</b> Restart to finish. <button class="primary" id="updrestart" style="float:right">Restart now</button>`;
+  } else if (u.result != null && u.result !== 0) {
+    html = `<b class="err">The update stopped.</b> Carrel ${esc(u.installed)} still opens as usual. Your keyholder can try again below, or look at it in Carrel maintenance (sudo carrel doctor).`;
+  } else if (u.available) {
+    html = `<b>Carrel ${esc(u.available)} is available.</b> You have ${esc(u.installed)}.<br><span class="meta">Fingerprint ${esc(u.fingerprint)}</span>`;
+  } else if (u.error) {
+    html = `Carrel ${esc(u.installed)}. <span class="err">${esc(u.error)}</span> <button id="updcheck" style="float:right">Check again</button>`;
+  } else {
+    html = `<b>Carrel ${esc(u.installed)} is up to date.</b>${u.checked ? ' <span class="meta">Checked ' + new Date(u.checked * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "</span>" : ""} <button id="updcheck" style="float:right">Check now</button>`;
+  }
+  st.innerHTML = html;
+  if ($("updcheck")) $("updcheck").onclick = async () => { st.textContent = "Checking…"; updChecked = false; refreshUpdate(true); };
+  if ($("updrestart")) $("updrestart").onclick = async () => { msg("Restarting…"); await api("/api/reboot", {}); };
+  $("updinstall").hidden = !(u.available && !u.running && u.result !== 0);
+  if (u.available && u.result != null && u.result !== 0) $("updinstall").hidden = false;
+  $("updprogress").hidden = !u.log.length;
+  $("updlog").textContent = u.log.join("\n");
+  $("updlog").scrollTop = 1e6;
+  if (u.wait) msg(`Too many wrong passwords. Try again in ${Math.ceil(u.wait / 60)} minutes.`, true);
+}
+$("updgo").onclick = async () => {
+  const pw = $("updpass").value;
+  if (!pw) { msg("Type the keyholder's password first.", true); return; }
+  $("updgo").disabled = true;
+  msg("Checking the password…");
+  const r = await api("/api/update/install", { password: pw });
+  $("updgo").disabled = false;
+  $("updpass").value = "";
+  if (!r.ok) { msg(r.error, true); return; }
+  msg("Update started.");
+  refreshUpdate(false);
+};
+$("updpass").addEventListener("keydown", (e) => { if (e.key === "Enter") $("updgo").click(); });
+setInterval(() => { if (tab === "updates") refreshUpdate(false); }, 3000);
 
 // ---- trackpad
 function showTouchpad(t) {

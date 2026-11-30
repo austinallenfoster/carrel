@@ -33,7 +33,7 @@ BAR_FONT = "DejaVu Sans 10"
 EDGE_PADDING = 10
 QUILL = "\ue000"   # Carrel's pixel quill, from the Carrel Icons font
 # Which panel tab each part of the bar opens.
-TABS = {"shortcuts": "shortcuts", "bluetooth": "bluetooth"}
+TABS = {"shortcuts": "shortcuts", "bluetooth": "bluetooth", "update": "updates"}
 
 
 def read_settings(path):
@@ -61,6 +61,31 @@ def apps():
 def panel_port():
     # Fixed: the paper-mode add-on is built to talk to this port.
     return int(os.environ.get("CARREL_PANEL_PORT", "8099"))
+
+
+def panel_get(path):
+    port = panel_port()
+    req = urllib.request.Request(f"http://127.0.0.1:{port}{path}",
+                                 headers={"X-Writerdeck": "1", "Host": f"127.0.0.1:{port}"})
+    try:
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            return json.load(resp)
+    except (OSError, ValueError):
+        return None
+
+
+def update_note():
+    """Update news for the bar, if any."""
+    u = panel_get("/api/update")
+    if not u:
+        return None
+    if u.get("running"):
+        return ("Updating…", "#e0b866")
+    if u.get("result") == 0:
+        return ("Restart to finish the update", "#e0b866")
+    if u.get("available"):
+        return ("Update available", "#e0b866")
+    return None
 
 
 def bluetooth():
@@ -247,6 +272,9 @@ def line():
             if i < len(app_list) - 1:
                 b["separator_block_width"] = 2
             blocks.append(b)
+    note = update_note()
+    if note:
+        blocks.append(block("update", *note))
     blocks.append(block("shortcuts", "⌘ Shortcuts", "#b8b2a6"))
     if paper_on():
         blocks.append(block("paper", "paper"))

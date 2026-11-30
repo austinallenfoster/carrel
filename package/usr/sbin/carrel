@@ -5,6 +5,8 @@
 #    sudo carrel lock            Keyholder sets the passwords. Run once, last.
 #    sudo carrel doctor          Health check.
 #    sudo carrel update          Download and install the newest Carrel.
+#                                (--check: only say whether there's one; --yes: don't ask.
+#                                The panel's Updates tab uses these, with the keyholder's password.)
 #    sudo carrel rollback        Go back to the version before the last update.
 #    sudo carrel update-kernel   Install held-back kernel updates (every few months).
 #    sudo carrel apply           Re-apply /etc/carrel/carrel.conf after editing it.
@@ -259,9 +261,11 @@ cmd_update_kernel() {
 # =============================================================================
 UPDATE_FILE=/var/tmp/carrel-update.sh
 cmd_update() {
+  local mode=ask
+  case "${1:-}" in --check) mode=check ;; --yes) mode=yes ;; "") ;; *) die "Unknown option: $1" ;; esac
   need_root
   [[ -n $UPDATE_URL ]] || die "No update source set (UPDATE_URL in $CONF). Update from the USB stick instead."
-  say "Checking for a newer Carrel"
+  [[ $mode == check ]] || say "Checking for a newer Carrel"
   python3 -I - "$UPDATE_URL" "$UPDATE_FILE" <<'PY' || die "Couldn't download the update. Is Wi-Fi on? (To join a network here: sudo nmtui)"
 import shutil, sys, urllib.request
 url, out = sys.argv[1], sys.argv[2]
@@ -272,14 +276,21 @@ with urllib.request.urlopen(url, timeout=30) as resp, open(out, "wb") as fh:
 PY
   head -n 4 "$UPDATE_FILE" | grep -qE 'carrel-setup\.sh' && bash -n "$UPDATE_FILE" \
     || die "That download isn't a working Carrel setup script. Nothing changed."
-  local new_ver; new_ver=$(grep -m 1 -E '^CARREL_VERSION=' "$UPDATE_FILE" | cut -d'"' -f2)
-  if [[ $new_ver == "$(version)" ]]; then
-    ok "Already up to date (Carrel $(version))."; return
+  local new_ver fingerprint; new_ver=$(grep -m 1 -E '^CARREL_VERSION=' "$UPDATE_FILE" | cut -d'"' -f2)
+  fingerprint=$(sha256sum "$UPDATE_FILE" | cut -c1-12)
+  [[ -n $new_ver ]] || die "That download doesn't say which Carrel it is. Nothing changed."
+  # Only ever forward: an older version on the update source is not an update.
+  if ! dpkg --compare-versions "$new_ver" gt "$(version)"; then
+    if [[ $mode == check ]]; then echo "current $(version)"; else ok "Already up to date (Carrel $(version))."; fi
+    return
   fi
-  echo "  Installed: $(version)    Available: ${new_ver:-unknown}"
-  echo "  Fingerprint: $(sha256sum "$UPDATE_FILE" | cut -c1-12)"
-  local answer; read -rp "  Install it now? [y/N] " answer
-  [[ $answer == [yY]* ]] || { echo "  Nothing changed."; return; }
+  if [[ $mode == check ]]; then echo "newer $new_ver $fingerprint"; return; fi
+  echo "  Installed: $(version)    Available: $new_ver"
+  echo "  Fingerprint: $fingerprint"
+  if [[ $mode == ask ]]; then
+    local answer; read -rp "  Install it now? [y/N] " answer
+    [[ $answer == [yY]* ]] || { echo "  Nothing changed."; return; }
+  fi
   exec bash "$UPDATE_FILE" install
 }
 
@@ -301,7 +312,7 @@ cmd_rollback() {
 case "${1:-}" in
   lock)           cmd_lock ;;
   doctor)         cmd_doctor ;;
-  update)         cmd_update ;;
+  update)         cmd_update "${2:-}" ;;
   rollback)       cmd_rollback ;;
   update-kernel)  cmd_update_kernel ;;
   apply)          cmd_apply ;;
