@@ -48,6 +48,7 @@ docker run --rm -e MIRROR="$MIRROR" -e HOST_UID="$(id -u)" -v "$WORK:/work" debi
   cd /work/src
   : > /work/missing
   while read -r src ver; do
+    [ "$src" = carrel ] && continue   # Carrel'"'"'s own source is added below, from this repository
     apt-get -qq source --download-only "$src=$ver" >/dev/null 2>&1 && continue
     # No longer in the archive at that version: Debian keeps every version on snapshot.
     debsnap -d /work/src -f "$src" "$ver" >/dev/null 2>&1 || echo "$src $ver" >> /work/missing

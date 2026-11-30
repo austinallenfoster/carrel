@@ -3,7 +3,7 @@
 # (labelled CARRELINST, holding the installer and carrel-os.iso) right after Carrel's system
 # partition. Delete it and give its space to Carrel. Run once by carrel-installer-cleanup.service.
 set -euo pipefail
-part=$(blkid -o device -t LABEL=CARRELINST 2>/dev/null | head -n 1)
+part=$(blkid -o device -t LABEL=CARRELINST 2>/dev/null | head -n 1 || true)
 [[ -n $part ]] || { echo "No installer partition."; exit 0; }
 root=$(findmnt -no SOURCE /)
 disk=$(lsblk -no PKNAME "$part" | head -n 1)

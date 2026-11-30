@@ -105,6 +105,8 @@ deb="dist/carrel_$(cat VERSION)_all.deb"
 check test -f "$deb"
 check sh -c "dpkg-deb -c '$deb' | grep './usr/sbin/carrel' >/dev/null"
 check sh -c "dpkg-deb -f '$deb' Version | grep -qx '$(cat VERSION)'"
+# Everything Carrel runs must be executable in the package (systemd refuses the rest).
+check sh -c "dpkg-deb -c '$deb' | grep -E '\./usr/lib/carrel/(installer-cleanup|carrel-apply|bin/carrel-start)\$' | grep -c '^-rwxr-xr-x' | grep -qx 3"
 
 echo
 if [[ $fail == 0 ]]; then echo "ALL STATIC CHECKS PASSED"; else echo "SOME STATIC CHECKS FAILED"; fi

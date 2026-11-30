@@ -173,8 +173,11 @@ if [[ $SCENARIO == app ]]; then
   if [[ -n $s && -n $z ]] && (( s + z > last_sector - 4096 )); then pass "Carrel's partition grew to the end of the disk"; else flunk "Carrel's partition didn't grow (see partitions-after-first-start.txt)"; fi
 fi
 # The first-start screen: the panel (light) over the white logo screen, with the dark top bar.
-bar=$(convert "$OUT/6-first-start-later.png" -crop 1x1+4+4 -depth 8 txt:- 2>/dev/null | grep -o '#[0-9A-F]\{6\}' | head -n 1)
-if [[ $bar == "#1C1B19" ]]; then pass "Carrel's screen came up on first start"; else flunk "Carrel's screen not up on first start (top-left $bar)"; fi
+# The dark top bar across the top: mostly #1C1B19 along a row through it.
+bar=$(convert "$OUT/6-first-start-later.png" -crop 1280x1+0+4 -depth 8 txt:- 2>/dev/null | grep -c '#1C1B19')
+if (( ${bar:-0} > 800 )); then pass "Carrel's screen came up on first start"; else flunk "Carrel's screen not up on first start ($bar bar pixels)"; fi
+if grep -q 'carrel-installer-cleanup.service: Failed\|Failed to start carrel' "$OUT/journal-first-start.txt" 2>/dev/null; then
+  flunk "A Carrel service failed on first start (see journal-first-start.txt)"; else pass "No Carrel service failed on first start"; fi
 
 echo "" >> "$REPORT"
 if [[ $fail == 0 ]]; then echo "**RESULT: PASSED**" >> "$REPORT"; else echo "**RESULT: FAILED**" >> "$REPORT"; fi
