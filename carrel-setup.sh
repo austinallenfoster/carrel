@@ -23,7 +23,7 @@
 # =============================================================================
 set -euo pipefail
 
-CARREL_VERSION="1.1"
+CARREL_VERSION="1.2"
 
 # ---------- Settings you can change before running `install` -----------------
 # Where `sudo carrel update` downloads the newest version (must be https). Empty = USB only.
@@ -249,12 +249,18 @@ EOF
   mkdir -p /etc/systemd/system/greetd.service.d
   cat > /etc/systemd/system/greetd.service.d/writerdeck.conf <<'EOF'
 [Unit]
-Conflicts=getty@tty1.service plymouth-quit.service
-After=getty@tty1.service plymouth-quit.service plymouth-start.service
+Conflicts=getty@tty1.service
+After=getty@tty1.service plymouth-quit.service plymouth-quit-wait.service
 [Service]
-# Leave the boot screen's last frame up until the Carrel screen draws over it.
-ExecStartPre=-/usr/bin/plymouth quit --retain-splash
 Restart=always
+EOF
+  # The boot screen leaves its last frame (the logo) up as it exits, so there's
+  # no black flash before the Carrel screen draws the same logo over it.
+  mkdir -p /etc/systemd/system/plymouth-quit.service.d
+  cat > /etc/systemd/system/plymouth-quit.service.d/carrel.conf <<'EOF'
+[Service]
+ExecStart=
+ExecStart=-/usr/bin/plymouth quit --retain-splash
 EOF
   systemctl set-default graphical.target >/dev/null
   systemctl enable greetd.service writerdeck-panel.service NetworkManager.service >/dev/null
@@ -581,9 +587,9 @@ EOF
   mkdir -p /usr/local/share/fonts/carrel
   base64 -d > /usr/local/share/fonts/carrel/carrel-icons.ttf <<'WD_EOF'
 AAEAAAAKAIAAAwAgT1MvMtuxWrwAAAEoAAAAYGNtYXAADBclAAABkAAAADRnbHlm8fcNygAAAcwA
-AABgaGVhZDAYYLQAAACsAAAANmhoZWEF0gIrAAAA5AAAACRobXR4BJwAUAAAAYgAAAAIbG9jYQAw
+AABgaGVhZDAYbqoAAACsAAAANmhoZWEF0gIrAAAA5AAAACRobXR4BJwAUAAAAYgAAAAIbG9jYQAw
 AAAAAAHEAAAABm1heHAACAAWAAABCAAAACBuYW1lgDB1WQAAAiwAAABvcG9zdNzq4z4AAAKcAAAA
-MAABAAAAAQAA2nwk0l8PPPUAAQPoAAAAAOcyjn0AAAAA5zKOfQBH/7sCVwMfAAAAAwACAAAAAAAA
+MAABAAAAAQAA2nwI5l8PPPUAAQPoAAAAAOcylXgAAAAA5zKVeABH/7sCVwMfAAAAAwACAAAAAAAA
 AAEAAAMg/zgAAAKoAFAASAJgAAEAAAAAAAAAAAAAAAAAAAACAAEAAAACABQABQAAAAAAAgAAAAAA
 AAAAAAAAAAAAAAAAAwJOAZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 AAAAAAAAgAAAAAAAPz8/PwAAFtIW0gMg/zgAAAMgAMgAAAAAAAAAAAAAAAAAAAAgAAAB9AAAAqgA
@@ -816,25 +822,25 @@ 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
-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
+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
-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
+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
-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
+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
@@ -844,9 +850,9 @@ JYaiPJHcLI0Zi7MzZ2J40i2NGYoX+hSvLMeAj4E1bXmFqpovwMYNC3pSTtmxXGVZVeGzT6LwQZT6
 Hh0NAwcBoeEdhG0MTkCNcsKnaAUdCahPTG6POHBgV48upEq2ewlQIyjs56WBWoZ2pK9OlxfYee3i
 VkFI3Edy5n+EV3M0dicQSfbBonjmNhdF6U6wBu3IKx6dxpn5veW0Lw7Ypr6eiyR1VbloxbQxtj0b
 GzfV6xHMxDcmFM+WiM3kXE4v4clYbPKD+tAa/st2q/x1GhQHKKWWdSyE0t2Vq8fDeDdWofE9S40f
-c7fMveQ/cSxPYB7mDMcJ0T9QSwECAAAUAAAICADaEn5dd2N+o1YBAAA7AgAACAAAAAAAAAABAAAA
-AAAAAAAAcGFwZXIuanNQSwECAAAUAAAICADaEn5d1Ebp2ScBAABCAgAADQAAAAAAAAABAAAAAACQ
-AQAAbWFuaWZlc3QuanNvblBLAQIAABQAAAgIANoSfl2oBL/z7AEAAEADAAAFAAAAAAAAAAEAAAAA
+c7fMveQ/cSxPYB7mDMcJ0T9QSwECAAAUAAAICACTFn5dd2N+o1YBAAA7AgAACAAAAAAAAAABAAAA
+AAAAAAAAcGFwZXIuanNQSwECAAAUAAAICACTFn5d1Ebp2ScBAABCAgAADQAAAAAAAAABAAAAAACQ
+AQAAbWFuaWZlc3QuanNvblBLAQIAABQAAAgIAJMWfl2oBL/z7AEAAEADAAAFAAAAAAAAAAEAAAAA
 APYCAABiZy5qc1BLBQYAAAAAAwADAKQAAAAZBQAAAAA=
 WD_EOF
   cat > "$LIB_DIR/paper-update.xml" <<EOF
