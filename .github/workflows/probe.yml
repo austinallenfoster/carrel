@@ -1,0 +1,23 @@
+name: probe
+on:
+  push:
+    branches: [package]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Report runner capabilities
+        run: |
+          echo "kvm: $(ls -la /dev/kvm 2>&1)"
+          nproc; free -g | head -2; df -h / | tail -1
+          curl -s -o /dev/null -w "debian mirror: %{http_code}\n" https://deb.debian.org/debian/dists/trixie/Release
+          curl -s -o /dev/null -w "cloud image index: %{http_code}\n" https://cloud.debian.org/images/cloud/trixie/latest/
+      - name: Publish a result file to the ci-results branch
+        run: |
+          git init -q r && cd r
+          git config user.name "carrel-ci" && git config user.email "ci@users.noreply.github.com"
+          { echo "probe ok $(date -u +%FT%TZ)"; ls -la /dev/kvm 2>&1; nproc; } > probe.txt
+          git add probe.txt && git commit -qm "probe result"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:ci-results
