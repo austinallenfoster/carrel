@@ -102,7 +102,10 @@ EOF
   # Kernel updates stay held on an existing install (keyholder: sudo carrel update-kernel).
   apt-get update
   apt-get "${apt_opts[@]}" full-upgrade
-  apt-get "${apt_opts[@]}" install --no-install-recommends "$deb"
+  # Same version already installed (a test build that was rebuilt): install it over itself.
+  local again=()
+  [[ $(dpkg-query -W -f='${Version}' carrel 2>/dev/null) == "$CARREL_VERSION" ]] && again=(--reinstall)
+  apt-get "${apt_opts[@]}" install --no-install-recommends "${again[@]}" "$deb"
   # Driver build support for the kernel that's running right now (optional).
   apt-get "${apt_opts[@]}" install --no-install-recommends "linux-headers-$(uname -r)" >/dev/null 2>&1 || true
   rm -f /usr/sbin/policy-rc.d
@@ -122,7 +125,7 @@ EOF
 
   Next:
     1. Reboot:  sudo reboot
-    2. It boots into Google Docs. Sign in to your Google account.
+    2. Pick Google Docs or Microsoft Word, and sign in.
     3. Press Cmd+Option+W to open the panel. Join your home Wi-Fi
        (and your phone's hotspot while its Personal Hotspot screen is open).
     4. Unplug the Ethernet adapter and make sure Docs still works.

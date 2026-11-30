@@ -40,6 +40,8 @@ import json, sys
 p = json.load(open(sys.argv[1]))
 assert "docs.google.com" in p["URLAllowlist"], "Docs not allowed"
 assert "word.cloud.microsoft" in p["URLAllowlist"], "Word not allowed"
+assert "officeapps.live.com" in p["URLAllowlist"], "Word editor not allowed"
+assert "officeapps.live.com/x/" in p["URLBlocklist"] and "officeapps.live.com/p/" in p["URLBlocklist"], "Excel/PowerPoint editors not blocked"
 assert len(p["URLAllowlist"]) == len(set(p["URLAllowlist"])), "duplicates in the allowlist"
 assert not any("outlook" in u or "teams" in u or "copilot" in u for u in p["URLAllowlist"]), "Outlook/Teams/Copilot allowed"
 assert "http://127.0.0.1:8099" in p["URLAllowlist"], "panel not allowed"

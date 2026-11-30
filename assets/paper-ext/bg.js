@@ -2,7 +2,10 @@
 const PANEL = "http://127.0.0.1:@@PORT@@";
 const HEADERS = { "X-Writerdeck": "1", "Content-Type": "application/json" };
 const PAGES = ["https://docs.google.com/*", "https://word.cloud.microsoft/*", "https://*.officeapps.live.com/*",
-               "https://onedrive.live.com/*", "https://*.sharepoint.com/*"];
+               "https://onedrive.live.com/*", "https://*.sharepoint.com/*",
+               // sign-in pages
+               "https://login.live.com/*", "https://login.microsoftonline.com/*", "https://login.microsoft.com/*",
+               "https://account.live.com/*", "https://accounts.google.com/*"];
 
 // Asks the Carrel panel service whether paper mode is on.
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
