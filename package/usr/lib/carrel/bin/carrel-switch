@@ -1,0 +1,30 @@
+#!/bin/bash
+# Shows a writing app, opening it if it isn't running yet.
+#   carrel-switch docs | word    that app
+#   carrel-switch next           the next app (Cmd+Tab)
+# Each app lives on its own screen (a sway workspace named after it), so switching away
+# and back leaves it exactly as it was.
+# shellcheck source=../apps.sh
+. /usr/lib/carrel/apps.sh
+mapfile -t apps < <(carrel_apps)
+target=${1:-next}
+
+if [[ $target == next ]]; then
+  current=$(swaymsg -t get_workspaces 2>/dev/null | python3 -I -c '
+import json, sys
+try:
+    print(next(w["name"] for w in json.load(sys.stdin) if w.get("focused")))
+except Exception:
+    print("")')
+  target=${apps[0]}
+  for i in "${!apps[@]}"; do
+    if [[ ${apps[i]} == "$current" ]]; then target=${apps[(i + 1) % ${#apps[@]}]}; break; fi
+  done
+fi
+ok=0
+for a in "${apps[@]}"; do [[ $a == "$target" ]] && ok=1; done
+(( ok )) || { echo "carrel-switch: no app called '$target' on this Carrel" >&2; exit 1; }
+
+swaymsg "workspace $target" >/dev/null
+# Opens the app unless it's already running (carrel-app keeps one copy per app).
+setsid /usr/lib/carrel/bin/carrel-app "$target" >/dev/null 2>&1 < /dev/null &

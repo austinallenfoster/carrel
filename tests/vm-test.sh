@@ -127,6 +127,73 @@ install_package() {
   fi
 }
 
+# Talk to the writer's screen (sway) from outside, as root.
+writer_sway() {   # swaymsg arguments, as one string
+  local uid sock
+  uid=$(vm id -u writer 2>/dev/null)
+  sock=$(vm "sudo sh -c 'ls /run/user/$uid/sway-ipc.*.sock | head -n 1'" 2>/dev/null)
+  vm "sudo -u writer env SWAYSOCK=$sock swaymsg $1"
+}
+
+# First start: the panel asks which app opens at power-on. Answer it the way the panel's
+# buttons do, then close the panel.
+first_start() {
+  log "Answering the first-start question"
+  mv "$OUT/pkg-desktop.png" "$OUT/pkg-welcome.png" 2>/dev/null
+  if writer_sway "-t get_tree" 2>/dev/null | grep -q '"app_id": "io.carrel.panel"'; then
+    pass "First start asks which app to open (panel showing)"
+  else
+    flunk "First start didn't ask which app to open"
+  fi
+  if vm "curl -fsS -H 'X-Writerdeck: 1' -H 'Content-Type: application/json' -d '{\"default\": \"docs\"}' http://127.0.0.1:8099/api/apps" | grep -q '"ok": true'; then
+    pass "Chose Docs for power-on"
+  else
+    flunk "Couldn't choose the power-on app"
+  fi
+  sleep 2
+  writer_sway "'[app_id=\"io.carrel.panel\"] kill'" >/dev/null 2>&1 || true
+  sleep 60                              # Docs opens and the add-ons install
+  shot "pkg-desktop"
+}
+
+# The other app: Cmd+Tab's command, then what the lock blocked on Word's way to Microsoft's sign-in.
+check_switching() {
+  log "Switching to Word"
+  writer_sway "exec /usr/lib/carrel/bin/carrel-switch next" >/dev/null 2>&1
+  sleep 75                              # Word opens, signs-in redirects settle, add-ons install
+  shot "word"
+  local tree; tree=$(writer_sway "-t get_tree" 2>/dev/null)
+  printf '%s\n' "$tree" > "$OUT/sway-tree-word.json"
+  if python3 -I - "$OUT/sway-tree-word.json" <<'PY2'
+import json, sys
+def walk(n, ws=None):
+    if n.get("type") == "workspace":
+        ws = n.get("name")
+    if (n.get("app_id") or "").startswith("chrome-word.cloud.microsoft") and ws == "word":
+        return True
+    return any(walk(c, ws) for c in n.get("nodes", []) + n.get("floating_nodes", []))
+sys.exit(0 if walk(json.load(open(sys.argv[1]))) else 1)
+PY2
+  then pass "Cmd+Tab's switch opens Word on its own screen"; else flunk "No Word window on the word screen (see sway-tree-word.json)"; fi
+  if writer_sway "-t get_workspaces" 2>/dev/null | python3 -I -c 'import json,sys; sys.exit(0 if any(w["focused"] and w["name"] == "word" for w in json.load(sys.stdin)) else 1)'; then
+    pass "Word's screen is showing"; else flunk "Word's screen isn't showing"; fi
+  if grep -q '"app_id": "chrome-docs.google.com' <<<"$tree"; then pass "Docs still open behind it"; else flunk "Docs closed when switching"; fi
+  if vm "pgrep -u writer -f 'chromium.*--user-data-dir=/home/writer/.config/carrel-word' >/dev/null"; then pass "Word runs in its own browser profile"; else flunk "Word not in its own profile"; fi
+  if vm "sudo test -d /home/writer/.config/carrel-word/Default/Extensions/ehcgponipmpiacffpejjhfacobbbnkoi/1.1_0"; then pass "Paper-mode add-on 1.1 installed for Word"; else flunk "Paper-mode add-on 1.1 not installed for Word"; fi
+  vm "sudo cat /var/lib/carrel/blocked.json" > "$OUT/blocked-word-signin.json" 2>/dev/null || true
+  log "Blocked on the way to Word's sign-in: $(tr -d '\n' < "$OUT/blocked-word-signin.json" | head -c 600)"
+  # The blocked-sites log: open a page the lock refuses, and look for it in the log.
+  writer_sway "exec 'chromium --ozone-platform=wayland --user-data-dir=/home/writer/.config/carrel-word --app=https://example.com/carrel-blocked-test'" >/dev/null 2>&1
+  sleep 15
+  if vm "sudo grep -q 'example.com/carrel-blocked-test' /var/lib/carrel/blocked.json"; then pass "Blocked-sites log records refused pages"; else flunk "Blocked page not in the blocked-sites log"; fi
+  writer_sway "'[app_id=\"^chrome-example\"] kill'" >/dev/null 2>&1 || true
+  if vm "grep -q 'Ctrl+Tab exec /usr/lib/carrel/bin/carrel-switch next' /var/lib/carrel/sway-apps.conf"; then pass "Cmd+Tab bound to the app switcher"; else flunk "Cmd+Tab not bound"; fi
+  if vm "getent ahostsv4 th.bing.com" 2>/dev/null | grep -q '^0\.0\.0\.0'; then pass "Bing image search blocked"; else flunk "Bing pictures not blocked"; fi
+  writer_sway "exec /usr/lib/carrel/bin/carrel-switch docs" >/dev/null 2>&1
+  sleep 3
+  shot "back-to-docs"
+}
+
 check_running() {
   log "Checking the running machine"
   # The top bar is dark (#1c1b19); look at the screen's top-left corner.
@@ -199,7 +266,9 @@ fi
 install_package || { cp "$WORK/serial.log" "$OUT/"; exit 1; }
 laptop_network
 reboot_and_film "pkg"
+first_start
 check_running
+check_switching
 [[ $SCENARIO == migrate ]] && check_migration
 if [[ $SCENARIO == fresh ]]; then
   lock_it "sudo carrel lock"

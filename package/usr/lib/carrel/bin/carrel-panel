@@ -1,5 +1,5 @@
 #!/bin/sh
-# Opens the panel on a tab (wifi, bluetooth or shortcuts). If it's already open:
+# Opens the panel on a tab (wifi, bluetooth, apps, shortcuts, or welcome: the first-start question). If it's already open:
 # the hotkey or the same tab closes it; a different tab switches to that tab.
 tab=${1:-wifi}
 state="${XDG_RUNTIME_DIR:-/tmp}/carrel-panel-tab"

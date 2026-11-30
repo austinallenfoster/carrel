@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Carrel status bar: ⌘ Shortcuts · Bluetooth · Wi-Fi · battery · clock, across the top.
+"""Carrel status bar: Docs · Word · ⌘ Shortcuts · Bluetooth · Wi-Fi · battery · clock.
 
-Feeds sway's built-in bar (i3bar JSON protocol). Clicking anywhere on it opens
-the Wi-Fi panel. While a pop-up window is open (something Docs opened, or the
-Wi-Fi login window), a "✕ Close" button appears at the left; clicking it closes
-the pop-up and leaves Docs alone. Updates every 5 seconds, right away after a
-click, and whenever a window opens or closes.
+Feeds sway's built-in bar (i3bar JSON protocol). The app names switch between the
+writing apps (the one showing is bright); clicking anything else opens the panel.
+While a pop-up window is open on this screen (something Docs or Word opened, or the
+Wi-Fi login window), a "✕ Close" button appears at the left; clicking it closes the
+pop-up and leaves the writing app alone. Updates every 5 seconds, right away after a
+click, and whenever a window opens or closes or the app changes.
 """
 import glob
 import json
 import os
+import shlex
 import subprocess
 import sys
 import threading
@@ -17,11 +19,37 @@ import time
 import urllib.request
 
 PANEL = "/usr/lib/carrel/bin/carrel-panel"
-# Windows that count as pop-ups: browser windows other than the Docs app window
-# (whose app_id starts with "chrome-"), and the Wi-Fi login window.
-POPUPS = ['[app_id="^chromium"]', '[app_id="io.carrel.portal"]']
+SWITCH = "/usr/lib/carrel/bin/carrel-switch"
+CONF = os.environ.get("CARREL_CONF", "/etc/carrel/carrel.conf")
+APPS_DIR = os.environ.get("CARREL_APPS_DIR", "/usr/lib/carrel/apps")
+# Windows that count as pop-ups: browser windows other than the writing apps' own
+# windows (whose app_id starts with "chrome-"), and the Wi-Fi login window. Only the
+# ones on the screen you're looking at.
+POPUPS = ['[workspace=__focused__ app_id="^chromium"]', '[workspace=__focused__ app_id="io.carrel.portal"]']
 # Which panel tab each part of the bar opens.
 TABS = {"shortcuts": "shortcuts", "bluetooth": "bluetooth"}
+
+
+def read_settings(path):
+    try:
+        with open(path) as fh:
+            words = shlex.split(fh.read(), comments=True)
+    except (OSError, ValueError):
+        return {}
+    return dict(w.split("=", 1) for w in words if "=" in w)
+
+
+def apps():
+    """[(id, label)] for the writing apps this Carrel has, in switcher order."""
+    names = read_settings(CONF).get("APPS", "docs word").split()
+    out, seen = [], set()
+    for name in names:
+        path = os.path.join(APPS_DIR, name + ".conf")
+        if name in seen or not name.replace("-", "").isalnum() or not os.path.isfile(path):
+            continue
+        seen.add(name)
+        out.append((name, read_settings(path).get("LABEL", name)))
+    return out
 
 
 def panel_port():
@@ -104,12 +132,32 @@ def paper_on():
         return False
 
 
+def current_app():
+    try:
+        return next(w["name"] for w in json.loads(run(["swaymsg", "-t", "get_workspaces"]) or "[]")
+                    if w.get("focused"))
+    except (ValueError, StopIteration, KeyError, TypeError):
+        return ""
+
+
+def focused_workspace(tree):
+    """The workspace on screen, from the sway tree."""
+    here = current_app()
+    stack = [tree]
+    while stack:
+        node = stack.pop()
+        if node.get("type") == "workspace" and node.get("name") == here:
+            return node
+        stack.extend(node.get("nodes", []))
+    return {}
+
+
 def popup_open():
     try:
         tree = json.loads(run(["swaymsg", "-t", "get_tree"]) or "{}")
     except ValueError:
         return False
-    stack = [tree]
+    stack = [focused_workspace(tree)]
     while stack:
         node = stack.pop()
         app = node.get("app_id") or ""
@@ -128,6 +176,14 @@ def line():
     blocks = []
     if popup_open():
         blocks.append(block("close", "✕ Close", "#ffffff"))
+    app_list = apps()
+    if len(app_list) > 1:
+        here = current_app()
+        for i, (name, label) in enumerate(app_list):
+            b = block("app:" + name, label, "#ffffff" if name == here else "#8a857b")
+            if i < len(app_list) - 1:
+                b["separator_block_width"] = 2
+            blocks.append(b)
     blocks.append(block("shortcuts", "⌘ Shortcuts", "#b8b2a6"))
     if paper_on():
         blocks.append(block("paper", "paper"))
@@ -152,8 +208,11 @@ def listen_for_clicks():
             click = json.loads(raw)
         except ValueError:
             continue
-        if click.get("name") == "close":
+        name = click.get("name") or ""
+        if name == "close":
             close_popups()
+        elif name.startswith("app:"):
+            subprocess.Popen([SWITCH, name[4:]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         else:
             tab = TABS.get(click.get("name"), "wifi")
             subprocess.Popen([PANEL, tab], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -161,10 +220,10 @@ def listen_for_clicks():
 
 
 def watch_windows():
-    """Refresh the bar as soon as a window opens or closes."""
+    """Refresh the bar as soon as a window opens or closes, or the app changes."""
     while True:
         try:
-            proc = subprocess.Popen(["swaymsg", "-t", "subscribe", "-m", '["window"]'],
+            proc = subprocess.Popen(["swaymsg", "-t", "subscribe", "-m", '["window", "workspace"]'],
                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
             for _ in proc.stdout:
                 wake.set()

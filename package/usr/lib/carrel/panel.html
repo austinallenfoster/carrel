@@ -38,6 +38,11 @@
   html, body { height:100%; }
   body { display:flex; flex-direction:column; }
   main { flex:1; overflow:auto; }
+  .wrap { white-space:normal; margin:8px 2px 0; }
+  .choices { display:flex; gap:10px; margin-top:12px; }
+  .choices button { flex:1; padding:16px 10px; font-size:16px; }
+  .choices button small { display:block; font-size:12px; opacity:.75; margin-top:2px; }
+  .url { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
   nav.tabs { display:flex; gap:4px; padding:0 18px; border-bottom:1px solid var(--line); }
   nav.tabs button { border:0; border-bottom:2px solid transparent; border-radius:0; padding:8px 10px; font-size:14px; color:var(--mut); }
   nav.tabs button.on { color:var(--fg); border-bottom-color:var(--acc); }
@@ -53,7 +58,7 @@
 <body>
 <header><div id="clock">--:--</div><div class="right"><span id="bat"></span><button id="close" title="Close (Esc)" aria-label="Close">✕</button></div></header>
 <nav class="tabs">
-  <button data-tab="wifi">Wi-Fi</button><button data-tab="bluetooth">Bluetooth</button><button data-tab="shortcuts">Shortcuts</button>
+  <button data-tab="wifi">Wi-Fi</button><button data-tab="bluetooth">Bluetooth</button><button data-tab="apps">Apps</button><button data-tab="shortcuts">Shortcuts</button>
 </nav>
 <main>
 <div id="tab-wifi">
@@ -73,15 +78,33 @@
   <p class="note">Put your keyboard or mouse in pairing mode (see its instructions), then press Search.
   Only keyboards, mice and trackpads can connect.</p>
 </div>
+<div id="tab-apps" hidden>
+  <section id="welcome" hidden>
+    <div class="status"><b>Welcome to Carrel.</b> Which do you write in most? It opens every time you turn Carrel on.
+      You can switch any time with <kbd>⌘</kbd><kbd>Tab</kbd> or the names in the top bar.</div>
+    <div class="choices" id="choices"></div>
+  </section>
+  <section id="startpick">
+    <h2><span>Open at power-on</span></h2>
+    <ul id="applist"><li class="meta">Loading…</li></ul>
+    <p class="meta wrap">Switch apps any time with <kbd>⌘</kbd><kbd>Tab</kbd> or the names in the top bar. Each app stays as you left it.</p>
+  </section>
+  <section id="blockedsec">
+    <h2><span>Blocked recently</span><button id="blockedclear">Clear</button></h2>
+    <ul id="blockedlist"><li class="meta">Nothing blocked yet.</li></ul>
+    <p class="meta wrap">Pages the lock refused to open. If an app is missing something it needs, show this list to whoever set up your Carrel.</p>
+  </section>
+</div>
 <div id="tab-shortcuts" hidden>
   <section>
     <h2><span>Carrel</span></h2>
     <table class="keys">
       <tr><td><kbd>⌘</kbd><kbd>⌥</kbd><kbd>W</kbd></td><td>Open or close this panel (Wi-Fi, Bluetooth, shortcuts)</td></tr>
       <tr><td><kbd>⌘</kbd><kbd>⌥</kbd><kbd>E</kbd></td><td>Paper mode on or off</td></tr>
+      <tr class="multi"><td><kbd>⌘</kbd><kbd>Tab</kbd></td><td>Switch to your other writing app (or click its name in the top bar)</td></tr>
       <tr><td><kbd>Esc</kbd></td><td>Close this panel</td></tr>
-      <tr><td><kbd>⌘</kbd><kbd>W</kbd></td><td>Close the document and go back to your Docs home (Docs reopens by itself)</td></tr>
-      <tr><td>✕ Close</td><td>In the top bar: closes a pop-up window and leaves Docs alone</td></tr>
+      <tr><td><kbd>⌘</kbd><kbd>W</kbd></td><td>Close the document and go back to the app's home page (it reopens by itself)</td></tr>
+      <tr><td>✕ Close</td><td>In the top bar: closes a pop-up window and leaves your writing alone</td></tr>
       <tr><td>Close the lid</td><td>Sleep. Open it to pick up where you left off</td></tr>
       <tr><td>Hold power</td><td>Shut down (or use Shut down below)</td></tr>
       <tr><td><kbd>F1</kbd> <kbd>F2</kbd></td><td>Screen brightness</td></tr>
@@ -254,16 +277,80 @@ async function refreshNetworks(rescan) {
   }
 }
 
-// ---- tabs (the top bar opens the panel on the right one: #wifi, #bluetooth, #shortcuts)
-let tab = "wifi";
+// ---- tabs (the top bar opens the panel on the right one: #wifi, #bluetooth, #apps, #shortcuts;
+// #welcome is the first-start question, on the apps tab)
+const TABS = ["wifi", "bluetooth", "apps", "shortcuts"];
+let tab = "wifi", welcome = false;
 function showTab(name) {
-  if (!["wifi", "bluetooth", "shortcuts"].includes(name)) name = "wifi";
+  welcome = name === "welcome";
+  if (welcome) name = "apps";
+  if (!TABS.includes(name)) name = "wifi";
   tab = name;
-  for (const t of ["wifi", "bluetooth", "shortcuts"]) $("tab-" + t).hidden = t !== name;
+  for (const t of TABS) $("tab-" + t).hidden = t !== name;
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+  $("welcome").hidden = !welcome;
+  $("startpick").hidden = welcome;
+  $("blockedsec").hidden = welcome;
   msg("");
   if (name === "bluetooth") refreshBT();
+  if (name === "apps") refreshApps();
 }
+
+// ---- writing apps
+async function chooseApp(id) {
+  const r = await api("/api/apps", { default: id });
+  if (r && r.ok === false) { msg(r.error, true); return; }
+  if (welcome) {
+    let s = {};
+    try { s = await api("/api/status"); } catch (e) {}
+    if (s.wifi_ok && !s.ssid) { showTab("wifi"); msg("Now pick a Wi-Fi network."); return; }
+    window.close();
+    return;
+  }
+  refreshApps();
+}
+async function refreshApps() {
+  let a, b;
+  try { [a, b] = await Promise.all([api("/api/apps"), api("/api/blocked")]); } catch (e) { return; }
+  document.querySelectorAll("tr.multi").forEach((r) => (r.hidden = a.apps.length < 2));
+  const choices = $("choices");
+  choices.textContent = "";
+  for (const app of a.apps) {
+    const btn = button("", true);
+    btn.innerHTML = `${esc(app.name)}<small>${esc(app.hint)}</small>`;
+    btn.onclick = () => chooseApp(app.id);
+    choices.append(btn);
+  }
+  const ul = $("applist");
+  ul.textContent = "";
+  for (const app of a.apps) {
+    const li = document.createElement("li"), row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `<span class="name">${esc(app.name)}</span>`;
+    if (a.apps.length < 2 || app.id === a.default) {
+      row.insertAdjacentHTML("beforeend", `<span class="meta">${a.apps.length < 2 ? "The only app" : "Opens at power-on"}</span>`);
+    } else {
+      const btn = button("Open at power-on");
+      btn.onclick = () => chooseApp(app.id);
+      row.append(btn);
+    }
+    li.append(row);
+    ul.append(li);
+  }
+  const bl = $("blockedlist");
+  bl.textContent = "";
+  if (!b.blocked.length) bl.innerHTML = '<li class="meta">Nothing blocked yet.</li>';
+  for (const e of b.blocked.slice(0, 60)) {
+    const li = document.createElement("li");
+    const when = new Date(e.last * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    li.innerHTML = `<div class="row"><span class="url">${esc(e.url.replace(/^https?:\/\//, ""))}</span>` +
+      `<span class="meta">${e.frame ? "in page · " : ""}${e.count > 1 ? "×" + e.count + " · " : ""}${when}</span></div>`;
+    bl.append(li);
+  }
+}
+$("blockedclear").onclick = async () => { await api("/api/blocked/clear", {}); refreshApps(); };
+setInterval(() => { if (tab === "apps" && !welcome) refreshApps(); }, 3000);
+api("/api/apps").then((a) => document.querySelectorAll("tr.multi").forEach((r) => (r.hidden = a.apps.length < 2))).catch(() => {});
 document.querySelectorAll("nav.tabs button").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
 
 // ---- Bluetooth
