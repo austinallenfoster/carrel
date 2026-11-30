@@ -27,7 +27,7 @@ pass()   { report "- ✅ $*"; log "PASS $*"; }
 flunk()  { report "- ❌ $*"; log "FAIL $*"; fail=1; }
 
 # --- the machine ---------------------------------------------------------------------
-ssh_opts=(-i "$WORK/key" -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5)
+ssh_opts=(-i "$WORK/key" -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 -o BatchMode=yes)
 vm()   { ssh "${ssh_opts[@]}" keeper@127.0.0.1 "$@"; }
 vmcp() { scp -P 2222 -i "$WORK/key" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR "$@"; }
 monitor() { echo "$1" | socat - "UNIX-CONNECT:$WORK/mon.sock" >/dev/null 2>&1; }
@@ -36,8 +36,12 @@ shot() {   # name
   convert "$WORK/$1.ppm" "$OUT/$1.png" 2>/dev/null && rm -f "$WORK/$1.ppm"
 }
 wait_ssh() {   # seconds
-  local t=0
-  until vm true 2>/dev/null; do sleep 5; t=$((t + 5)); [[ $t -ge $1 ]] && return 1; done
+  local limit=$1 start=$SECONDS err
+  while true; do
+    if err=$(vm true 2>&1); then log "ssh ready after $((SECONDS - start))s"; return 0; fi
+    if (( SECONDS - start >= limit )); then log "ssh still failing after ${limit}s: $err"; return 1; fi
+    sleep 5
+  done
 }
 
 prepare_image() {
