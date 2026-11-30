@@ -130,7 +130,8 @@ if [[ -n $rs && -n $rz ]]; then
   status=$(df_ "cat /var/lib/dpkg/status")
   if grep -A2 -x 'Package: carrel' <<<"$status" | grep -q 'install ok installed'; then pass "Carrel $(grep -A8 -x 'Package: carrel' <<<"$status" | sed -n 's/^Version: //p') installed"; else flunk "Carrel not installed (see carrel-install.log)"; fi
   kver=$(df_ "ls /lib/modules" | grep -o '[0-9][^ ]*-amd64' | head -n 1)
-  if df_ "stat /lib/modules/$kver/updates/dkms/wl.ko" | grep -q 'Inode'; then pass "Broadcom Wi-Fi driver built for kernel $kver"; else flunk "No Wi-Fi driver (wl.ko) for kernel $kver"; fi
+  df_ "ls -l /lib/modules/$kver/updates/dkms" > "$OUT/dkms-modules.txt" 2>&1
+  if grep -q 'wl\.ko' "$OUT/dkms-modules.txt"; then pass "Broadcom Wi-Fi driver built for kernel $kver"; else flunk "No Wi-Fi driver (wl.ko) for kernel $kver"; fi
   if grep -A2 -x 'Package: linux-image-amd64' <<<"$status" | grep -q 'hold ok installed'; then pass "Kernel updates held"; else flunk "Kernel updates not held"; fi
   if df_ "cat /etc/apt/sources.list.d/debian.sources" | grep -q 'non-free'; then pass "Debian's online sources set up for later updates"; else flunk "Online sources missing"; fi
   if df_ "ls /var/cache" | grep -q 'carrel-repo\|carrel-wifi'; then flunk "Install leftovers in /var/cache"; else pass "Package folders cleaned up"; fi

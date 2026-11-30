@@ -57,6 +57,9 @@ if [ "$mode" = app ]; then
   # Exactly one partition left (the installer's own), or stop: never fall back to wiping the
   # whole drive, which would take the installer with it.
   [ "$left" = 1 ] || { log "$left partitions left, expected 1"; stop carrel/app-mode-problem; }
+  # "Use the largest free space" (the gap macOS left). A preseeded method would make the
+  # partitioner pick a whole disk instead, so it's cleared here; the recipe stays the same.
+  db_set partman-auto/method ""
   db_set partman-auto/init_automatically_partition biggest_free
   db_fset partman-auto/init_automatically_partition seen true
   exit 0
