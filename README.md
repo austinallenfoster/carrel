@@ -1,25 +1,27 @@
 # Carrel
 
-**A locked-down writerdeck. One writing app and nothing else.**
+**A locked-down writerdeck. Your writing apps and nothing else.**
 
 ![Carrel boot screen](docs/boot-screen.png)
 
-Carrel turns an old Intel MacBook (2011–2017) into a laptop that can only open Google Docs. There's no browser, desktop, messaging or apps, and no way to wander off. Someone you trust, your **keyholder**, holds the passwords, so you can't undo the lock in a weak moment.
+Carrel turns an old Intel MacBook (2011–2017) into a laptop that can only open Google Docs and Microsoft Word for the web. There's no browser, desktop, messaging or apps, and no way to wander off. Someone you trust, your **keyholder**, holds the passwords, so you can't undo the lock in a weak moment.
 
-It's one setup script that runs on a fresh Debian Linux install. Your writing stays in Google Docs, so there's nothing to copy off the machine.
+It's one setup script that runs on a fresh Debian Linux install. Your writing stays in Google Docs or OneDrive, so there's nothing to copy off the machine.
 
 ## What you get
 
-- **Boots straight into Google Docs.** It keeps the logo up until Wi-Fi connects, then opens your Docs home.
-- **Only Docs.** The browser can open Google Docs and Google sign-in, and nothing else. Sheets, Slides and every other site are blocked.
-- **No pictures from the internet,** inside Docs or anywhere else.
-- **Paper mode:** a warm tint plus grayscale Docs for an E Ink feel. It's on by default; toggle it with ⌘⌥E.
+- **Boots straight into your writing app.** It keeps the logo up until Wi-Fi connects, then opens Google Docs or Word, whichever you picked the first time Carrel started.
+- **Docs and Word, side by side.** ⌘Tab (or the names in the top bar) switches between them. Each app keeps its own screen, so switching back finds it exactly as you left it.
+- **Only those.** The browser can open Google Docs, Word for the web, OneDrive and the two sign-in pages, and nothing else. Sheets, Slides, Excel, PowerPoint, Outlook, Teams, Copilot and every other site are blocked.
+- **No pictures from the internet:** none in Google Docs, and no image search in Word.
+- **Paper mode:** a warm tint plus grayscale pages for an E Ink feel. It's on by default; toggle it with ⌘⌥E.
 - **A small panel** (⌘⌥W, or click the top bar):
   - Wi-Fi, including public Wi-Fi login pages
   - Bluetooth keyboards, mice and trackpads
+  - which app opens at power-on, and a list of pages the lock refused
   - a list of shortcuts
   - Shut down
-- **A thin top bar** with the clock, battery, Wi-Fi and Bluetooth. Click any of them to open the panel. A ✕ Close button appears whenever a pop-up opens.
+- **A thin top bar** with your apps, the clock, battery, Wi-Fi and Bluetooth. Click an app to switch to it, or anything else to open the panel. A ✕ Close button appears whenever a pop-up opens.
 - **Sleeps when you close the lid,** and wakes when you open it.
 - **Updates without a USB stick:** your keyholder runs one command.
 
@@ -61,7 +63,7 @@ You'll need:
    ```
 
    Check that the fingerprint from `sha256sum` matches the one posted for the current version.
-3. **Reboot,** sign in to Google Docs, and join your Wi-Fi from the panel (⌘⌥W). Unplug the Ethernet and make sure everything still works.
+3. **Reboot,** pick Docs or Word, sign in, and join your Wi-Fi from the panel (⌘⌥W). Unplug the Ethernet and make sure everything still works.
 4. **With your keyholder:**
    - Reboot and choose **Carrel maintenance** in the boot menu.
    - Log in as the admin user and run `sudo carrel lock`.
@@ -79,27 +81,30 @@ It shows the installed and new versions and the fingerprint, asks before install
 The other keyholder commands are:
 - `sudo carrel doctor`: a health check
 - `sudo carrel update-kernel`: installs held-back kernel updates
-- `sudo carrel apply`: re-applies the settings after the keyholder edits `/etc/carrel/carrel.conf` (allowed sites, picture blocking, Mac or PC keyboard, paper mode at startup)
+- `sudo carrel apply`: re-applies the settings after the keyholder edits `/etc/carrel/carrel.conf` (which apps, extra allowed sites, picture blocking, Mac or PC keyboard, paper mode at startup)
+- `sudo carrel blocked`: pages the lock refused lately, to fine-tune what an app may open
+
+Only want Docs (or only Word)? The keyholder sets `APPS="docs"` in `/etc/carrel/carrel.conf` and runs `sudo carrel apply`. The other app disappears from the switcher.
 
 ## How it's built
 
 Carrel is a Debian package (`carrel_<version>_all.deb`) plus a small setup script that installs it:
 
 - `package/` holds every file Carrel puts on the machine, laid out where it goes. That includes the screen setup (sway), the panel, the browser lock, the boot screen and the keyholder's `carrel` command.
+- `package/usr/lib/carrel/apps/` describes each writing app: its start page, the sites it may open, and its picture servers.
 - `tools/build-deb.sh` builds the package.
 - `tests/static.sh` checks the scripts, the screen config (with sway's own checker), the service files and the settings writer.
 - `tests/vm-test.sh` boots real Debian 13 virtual machines, installs Carrel, reboots, and checks the machine comes up as Carrel. It runs both a fresh install and an update from the older script version, and films startup.
-- GitHub Actions runs all of this on every change. Tagged versions are published as releases, and `carrel-setup.sh` installs the release package.
+- GitHub Actions runs all of this on every change. Versions that pass are published as releases, and `carrel-setup.sh` installs the release package. Work in progress on a `test/...` branch is published as a pre-release, for trying on a real Mac.
 
 What can't be tested in a virtual machine (the MacBook Wi-Fi driver, lid sleep, Bluetooth hardware) is tested on real MacBooks before a release.
 
 ## Roadmap
 
-Carrel is built around one idea: **one writing app, locked down.** Today that app is Google Docs. Next:
+Carrel is built around one idea: **your writing apps, locked down.** Today those are Google Docs and Word for the web. Next:
 
-- **Word for the web.** For people who write in Microsoft Word, it's free with a Microsoft account. You'll choose Docs or Word the first time Carrel starts.
-- **Offline writing with LibreOffice.** It opens and saves Word files, and works with no internet at all. Your files sync to your own cloud storage whenever Wi-Fi is on.
-- **Switching apps stays a keyholder decision.** Each extra app is another way out, so changing it takes the keyholder.
+- **Offline writing with LibreOffice,** as a third app in the switcher. It opens and saves Word files, and works with no internet at all. Your files sync to your own cloud storage whenever Wi-Fi is on.
+- **Which apps a Carrel has stays a keyholder decision.** Each app is another way out, so adding or removing one takes the keyholder.
 
 - **More laptops:** 2016–2017 MacBooks, then PCs. Carrel will detect the hardware and set itself up to match.
 
@@ -109,7 +114,8 @@ Have a request? Open an issue.
 
 - **Setup erases the Mac.** Debian replaces macOS.
 - **Keyholder passwords really lock you out.** If the keyholder forgets the Mac's firmware password, only Apple can remove it. Write the passwords down somewhere safe.
-- **Sign in to Google with a password.** Passkey sign-in through your phone may not work.
+- **Sign in with a password.** Passkey sign-in through your phone may not work, for Google or Microsoft.
+- **Word for the web works with a free Microsoft account.** Work and school accounts work too, if the organization allows web sign-in.
 - **Docs Offline is installed,** so you can keep writing without Wi-Fi.
 - **No support is promised.** This is a personal project, shared as-is.
 

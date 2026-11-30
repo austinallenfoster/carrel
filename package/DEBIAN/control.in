@@ -12,9 +12,10 @@ Depends: sway, swaybg, greetd, dbus-user-session, libgl1-mesa-dri, libegl-mesa0,
  gir1.2-gtk-3.0, gir1.2-webkit2-4.1, brightnessctl, brightness-udev, gammastep,
  plymouth, initramfs-tools, grub2-common, bluez, procps, unattended-upgrades,
  linux-headers-amd64, dkms, broadcom-sta-dkms, mbpfan
-Description: locked-down writerdeck: one writing app and nothing else
+Description: locked-down writerdeck: your writing apps and nothing else
  Carrel turns an old Intel MacBook into a laptop that opens Google Docs and
- nothing else. It boots into Docs full screen, blocks every other site and
+ Microsoft Word for the web and nothing else. It boots into your writing app
+ full screen, switches between apps with Cmd+Tab, blocks every other site and
  pictures from the internet, and adds a small panel for Wi-Fi, Bluetooth
  keyboards and shortcuts, plus an E Ink-like paper mode. A keyholder holds the
  boot and admin passwords (`sudo carrel lock`).

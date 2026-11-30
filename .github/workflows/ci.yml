@@ -2,10 +2,11 @@ name: Carrel CI
 # Every push: static checks and a package build, then real Debian 13 virtual machines
 # install it (fresh, and updating from the 1.4 script version) and check it boots into
 # Carrel. Results and startup screenshots go to the ci-results branch.
-# When the version in VERSION isn't released yet and the tests pass, it's published as a release.
+# When the tests pass, the version in VERSION is published: from main or package as a release,
+# from a test/... branch as a pre-release (for trying on a real Mac; never marked "latest").
 on:
   push:
-    branches: [main, package]
+    branches: [main, package, 'test/**']
   workflow_dispatch:
 permissions:
   contents: write
@@ -84,7 +85,7 @@ jobs:
     # Publishes a release for the version in VERSION, once its tests pass, if that
     # version isn't released yet. (The tag is created here, on GitHub's side.)
     needs: vm
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/package' || github.ref == 'refs/heads/main')
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -97,11 +98,30 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v=$(cat VERSION)
-          if gh release view "v$v" >/dev/null 2>&1; then echo "Carrel $v is already released"; exit 0; fi
           test -f "dist/carrel_${v}_all.deb"
           grep -qx "CARREL_VERSION=\"$v\"" carrel-setup.sh
           ( cd dist && sha256sum "carrel_${v}_all.deb" ) > SHA256SUMS
           sha256sum carrel-setup.sh >> SHA256SUMS
-          gh release create "v$v" "dist/carrel_${v}_all.deb" carrel-setup.sh SHA256SUMS \
-            --target "$GITHUB_SHA" --title "Carrel $v" \
-            --notes "Carrel $v. Install or update with carrel-setup.sh (see the README)."
+          files=("dist/carrel_${v}_all.deb" carrel-setup.sh SHA256SUMS)
+          case "$GITHUB_REF_NAME" in main|package) final=1 ;; *) final=0 ;; esac
+          state=$(gh release view "v$v" --json isPrerelease --jq '.isPrerelease' 2>/dev/null || echo none)
+          if [ "$state" = false ]; then echo "Carrel $v is already released"; exit 0; fi
+          if [ "$state" = none ]; then
+            if [ "$final" = 1 ]; then
+              gh release create "v$v" "${files[@]}" --target "$GITHUB_SHA" --title "Carrel $v" \
+                --notes "Carrel $v. Install or update with carrel-setup.sh (see the README)."
+            else
+              gh release create "v$v" "${files[@]}" --target "$GITHUB_SHA" --prerelease --title "Carrel $v (test)" \
+                --notes "Test build of Carrel $v from $GITHUB_REF_NAME. Not for everyday use yet."
+            fi
+            exit 0
+          fi
+          # A pre-release already: refresh its files to this build; from main or package, make it final.
+          gh release upload "v$v" "${files[@]}" --clobber
+          if [ "$final" = 1 ]; then
+            gh release edit "v$v" --prerelease=false --latest --title "Carrel $v" \
+              --notes "Carrel $v. Install or update with carrel-setup.sh (see the README)."
+          else
+            gh release edit "v$v" --title "Carrel $v (test)" \
+              --notes "Test build of Carrel $v from $GITHUB_REF_NAME ($GITHUB_SHA). Not for everyday use yet."
+          fi

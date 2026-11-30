@@ -13,7 +13,7 @@ check() { if "$@"; then echo "  ok: $*"; else echo "  FAILED: $*"; fail=1; fi; }
 step "Shell scripts (bash -n, shellcheck)"
 shell_files=(carrel-setup.sh tools/build-deb.sh tests/*.sh "$P"/usr/sbin/carrel "$P"/usr/lib/carrel/carrel-apply
   "$P"/usr/lib/carrel/migrate-from-script "$P"/DEBIAN/postinst "$P"/DEBIAN/prerm "$P"/DEBIAN/postrm
-  "$P"/usr/lib/carrel/bin/carrel-{session,docs,panel,watch,paper} "$P"/usr/lib/systemd/system-sleep/carrel-wifi
+  "$P"/usr/lib/carrel/apps.sh "$P"/usr/lib/carrel/bin/carrel-{session,start,switch,app,panel,watch,paper} "$P"/usr/lib/systemd/system-sleep/carrel-wifi
   "$P"/etc/grub.d/42_carrel_maintenance)
 for f in "${shell_files[@]}"; do
   case $(head -n 1 "$f") in *bash*) check bash -n "$f" ;; *) check sh -n "$f" ;; esac
@@ -32,22 +32,44 @@ step "Settings writer (carrel-apply, into a scratch folder)"
 mkdir -p "$TMP/root/etc/carrel"
 cp "$P/etc/carrel/carrel.conf" "$TMP/root/etc/carrel/"
 sed -e "s#/etc/#$TMP/root/etc/#g; s#/var/lib/carrel#$TMP/root/var/lib/carrel#g" "$P/usr/lib/carrel/carrel-apply" > "$TMP/apply"
+export CARREL_LIB_DIR=$PWD/$P/usr/lib/carrel
 check bash "$TMP/apply"
 policy="$TMP/root/etc/chromium/policies/managed/carrel.json"
 check python3 -c '
 import json, sys
 p = json.load(open(sys.argv[1]))
 assert "docs.google.com" in p["URLAllowlist"], "Docs not allowed"
+assert "word.cloud.microsoft" in p["URLAllowlist"], "Word not allowed"
+assert len(p["URLAllowlist"]) == len(set(p["URLAllowlist"])), "duplicates in the allowlist"
+assert not any("outlook" in u or "teams" in u or "copilot" in u for u in p["URLAllowlist"]), "Outlook/Teams/Copilot allowed"
 assert "http://127.0.0.1:8099" in p["URLAllowlist"], "panel not allowed"
 assert "*" in p["URLBlocklist"] and "docs.google.com/spreadsheets" in p["URLBlocklist"], "blocklist incomplete"
 assert p["DeveloperToolsAvailability"] == 2
 ' "$policy"
 check grep -q 'address=/googleusercontent.com/0.0.0.0' "$TMP/root/etc/NetworkManager/dnsmasq.d/carrel-no-pictures.conf"
+check grep -q 'address=/bing.com/0.0.0.0' "$TMP/root/etc/NetworkManager/dnsmasq.d/carrel-no-pictures.conf"
 check grep -q 'altwin:ctrl_win' "$TMP/root/var/lib/carrel/sway-keyboard.conf"
+check grep -q 'assign \[app_id="^chrome-docs\\.google\\.com"\] workspace docs' "$TMP/root/var/lib/carrel/sway-apps.conf"
+check grep -q 'assign \[app_id="^chrome-word\\.cloud\\.microsoft"\] workspace word' "$TMP/root/var/lib/carrel/sway-apps.conf"
+check grep -q 'bindsym --to-code Ctrl+Tab exec /usr/lib/carrel/bin/carrel-switch next' "$TMP/root/var/lib/carrel/sway-apps.conf"
 check grep -q 'carrel-session' "$TMP/root/var/lib/carrel/greetd.toml"
 
-step "Screen config (sway --validate, with the generated keyboard settings)"
+step "Settings writer with a 1.5 settings file the keyholder edited (kept on update)"
+mkdir -p "$TMP/old/etc/carrel"
+git show b2e7ed0:package/etc/carrel/carrel.conf > "$TMP/old/etc/carrel/carrel.conf"   # Carrel 1.5's
+echo 'ALLOWED_SITES="$ALLOWED_SITES example.org"' >> "$TMP/old/etc/carrel/carrel.conf"
+sed -e "s#/etc/#$TMP/old/etc/#g; s#/var/lib/carrel#$TMP/old/var/lib/carrel#g" "$P/usr/lib/carrel/carrel-apply" > "$TMP/apply-old"
+check bash "$TMP/apply-old"
+check python3 -c '
+import json, sys
+p = json.load(open(sys.argv[1]))
+for site in ("docs.google.com", "word.cloud.microsoft", "example.org"):
+    assert site in p["URLAllowlist"], site + " missing"
+' "$TMP/old/etc/chromium/policies/managed/carrel.json"
+
+step "Screen config (sway --validate, with the generated keyboard and app settings)"
 sed -e "s#/var/lib/carrel/sway-keyboard.conf#$TMP/root/var/lib/carrel/sway-keyboard.conf#" \
+    -e "s#/var/lib/carrel/sway-apps.conf#$TMP/root/var/lib/carrel/sway-apps.conf#" \
     -e "s#/usr/share/plymouth/themes/carrel/logo.png#$PWD/$P/usr/share/plymouth/themes/carrel/logo.png#" \
     "$P/usr/lib/carrel/sway.conf" > "$TMP/sway.conf"
 mkdir -p "$TMP/run" && chmod 700 "$TMP/run"

@@ -1,0 +1,24 @@
+#!/bin/bash
+# Keeps one writing app open: carrel-app docs | word
+# Closing its window just brings it back. One copy per app: a second carrel-app for
+# the same app exits straight away.
+# shellcheck source=../apps.sh
+. /usr/lib/carrel/apps.sh
+app=$1
+[[ $app =~ ^[a-z][a-z0-9-]*$ && -f $CARREL_APPS_DIR/$app.conf ]] || exit 1
+exec 9> "${XDG_RUNTIME_DIR:-/tmp}/carrel-app-$app.lock"
+flock -n 9 || exit 0
+
+url=$(carrel_app_get "$app" URL)
+profile=$(carrel_app_get "$app" PROFILE)
+args=()
+# "chromium" is the browser's standard place (Docs, as in Carrel 1.5); other apps keep their own.
+if [[ -n $profile && $profile != chromium ]]; then
+  args+=("--user-data-dir=$HOME/.config/$profile")
+fi
+while true; do
+  chromium --ozone-platform=wayland --password-store=basic \
+    --no-first-run --no-default-browser-check --start-maximized \
+    "${args[@]}" --app="$url" 9>&-
+  sleep 1
+done

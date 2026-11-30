@@ -1,4 +1,4 @@
-// Paper mode: Docs in grayscale, a touch more contrast. Checks every 2 seconds.
+// Paper mode: the writing app in grayscale, a touch more contrast. Checks every 2 seconds.
 const style = document.createElement("style");
 style.textContent = "html { filter: grayscale(1) contrast(1.05) !important; }";
 function check() {

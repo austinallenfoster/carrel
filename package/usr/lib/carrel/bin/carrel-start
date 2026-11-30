@@ -1,0 +1,44 @@
+#!/bin/bash
+# Starts the writing apps when the Carrel screen comes up.
+# The logo stays up until Wi-Fi is online (up to 25 seconds), so the app opens ready
+# instead of on a "no internet" page. On the very first start, the panel asks which app
+# to open at power-on. Still offline after that? The panel opens on the Wi-Fi tab, with
+# the app behind it (Docs Offline works without Wi-Fi).
+# shellcheck source=../apps.sh
+. /usr/lib/carrel/apps.sh
+DEFAULT_FILE=/var/lib/carrel/default-app
+mapfile -t apps < <(carrel_apps)
+
+online() {
+  case $(nmcli -t -f CONNECTIVITY general 2>/dev/null) in full|portal) return 0 ;; esac
+  return 1
+}
+panel_open() { swaymsg -t get_tree 2>/dev/null | grep -q '"app_id": "io.carrel.panel"'; }
+is_app() { local a; for a in "${apps[@]}"; do [[ $a == "$1" ]] && return 0; done; return 1; }
+
+# Only wait if a Wi-Fi network is saved.
+if nmcli -t -f TYPE connection show 2>/dev/null | grep -q wireless; then
+  i=0
+  while (( i < 50 )) && ! online; do sleep 0.5; i=$((i + 1)); done
+fi
+# Show the top bar. Wait for the bar program first: a bar that starts a moment
+# after this message misses it and stays hidden.
+i=0
+while (( i < 20 )) && ! pgrep -u "$(id -u)" -x swaybar >/dev/null; do sleep 0.5; i=$((i + 1)); done
+sleep 1
+swaymsg bar mode dock >/dev/null 2>&1
+
+# First start with more than one app: ask which one opens at power-on. Wait for the answer
+# (or for the panel to be closed without one: then the first app, and the question comes back next time).
+if (( ${#apps[@]} > 1 )) && ! is_app "$(cat "$DEFAULT_FILE" 2>/dev/null)"; then
+  /usr/lib/carrel/bin/carrel-panel welcome
+  sleep 2
+  while panel_open && ! is_app "$(cat "$DEFAULT_FILE" 2>/dev/null)"; do sleep 0.5; done
+fi
+start=$(cat "$DEFAULT_FILE" 2>/dev/null)
+is_app "$start" || start=${apps[0]}
+
+# Still open (on the Wi-Fi tab, say)? Bring it along to the app's screen.
+panel_open && swaymsg "[app_id=\"io.carrel.panel\"] move container to workspace $start" >/dev/null
+online || panel_open || /usr/lib/carrel/bin/carrel-panel wifi
+exec /usr/lib/carrel/bin/carrel-switch "$start"

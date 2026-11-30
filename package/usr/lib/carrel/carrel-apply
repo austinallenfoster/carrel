@@ -3,7 +3,8 @@
 #   * the browser lock (Chromium policy)
 #   * the internet-picture block (NetworkManager's local name server)
 #   * the keyboard setting for the Carrel screen
-#   * the auto-login that starts the Docs kiosk
+#   * the auto-login that starts the writing apps
+#   * the app switcher's keys and window places
 # Run by the package on install/upgrade and by `sudo carrel apply`.
 set -euo pipefail
 
@@ -15,8 +16,26 @@ DOCS_OFFLINE_EXT=ghbmnnjooekpmoecnnnilnnbdlolhkhi
 
 # shellcheck source=/dev/null
 . "$CONF"
+CARREL_CONF=$CONF   # read by apps.sh
+export CARREL_CONF
+# shellcheck source=apps.sh
+. "${CARREL_LIB_DIR:-/usr/lib/carrel}/apps.sh"
 : "${WRITER_USER:=writer}" "${MAC_SHORTCUTS:=1}" "${BLOCK_WEB_PICTURES:=1}"
-: "${ALLOWED_SITES:=docs.google.com}" "${BLOCKED_PATHS:=}" "${PICTURE_HOSTS:=}"
+# EXTRA_*: the keyholder's additions. ALLOWED_SITES / BLOCKED_PATHS / PICTURE_HOSTS: the same
+# settings from a 1.5 carrel.conf the keyholder edited (and so kept on update).
+: "${EXTRA_SITES:=}" "${EXTRA_BLOCKED:=}" "${EXTRA_PICTURE_HOSTS:=}"
+: "${ALLOWED_SITES:=}" "${BLOCKED_PATHS:=}" "${PICTURE_HOSTS:=}"
+
+mapfile -t apps < <(carrel_apps)
+sites="$EXTRA_SITES $ALLOWED_SITES" blocked="$EXTRA_BLOCKED $BLOCKED_PATHS" pictures="$EXTRA_PICTURE_HOSTS $PICTURE_HOSTS"
+for app in "${apps[@]}"; do
+  sites+=" $(carrel_app_get "$app" SITES)"
+  blocked+=" $(carrel_app_get "$app" BLOCKED)"
+  pictures+=" $(carrel_app_get "$app" PICTURE_HOSTS)"
+done
+uniq_words() { printf '%s\n' "$@" | awk 'NF && !seen[$0]++' | tr '\n' ' '; }
+# shellcheck disable=SC2086   # word splitting of the space-separated lists is intended
+{ ALLOWED_SITES=$(uniq_words $sites); BLOCKED_PATHS=$(uniq_words $blocked); PICTURE_HOSTS=$(uniq_words $pictures); }
 
 mkdir -p "$STATE" /etc/chromium/policies/managed /etc/NetworkManager/conf.d /etc/NetworkManager/dnsmasq.d
 
@@ -67,7 +86,7 @@ cat > "$tmp" <<EOF
 }
 EOF
 python3 -I -c 'import json, sys; json.load(open(sys.argv[1]))' "$tmp" \
-  || { rm -f "$tmp"; echo "carrel-apply: the browser lock came out malformed; check ALLOWED_SITES / BLOCKED_PATHS in $CONF" >&2; exit 1; }
+  || { rm -f "$tmp"; echo "carrel-apply: the browser lock came out malformed; check EXTRA_SITES / EXTRA_BLOCKED in $CONF" >&2; exit 1; }
 install -m 0644 "$tmp" /etc/chromium/policies/managed/carrel.json
 rm -f "$tmp"
 
@@ -107,9 +126,24 @@ input type:keyboard {
 }
 EOF
 
-# --- auto-login into the Docs kiosk -------------------------------------------------
+# --- app switcher ------------------------------------------------------------------
+# Each app gets its own screen (a sway workspace named after it); its window always opens there.
+# Cmd+Tab (Alt+Tab on a PC keyboard) goes to the next app.
+next_key="Ctrl+Tab"
+[[ $MAC_SHORTCUTS == 1 ]] || next_key="Mod1+Tab"
+{
+  echo "# Managed by Carrel (carrel-apply), from APPS in $CONF."
+  for app in "${apps[@]}"; do
+    echo "assign [app_id=\"$(carrel_app_window "$app")\"] workspace $app"
+  done
+  if (( ${#apps[@]} > 1 )); then
+    echo "bindsym --to-code $next_key exec /usr/lib/carrel/bin/carrel-switch next"
+  fi
+} > "$STATE/sway-apps.conf"
+
+# --- auto-login into the writing apps ------------------------------------------------
 cat > "$STATE/greetd.toml" <<EOF
-# Managed by Carrel (carrel-apply). Boots straight into the Docs kiosk as '$WRITER_USER'.
+# Managed by Carrel (carrel-apply). Boots straight into the writing apps as '$WRITER_USER'.
 [terminal]
 vt = 1
 
@@ -121,4 +155,4 @@ user = "$WRITER_USER"
 command = "/usr/lib/carrel/bin/carrel-session"
 user = "$WRITER_USER"
 EOF
-chmod 0644 "$STATE/sway-keyboard.conf" "$STATE/greetd.toml"
+chmod 0644 "$STATE/sway-keyboard.conf" "$STATE/greetd.toml" "$STATE/sway-apps.conf"

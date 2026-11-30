@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Carrel control panel backend.
 
-Serves the small Wi-Fi / Bluetooth / battery / power panel on 127.0.0.1 only.
+Serves the small Wi-Fi / Bluetooth / apps / battery / power panel on 127.0.0.1 only.
 Runs as root (via systemd) so the writer account never needs admin rights:
 it can join, switch and forget Wi-Fi networks, and pair keyboards, mice and
 trackpads over Bluetooth, through this panel, and nothing else.
@@ -22,11 +22,11 @@ HTML_PATH = os.environ.get("CARREL_PANEL_HTML", "/usr/lib/carrel/panel.html")
 CONF_PATH = os.environ.get("CARREL_CONF", "/etc/carrel/carrel.conf")
 
 
-def read_conf():
-    """KEY="value" settings from carrel.conf (the keyholder's settings file)."""
+def read_conf(path=None):
+    """KEY="value" settings from carrel.conf (the keyholder's settings file), or an app file."""
     import shlex
     try:
-        with open(CONF_PATH) as fh:
+        with open(path or CONF_PATH) as fh:
             words = shlex.split(fh.read(), comments=True)
     except (OSError, ValueError):
         return {}
@@ -40,6 +40,7 @@ def panel_page(raw):
         page = page.replace("Esc closes this panel", "Esc or Cmd+Option+W closes this panel")
     else:
         page = page.replace("Esc closes this panel", "Esc or Ctrl+Alt+W closes this panel")
+        page = page.replace("<kbd>⌘</kbd><kbd>Tab</kbd>", "<kbd>Alt</kbd><kbd>Tab</kbd>")
         page = page.replace("<kbd>⌘</kbd>", "<kbd>Ctrl</kbd>").replace("<kbd>⌥</kbd>", "<kbd>Alt</kbd>")
         page = page.replace("⌘ works like a PC's Ctrl key", "Ctrl is Ctrl")
     return page.encode("utf-8")
@@ -52,6 +53,96 @@ PORTAL_FLAG = os.path.join(RUN_DIR, "portal-request")
 STATE_DIR = os.environ.get("CARREL_STATE_DIR", "/var/lib/carrel")
 PAPER_FILE = os.path.join(STATE_DIR, "paper-mode")
 ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
+APPS_DIR = os.environ.get("CARREL_APPS_DIR", os.path.join(LIB_DIR, "apps"))
+DEFAULT_APP_FILE = os.path.join(STATE_DIR, "default-app")
+BLOCKED_FILE = os.path.join(STATE_DIR, "blocked.json")
+BLOCKED_KEEP = 200
+blocked_lock = threading.Lock()
+
+
+# ---- writing apps ---------------------------------------------------------------------
+def apps():
+    """The writing apps this Carrel has (keyholder's APPS setting), in switcher order."""
+    out, seen = [], set()
+    for name in read_conf().get("APPS", "docs word").split():
+        path = os.path.join(APPS_DIR, name + ".conf")
+        if name in seen or not re.fullmatch(r"[a-z][a-z0-9-]*", name) or not os.path.isfile(path):
+            continue
+        seen.add(name)
+        info = read_conf(path)
+        out.append({"id": name, "label": info.get("LABEL", name), "name": info.get("NAME", name),
+                    "hint": info.get("HINT", "")})
+    return out
+
+
+def default_app():
+    try:
+        with open(DEFAULT_APP_FILE) as fh:
+            name = fh.read().strip()
+    except OSError:
+        return ""
+    return name if any(a["id"] == name for a in apps()) else ""
+
+
+def apps_status():
+    return {"apps": apps(), "default": default_app()}
+
+
+def set_default_app(name):
+    if not any(a["id"] == name for a in apps()):
+        return {"ok": False, "error": "That app isn't on this Carrel."}
+    os.makedirs(STATE_DIR, exist_ok=True)
+    with open(DEFAULT_APP_FILE, "w") as fh:
+        fh.write(name + "\n")
+    os.chmod(DEFAULT_APP_FILE, 0o644)
+    return {"ok": True, "default": name}
+
+
+# ---- blocked-sites log: pages and frames the browser lock refused (reported by the paper-mode
+# add-on), so a test session shows exactly which addresses an app still needs.
+def read_blocked():
+    try:
+        with open(BLOCKED_FILE) as fh:
+            data = json.load(fh)
+        return data if isinstance(data, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def note_blocked(url, frame):
+    url = str(url)
+    if not re.match(r"https?://", url):
+        return {"ok": False}
+    url = url.split("#", 1)[0].split("?", 1)[0][:300]   # no query strings: they can hold sign-in codes
+    now = int(time.time())
+    with blocked_lock:
+        entries = [e for e in read_blocked() if isinstance(e, dict)]
+        for e in entries:
+            if e.get("url") == url:
+                e["count"] = int(e.get("count", 1)) + 1
+                e["last"] = now
+                e["frame"] = e.get("frame") or bool(frame)
+                break
+        else:
+            entries.append({"url": url, "count": 1, "first": now, "last": now, "frame": bool(frame)})
+        entries.sort(key=lambda e: e.get("last", 0), reverse=True)
+        os.makedirs(STATE_DIR, exist_ok=True)
+        tmp = BLOCKED_FILE + ".tmp"
+        with open(tmp, "w") as fh:
+            json.dump(entries[:BLOCKED_KEEP], fh, indent=1)
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, BLOCKED_FILE)
+    return {"ok": True}
+
+
+def clear_blocked():
+    with blocked_lock:
+        try:
+            os.remove(BLOCKED_FILE)
+        except OSError:
+            pass
+    return {"ok": True}
+
 
 
 def run(args, timeout=45):
@@ -603,6 +694,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {"connectivity": out.strip() or "unknown"})
         if url.path == "/api/bt":
             return self.send(200, BT.status())
+        if url.path == "/api/apps":
+            return self.send(200, apps_status())
+        if url.path == "/api/blocked":
+            return self.send(200, {"blocked": read_blocked()})
         if url.path == "/api/networks":
             rescan = parse_qs(url.query).get("rescan") == ["1"]
             return self.send(200, networks(rescan))
@@ -636,6 +731,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, BT.device_action(body.get("address", ""), path.rsplit("/", 1)[1]))
         if path == "/api/portal":
             return self.send(200, request_portal())
+        if path == "/api/apps":
+            return self.send(200, set_default_app(str(body.get("default", ""))))
+        if path == "/api/blocked":
+            return self.send(200, note_blocked(body.get("url", ""), body.get("frame")))
+        if path == "/api/blocked/clear":
+            return self.send(200, clear_blocked())
         if path == "/api/poweroff":
             self.send(200, {"ok": True})
             subprocess.Popen(["systemctl", "poweroff"])

@@ -8,6 +8,7 @@
 #    sudo carrel rollback        Go back to the version before the last update.
 #    sudo carrel update-kernel   Install held-back kernel updates (every few months).
 #    sudo carrel apply           Re-apply /etc/carrel/carrel.conf after editing it.
+#    sudo carrel blocked         Pages the lock refused lately (to fine-tune an app's site list).
 #    carrel version              Show the installed version.
 #
 #  These run from "Carrel maintenance" in the boot menu, logged in as the admin.
@@ -177,6 +178,7 @@ cmd_doctor() {
   fi
   if grep -qs '^Theme=carrel' /etc/plymouth/plymouthd.conf && grep -q splash /proc/cmdline; then ok "Boot screen on"; else bad "Boot screen not active (reboot after install)"; fi
   if command -v gammastep >/dev/null; then ok "Warm-tint tool present"; else bad "Warm-tint tool (gammastep) missing"; fi
+  ok "Writing apps: $(bash -c '. /usr/lib/carrel/apps.sh; carrel_apps' | tr '\n' ' ')(opens at power-on: $(cat "$STATE/default-app" 2>/dev/null || echo "not chosen yet"))"
   if [[ -f /etc/chromium/policies/managed/carrel.json ]]; then ok "Browser allowlist in place"; else bad "Browser allowlist missing (fix: sudo carrel apply)"; fi
   if apt-mark showhold | grep -qx linux-image-amd64; then ok "Kernel updates held"; else bad "Kernel updates not held"; fi
   if password_file >/dev/null && grep -q password_pbkdf2 /boot/grub/grub.cfg 2>/dev/null; then
@@ -191,6 +193,25 @@ cmd_doctor() {
   if [[ -n ${failed// } ]]; then bad "Failed services: $failed"; else ok "No failed services"; fi
   echo
   nmcli general status 2>/dev/null || true
+}
+
+cmd_blocked() {
+  say "Pages the Carrel lock refused lately (newest first)"
+  python3 -I - "$STATE/blocked.json" <<'PY2'
+import json, sys, time
+try:
+    entries = json.load(open(sys.argv[1]))
+except (OSError, ValueError):
+    entries = []
+if not entries:
+    print("  Nothing blocked yet.")
+for e in entries:
+    when = time.strftime("%b %d %H:%M", time.localtime(e.get("last", 0)))
+    where = "in page" if e.get("frame") else "page   "
+    print(f"  {when}  {where}  x{e.get('count', 1):<3} {e.get('url', '')}")
+PY2
+  echo
+  echo "  To allow one: add it to EXTRA_SITES in $CONF, then: sudo carrel apply"
 }
 
 # Re-applies Carrel's edit to GRUB's own file if a GRUB update replaced it.
@@ -285,6 +306,7 @@ case "${1:-}" in
   update-kernel)  cmd_update_kernel ;;
   apply)          cmd_apply ;;
   finish)         cmd_finish ;;
+  blocked)        cmd_blocked ;;
   version)        version; echo ;;
-  *) sed -n '2,14p' "${BASH_SOURCE[0]}"; exit 1 ;;
+  *) sed -n '2,15p' "${BASH_SOURCE[0]}"; exit 1 ;;
 esac
