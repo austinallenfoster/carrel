@@ -158,18 +158,26 @@ def bar_width():
 
 
 def with_quill(blocks):
-    """Put the quill at the far left: its block takes up all the room the others leave."""
-    # Pango markup names the font: other fonts use this private character for other things.
+    """Put the quill at the far left: its block takes up all the room the others leave.
+
+    swaybar lays blocks out from the right and its text measurements can differ from
+    ours by a pixel or two per block, so each block gets a fixed width with a little
+    slack (min_width wins when it's wider than the text). That way the sum is exactly
+    what we computed and the quill never gets pushed off the left edge."""
     quill = {"name": "quill", "full_text": f' <span font_family="Carrel Icons">{QUILL}</span>',
              "markup": "pango", "separator": False, "separator_block_width": 0, "align": "left",
              "color": "#ece8df"}
     width = bar_width()
-    if width:
-        used = EDGE_PADDING + sum(text_width(b["full_text"]) for b in blocks)
-        used += sum(b.get("separator_block_width", 9) for b in blocks[:-1])
-        room = width - used - 6   # a few pixels to spare, so it's never cut off
-        if room > 30:
-            quill["min_width"] = room
+    if not width:
+        return [quill] + blocks
+    used = EDGE_PADDING
+    for i, b in enumerate(blocks):
+        b["min_width"] = text_width(b["full_text"]) + 6
+        b["align"] = "center"
+        used += b["min_width"] + (b.get("separator_block_width", 9) if i < len(blocks) - 1 else 0)
+    room = width - used - 2
+    if room > 30:
+        quill["min_width"] = room
     return [quill] + blocks
 
 
