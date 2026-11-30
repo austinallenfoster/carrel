@@ -1,0 +1,34 @@
+#!/bin/sh
+# Carrel installer, last step: install Carrel into the new system from the image's own
+# package folder (no internet), with the same setup script the online install uses.
+. /usr/share/debconf/confmodule
+log() { logger -t carrel "$*"; }
+repo=/var/cache/carrel-repo
+wifi=/var/cache/carrel-wifi
+mkdir -p "/target$repo" "/target$wifi"
+cp -a /cdrom/carrel/repo/. "/target$repo/"
+cp /cdrom/carrel/carrel-setup.sh "/target$repo/"
+# The Broadcom Wi-Fi driver is a separate folder: on the image (carrel/wifi), or put next to
+# the image on the installer partition by the Mac app (carrel-wifi), which can fetch it from
+# Debian itself.
+if [ -f /cdrom/carrel/wifi/Packages.gz ]; then
+  cp -a /cdrom/carrel/wifi/. "/target$wifi/"
+elif [ -f /hd-media/carrel-wifi/Packages.gz ]; then
+  cp -a /hd-media/carrel-wifi/. "/target$wifi/"
+else
+  log "no Wi-Fi driver folder found"
+fi
+log "installing Carrel into the new system"
+folders=$repo
+[ -f "/target$wifi/Packages.gz" ] && folders="$repo $wifi"
+if in-target env CARREL_OFFLINE_REPO="$folders" CARREL_ADMIN_USER=keeper \
+     sh -c "bash $repo/carrel-setup.sh install > /var/log/carrel-install.log 2>&1"; then
+  log "Carrel installed"
+  rm -rf "/target$repo" "/target$wifi"
+else
+  log "Carrel install failed (see /var/log/carrel-install.log)"
+  rm -rf "/target$repo" "/target$wifi"
+  debconf-loadtemplate carrel /cdrom/carrel/carrel.templates
+  db_input critical carrel/install-failed || true
+  db_go || true
+fi

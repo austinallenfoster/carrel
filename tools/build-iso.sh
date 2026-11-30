@@ -1,0 +1,157 @@
+#!/bin/bash
+# Builds the Carrel installer image and the Mac app's installer files:
+#
+#   dist/carrel-os-<version>.iso              Flash to a USB stick (balenaEtcher), boot holding Option.
+#   dist/carrel-mac-payload-<version>.tar.gz  What the Mac app copies to its installer partition
+#                                             (CARRELINST, FAT), together with the .iso renamed
+#                                             to carrel-os.iso.
+#
+# How: the official Debian 13 netinst image, unchanged except for
+#   /preseed.cfg + /carrel/*.sh   automatic answers, the erase question, disk choice (iso/)
+#   /carrel/repo                  every package Carrel needs, so no internet is needed:
+#                                 Carrel, sway, Chromium, and the compiler and kernel headers
+#                                 the Wi-Fi driver is built with on the Mac
+#   /carrel/wifi                  Broadcom's Wi-Fi driver (broadcom-sta-dkms), unmodified, in a
+#                                 folder of its own: it's under Broadcom's license, not a free
+#                                 one (see /LICENSES.txt and /carrel/notices on the image)
+#   /LICENSES.txt                 the open-source notices, and Broadcom's agreement
+#   /carrel/udeb                  the partition tool the Mac-app install uses inside the installer
+#   /boot/grub/grub.cfg           a one-line menu: "Erase this Mac and install Carrel"
+#
+# The packages come from the same Debian release as the image (no -updates or -security), so
+# the kernel headers match the kernel the installer puts on the Mac exactly. Security updates
+# arrive later, online, through unattended-upgrades.
+#
+# Needs: docker, xorriso, grub-efi-amd64-bin (grub-mkstandalone), curl, file. Run after
+# tools/build-deb.sh. Downloads are kept in $WORK (default: build/iso) between runs.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+V=$(cat VERSION)
+DEB=dist/carrel_${V}_all.deb
+WORK=${WORK:-$PWD/build/iso}
+CD_BASE=${CD_BASE:-https://cdimage.debian.org/debian-cd/current/amd64/iso-cd}
+MIRROR=${MIRROR:-https://deb.debian.org/debian}
+log() { printf '\n== %s\n' "$*"; }
+die() { printf 'build-iso: %s\n' "$*" >&2; exit 1; }
+[[ -f $DEB ]] || die "$DEB missing (run tools/build-deb.sh first)"
+mkdir -p "$WORK" dist
+
+log "Debian netinst image"
+curl -fsSL "$CD_BASE/SHA512SUMS" -o "$WORK/SHA512SUMS"
+line=$(grep -E ' debian-[0-9.]+-amd64-netinst\.iso$' "$WORK/SHA512SUMS" | head -n 1)
+[[ -n $line ]] || die "no netinst image listed at $CD_BASE"
+netinst=${line##* }
+if ! (cd "$WORK" && grep -F " $netinst" SHA512SUMS | sha512sum -c --quiet - 2>/dev/null); then
+  curl -fL --retry 3 -o "$WORK/$netinst" "$CD_BASE/$netinst"
+  (cd "$WORK" && grep -F " $netinst" SHA512SUMS | sha512sum -c --quiet -) || die "$netinst checksum mismatch"
+fi
+echo "$netinst (checksum ok)"
+
+log "The image's kernel"
+kernel_deb=$(xorriso -indev "$WORK/$netinst" -find /pool -name 'linux-image-*-amd64_*.deb' 2>/dev/null \
+  | tr -d "'" | grep -v -e -dbg -e -unsigned | head -n 1)
+[[ -n $kernel_deb ]] || die "no kernel package in $netinst"
+abi=$(basename "$kernel_deb"); abi=${abi#linux-image-}; abi=${abi%%_*}
+echo "kernel $abi ($kernel_deb)"
+rm -rf "$WORK/iso-kernel"; mkdir -p "$WORK/iso-kernel"
+xorriso -osirrox on -indev "$WORK/$netinst" -extract /install.amd/vmlinuz "$WORK/iso-kernel/vmlinuz" >/dev/null 2>&1
+iso_kver=$(file -b "$WORK/iso-kernel/vmlinuz" | grep -o 'version [^ ]*' | cut -d' ' -f2)
+
+log "Packages for the offline install (Debian container)"
+rm -rf "$WORK/repo" "$WORK/wifi" "$WORK/udeb" "$WORK/hd-media" "$WORK/notices"
+mkdir -p "$WORK/repo" "$WORK/wifi" "$WORK/udeb" "$WORK/hd-media" "$WORK/notices"
+cp "$DEB" "$WORK/carrel.deb"
+docker run --rm -e ABI="$abi" -e MIRROR="$MIRROR" -e HOST_UID="$(id -u)" \
+  -v "$WORK:/work" debian:trixie bash -euo pipefail -c '
+  rm -f /etc/apt/sources.list /etc/apt/sources.list.d/*
+  # The release itself only: no -updates, no -security (those match the image, not today).
+  printf "Types: deb\nURIs: %s\nSuites: trixie\nComponents: main contrib non-free non-free-firmware\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n" "$MIRROR" \
+    > /etc/apt/sources.list.d/debian.sources
+  apt-get -qq update
+  apt-get -qq install -y --no-install-recommends dpkg-dev xz-utils curl ca-certificates file >/dev/null
+  # Everything Carrel needs, worked out from nothing installed, so whatever the installer
+  # has already put on the Mac, the rest is here.
+  mkdir -p /tmp/state /work/repo/partial
+  : > /tmp/state/status
+  apt-get -qq -o Dir::State::status=/tmp/state/status -o Dir::Cache::archives=/work/repo/ \
+    -o APT::Install-Recommends=false --download-only -y install /work/carrel.deb "linux-headers-$ABI" >/dev/null
+  rm -rf /work/repo/partial /work/repo/lock
+  cp /work/carrel.deb /work/repo/
+  # Broadcom'"'"'s driver goes in its own folder, with its license (from the package, unmodified).
+  mv /work/repo/broadcom-sta-dkms_*.deb /work/wifi/
+  dpkg-deb --fsys-tarfile /work/wifi/broadcom-sta-dkms_*.deb \
+    | tar -xO ./usr/share/doc/broadcom-sta-dkms/copyright > /work/notices/broadcom-sta-copyright
+  for d in /work/repo /work/wifi; do
+    (cd "$d" && dpkg-scanpackages --multiversion . /dev/null 2>/dev/null | gzip -9 > Packages.gz)
+  done
+  # Every package'"'"'s name, version and source package, for the open-source notices.
+  for f in /work/repo/*.deb /work/wifi/*.deb; do
+    dpkg-deb -f "$f" Package Version Source | paste -sd"|"
+  done | sort > /work/notices/packages.txt
+  echo "$(ls /work/repo/*.deb | wc -l) packages, $(du -sh /work/repo | cut -f1); Wi-Fi driver: $(ls /work/wifi/*.deb | xargs -n1 basename)"
+  ls /work/repo | grep -E "^(broadcom-sta-dkms|linux-headers|dkms|gcc-[0-9]|chromium|sway)_" || true
+  # The partition tool for Mac-app installs, as an installer package.
+  curl -fsSL "$MIRROR/dists/trixie/main/debian-installer/binary-amd64/Packages.xz" | xz -d > /tmp/udebs
+  f=$(awk "/^Package: parted-udeb\$/{p=1} p && /^Filename:/{print \$2; exit}" /tmp/udebs)
+  [ -n "$f" ] || { echo "parted-udeb not found"; exit 1; }
+  curl -fsSL -o "/work/udeb/$(basename "$f")" "$MIRROR/$f"
+  # The installer kernel and starter that read the image from a disk partition (Mac app).
+  base="$MIRROR/dists/trixie/main/installer-amd64/current/images"
+  curl -fsSL "$base/SHA256SUMS" -o /tmp/SHA256SUMS
+  for x in vmlinuz initrd.gz; do
+    curl -fsSL -o "/work/hd-media/$x" "$base/hd-media/$x"
+    sum=$(grep " ./hd-media/$x\$" /tmp/SHA256SUMS | cut -d" " -f1)
+    echo "$sum  /work/hd-media/$x" | sha256sum -c --quiet -
+  done
+  chown -R "$HOST_UID" /work/repo /work/wifi /work/notices /work/udeb /work/hd-media
+'
+compgen -G "$WORK/repo/linux-headers-${abi}_*.deb" >/dev/null || die "no linux-headers-$abi in the release: the image and the archive disagree (a new point release?)"
+compgen -G "$WORK/wifi/broadcom-sta-dkms_*.deb" >/dev/null || die "broadcom-sta-dkms missing from the Wi-Fi driver folder"
+grep -qi broadcom "$WORK/notices/broadcom-sta-copyright" || die "Broadcom's license text missing"
+hd_kver=$(file -b "$WORK/hd-media/vmlinuz" | grep -o 'version [^ ]*' | cut -d' ' -f2)
+[[ $hd_kver == "$iso_kver" ]] || die "installer kernels differ: image $iso_kver, hd-media $hd_kver"
+echo "installer kernel $iso_kver (image and hd-media match)"
+
+log "Open-source notices"
+{
+  cat package/usr/share/doc/carrel/LICENSES.txt
+  printf '\n\n==============================================================================\n'
+  printf 'Packages on this image (name | version | Debian source package)\n'
+  printf '==============================================================================\n\n'
+  cat "$WORK/notices/packages.txt"
+} > "$WORK/notices/LICENSES.txt"
+echo "$(wc -l < "$WORK/notices/packages.txt") packages listed"
+
+log "carrel-os-$V.iso"
+out=dist/carrel-os-$V.iso
+rm -f "$out"
+xorriso -indev "$WORK/$netinst" -outdev "$out" \
+  -map iso/preseed.cfg /preseed.cfg \
+  -map iso/carrel /carrel \
+  -map carrel-setup.sh /carrel/carrel-setup.sh \
+  -map "$WORK/repo" /carrel/repo \
+  -map "$WORK/wifi" /carrel/wifi \
+  -map "$WORK/notices/LICENSES.txt" /LICENSES.txt \
+  -map "$WORK/notices/broadcom-sta-copyright" /carrel/notices/broadcom-sta-copyright \
+  -map "$WORK/udeb" /carrel/udeb \
+  -map iso/grub-usb.cfg /boot/grub/grub.cfg \
+  -boot_image any replay 2>&1 | grep -vE '^(xorriso : UPDATE|Drive current|Media current|Media status|Media summary|Added to ISO image)' || true
+[[ -s $out ]] || die "xorriso made no image"
+(cd dist && sha256sum "$(basename "$out")" > "$(basename "$out").sha256")
+echo "$(du -h "$out" | cut -f1)  $out"
+
+log "carrel-mac-payload-$V.tar.gz"
+p=$WORK/payload
+rm -rf "$p"; mkdir -p "$p/EFI/BOOT" "$p/boot/grub" "$p/install"
+grub-mkstandalone -O x86_64-efi -o "$p/EFI/BOOT/BOOTX64.EFI" \
+  --modules="part_gpt part_msdos fat search search_label normal configfile linux all_video efi_gop efi_uga echo halt" \
+  "boot/grub/grub.cfg=iso/grub-app-embedded.cfg"
+cp iso/grub-app.cfg "$p/boot/grub/grub.cfg"
+cp "$WORK/hd-media/vmlinuz" "$WORK/hd-media/initrd.gz" "$p/install/"
+cat > "$p/README.txt" <<EOF
+Carrel $V installer partition. Copy these files to a FAT partition labelled CARRELINST,
+together with carrel-os-$V.iso renamed to carrel-os.iso, then restart holding Option
+and pick "EFI Boot".
+EOF
+tar -C "$p" -czf "dist/carrel-mac-payload-$V.tar.gz" .
+echo "$(du -h "dist/carrel-mac-payload-$V.tar.gz" | cut -f1)  dist/carrel-mac-payload-$V.tar.gz"

@@ -59,14 +59,70 @@ jobs:
           name: vm-${{ matrix.scenario }}
           path: vm-results/${{ matrix.scenario }}
 
+  iso:
+    # The installer image (carrel-os-<version>.iso) and the Mac app's installer files.
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: deb
+          path: dist
+      - name: Tools
+        run: tests/ci-apt.sh xorriso grub-efi-amd64-bin file
+      - uses: actions/cache@v4
+        with:
+          path: build/iso/debian-*-netinst.iso
+          key: netinst-${{ github.run_id }}
+          restore-keys: netinst-
+      - name: Build the installer image
+        run: tools/build-iso.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iso
+          path: |
+            dist/carrel-os-*.iso
+            dist/carrel-os-*.iso.sha256
+            dist/carrel-mac-payload-*.tar.gz
+          compression-level: 0
+
+  iso-test:
+    needs: iso
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [usb, app]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: iso
+          path: dist
+      - name: Tools and KVM access
+        run: |
+          tests/ci-apt.sh qemu-system-x86 qemu-utils ovmf socat imagemagick dosfstools mtools e2fsprogs
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Install from the image (${{ matrix.scenario }})
+        run: tests/iso-test.sh ${{ matrix.scenario }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iso-${{ matrix.scenario }}
+          path: iso-results/${{ matrix.scenario }}
+
   results:
-    needs: vm
+    needs: [vm, iso-test]
     if: always()
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: vm-*
+          pattern: "{vm,iso}-*"
           path: results
       - name: Publish to the ci-results branch
         run: |
@@ -77,7 +133,7 @@ jobs:
           dest="runs/${{ github.run_id }}"
           rm -rf "$dest" latest && mkdir -p "$dest"
           cp -r ../results/* "$dest/" 2>/dev/null || true
-          printf 'run %s\nref %s\ncommit %s\nresult %s\n' "${{ github.run_id }}" "${{ github.ref_name }}" "${{ github.sha }}" "${{ needs.vm.result }}" > "$dest/RUN.txt"
+          printf 'run %s\nref %s\ncommit %s\nresult %s\n' "${{ github.run_id }}" "${{ github.ref_name }}" "${{ github.sha }}" "vm ${{ needs.vm.result }}, installer image ${{ needs.iso-test.result }}" > "$dest/RUN.txt"
           cp -r "$dest" latest
           ls runs | sort -n | head -n -10 | xargs -r -I{} rm -rf "runs/{}"
           git add -A && git commit -qm "CI results for run ${{ github.run_id }} (${{ github.ref_name }})"
@@ -86,7 +142,7 @@ jobs:
   release:
     # Publishes a release for the version in VERSION, once its tests pass, if that
     # version isn't released yet. (The tag is created here, on GitHub's side.)
-    needs: vm
+    needs: [vm, iso-test]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     steps:
@@ -95,6 +151,10 @@ jobs:
         with:
           name: deb
           path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: iso
+          path: dist
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -102,9 +162,9 @@ jobs:
           v=$(cat VERSION)
           test -f "dist/carrel_${v}_all.deb"
           grep -qx "CARREL_VERSION=\"$v\"" carrel-setup.sh
-          ( cd dist && sha256sum "carrel_${v}_all.deb" ) > SHA256SUMS
+          ( cd dist && sha256sum "carrel_${v}_all.deb" "carrel-os-${v}.iso" "carrel-mac-payload-${v}.tar.gz" ) > SHA256SUMS
           sha256sum carrel-setup.sh >> SHA256SUMS
-          files=("dist/carrel_${v}_all.deb" carrel-setup.sh SHA256SUMS)
+          files=("dist/carrel_${v}_all.deb" carrel-setup.sh SHA256SUMS "dist/carrel-os-${v}.iso" "dist/carrel-mac-payload-${v}.tar.gz")
           case "$GITHUB_REF_NAME" in main|package) final=1 ;; *) final=0 ;; esac
           state=$(gh release view "v$v" --json isPrerelease --jq '.isPrerelease' 2>/dev/null || echo none)
           if [ "$state" = false ]; then echo "Carrel $v is already released"; exit 0; fi
