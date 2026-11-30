@@ -42,7 +42,7 @@ line=$(grep -E ' debian-[0-9.]+-amd64-netinst\.iso$' "$WORK/SHA512SUMS" | head -
 [[ -n $line ]] || die "no netinst image listed at $CD_BASE"
 netinst=${line##* }
 if ! (cd "$WORK" && grep -F " $netinst" SHA512SUMS | sha512sum -c --quiet - 2>/dev/null); then
-  curl -fL --retry 3 -o "$WORK/$netinst" "$CD_BASE/$netinst"
+  curl -fsSL --retry 3 -o "$WORK/$netinst" "$CD_BASE/$netinst"
   (cd "$WORK" && grep -F " $netinst" SHA512SUMS | sha512sum -c --quiet -) || die "$netinst checksum mismatch"
 fi
 echo "$netinst (checksum ok)"
@@ -65,8 +65,10 @@ docker run --rm -e ABI="$abi" -e MIRROR="$MIRROR" -e HOST_UID="$(id -u)" \
   -v "$WORK:/work" debian:trixie bash -euo pipefail -c '
   rm -f /etc/apt/sources.list /etc/apt/sources.list.d/*
   # The release itself only: no -updates, no -security (those match the image, not today).
-  printf "Types: deb\nURIs: %s\nSuites: trixie\nComponents: main contrib non-free non-free-firmware\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n" "$MIRROR" \
-    > /etc/apt/sources.list.d/debian.sources
+  # apt checks Debian'"'"'s signatures itself, so plain http is fine here (this container has
+  # no certificates until ca-certificates is installed).
+  printf "Types: deb\nURIs: %s\nSuites: trixie\nComponents: main contrib non-free non-free-firmware\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n" \
+    "${MIRROR/https:/http:}" > /etc/apt/sources.list.d/debian.sources
   apt-get -qq update
   apt-get -qq install -y --no-install-recommends dpkg-dev xz-utils curl ca-certificates file >/dev/null
   # Everything Carrel needs, worked out from nothing installed, so whatever the installer
