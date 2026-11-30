@@ -29,6 +29,7 @@ flunk()  { report "- ❌ $*"; log "FAIL $*"; fail=1; }
 # --- the machine ---------------------------------------------------------------------
 ssh_opts=(-i "$WORK/key" -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 -o BatchMode=yes -o ServerAliveInterval=5 -o ServerAliveCountMax=6)
 vm()   { ssh "${ssh_opts[@]}" keeper@127.0.0.1 "$@"; }
+vmtty() { ssh -tt "${ssh_opts[@]}" keeper@127.0.0.1 "$@"; }   # with a terminal, for password prompts
 vmcp() { scp -P 2222 -i "$WORK/key" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR "$@"; }
 monitor() { echo "$1" | socat - "UNIX-CONNECT:$WORK/mon.sock" >/dev/null 2>&1; }
 shot() {   # name
@@ -83,7 +84,7 @@ reboot_and_film() {   # prefix
   local i
   for i in $(seq -w 1 30); do shot "$1-boot-$i"; sleep 2; done
   wait_ssh 300 || { flunk "The machine didn't come back after rebooting"; return 1; }
-  sleep 40                              # let the session start and Docs open
+  sleep 90                              # let the session start, Docs open and the add-ons install
   shot "$1-desktop"
 }
 
@@ -98,13 +99,20 @@ install_14() {
 # The keyholder lock, typed in as a keyholder would.
 lock_it() {   # command
   log "Locking (keyholder passwords)"
-  if printf 'YES\nboot-pass\nboot-pass\nadmin-pass\nadmin-pass\n' \
-       | vm "timeout 180 script -qec '$1' /dev/null" > "$OUT/lock.log" 2>&1 \
+  # Type each answer after a pause, like a person: the password prompt throws away typed-ahead input.
+  if { sleep 3; printf 'YES\n'; sleep 2; printf 'boot-pass\n'; sleep 2; printf 'boot-pass\n';
+       sleep 45; printf 'admin-pass\n'; sleep 3; printf 'admin-pass\n'; sleep 10; } \
+       | vmtty "timeout 180 $1" > "$OUT/lock.log" 2>&1 \
      && vm "sudo grep -q password_pbkdf2 /boot/grub/grub.cfg"; then
     pass "Keyholder lock set"
   else
     flunk "Keyholder lock failed (see lock.log)"
   fi
+}
+
+laptop_network() {
+  log "Handing the VM's network to NetworkManager, as on a laptop"
+  vm "sudo sh -c 'mkdir -p /etc/cloud/cloud.cfg.d && echo \"network: {config: disabled}\" > /etc/cloud/cloud.cfg.d/99-carrel-test.cfg && rm -f /etc/netplan/*.yaml && systemctl disable systemd-networkd.service systemd-networkd.socket systemd-networkd-wait-online.service >/dev/null 2>&1'" || true
 }
 
 install_package() {
@@ -131,9 +139,14 @@ check_running() {
   if vm "pgrep -u writer -x sway >/dev/null"; then pass "Carrel screen (sway) running as writer"; else flunk "sway not running as writer"; fi
   if vm "pgrep -u writer -f 'chromium.*--app=https://docs.google.com' >/dev/null"; then pass "Docs (Chromium app window) running"; else flunk "Docs not running"; fi
   local tree
-  tree=$(vm "sudo -u writer env SWAYSOCK=\$(ls /run/user/$uid/sway-ipc.*.sock | head -n 1) swaymsg -t get_tree" 2>/dev/null)
+  local sock; sock=$(vm "sudo sh -c 'ls /run/user/$uid/sway-ipc.*.sock | head -n 1'" 2>/dev/null)
+  tree=$(vm "sudo -u writer env SWAYSOCK=$sock swaymsg -t get_tree" 2>/dev/null)
+  printf '%s\n' "$tree" > "$OUT/sway-tree.json"
+  vm "sudo -u writer env SWAYSOCK=$sock swaymsg -t get_bar_config bar-0" > "$OUT/sway-bar.json" 2>&1 || true
+  vm "ps -u writer -o pid,args" > "$OUT/writer-processes.txt" 2>&1 || true
   if grep -q '"app_id": "chrome-docs.google.com' <<<"$tree"; then pass "Docs window on screen"; else flunk "No Docs window in the screen tree"; fi
-  if vm "sudo -u writer env SWAYSOCK=\$(ls /run/user/$uid/sway-ipc.*.sock | head -n 1) swaymsg -t get_bar_config" 2>/dev/null >/dev/null; then pass "Top bar configured"; else flunk "Top bar missing"; fi
+  if grep -q '"mode": "dock"' "$OUT/sway-bar.json" && vm "pgrep -u writer -x swaybar >/dev/null"; then pass "Top bar showing"; else flunk "Top bar not showing (see sway-bar.json)"; fi
+  if vm "sudo test -d /home/writer/.config/chromium/Default/Extensions/ehcgponipmpiacffpejjhfacobbbnkoi"; then pass "Paper-mode add-on installed in the browser"; else flunk "Paper-mode add-on not installed in the browser"; fi
   # sway shows its red "errors in your config file" bar with swaynag; there's no battery here to cause the other one.
   if vm "pgrep -u writer -x swaynag >/dev/null"; then flunk "sway is showing an error bar (config errors?)"; else pass "No sway error bar"; fi
   if vm "curl -fsS -H 'X-Writerdeck: 1' http://127.0.0.1:8099/api/status" > "$OUT/panel-status.json" 2>/dev/null; then pass "Panel answers on 127.0.0.1:8099"; else flunk "Panel not answering"; fi
@@ -145,7 +158,7 @@ check_running() {
   if vm "sudo grep -q \"Carrel maintenance (keyholder only)\" /boot/grub/grub.cfg"; then pass "Maintenance entry in boot menu"; else flunk "Maintenance entry missing"; fi
   if vm "apt-mark showhold | grep -qx linux-image-amd64"; then pass "Kernel updates held"; else flunk "Kernel updates not held"; fi
   if vm "id -nG writer | tr ' ' '\n' | grep -qx sudo"; then flunk "writer is an admin"; else pass "writer has no admin rights"; fi
-  if vm "carrel version" | grep -qx "$(cat VERSION)"; then pass "carrel version reports $(cat VERSION)"; else flunk "carrel version wrong: $(vm carrel version 2>&1)"; fi
+  if vm "sudo carrel version" | grep -qx "$(cat VERSION)"; then pass "carrel version reports $(cat VERSION)"; else flunk "carrel version wrong: $(vm sudo carrel version 2>&1)"; fi
   vm "sudo carrel doctor" > "$OUT/doctor.txt" 2>&1 || true
 }
 
@@ -154,7 +167,7 @@ check_migration() {
   local leftovers
   leftovers=$(vm "ls -d /etc/writerdeck /usr/local/lib/writerdeck /usr/local/bin/writerdeck-* /usr/local/sbin/carrel /etc/systemd/system/writerdeck-panel.service /etc/chromium/policies/managed/writerdeck.json /etc/systemd/system/plymouth-quit.service.d/carrel.conf 2>/dev/null" | tr '\n' ' ')
   if [[ -z ${leftovers// } ]]; then pass "Old 1.4 files removed"; else flunk "Old files left behind: $leftovers"; fi
-  if vm "command -v carrel" | grep -qx /usr/sbin/carrel; then pass "carrel command is the package's"; else flunk "carrel command resolves to $(vm command -v carrel)"; fi
+  if vm "sudo sh -c 'command -v carrel'" | grep -qx /usr/sbin/carrel; then pass "carrel command is the package's"; else flunk "carrel command resolves to $(vm "sudo sh -c 'command -v carrel'")"; fi
   if vm "sudo grep -q password_pbkdf2 /boot/grub/grub.cfg && sudo grep -q -- '--unrestricted' /boot/grub/grub.cfg"; then pass "Keyholder boot password kept; normal boot still password-free"; else flunk "Boot password lost or normal boot locked"; fi
   if vm "test -f /var/lib/carrel/admin-user && grep -qx keeper /var/lib/carrel/admin-user"; then pass "Admin account record kept"; else flunk "Admin account record missing"; fi
   if vm "sudo test -f /home/writer/.config/chromium/carrel-test-marker"; then pass "Browser profile (Google sign-in) kept"; else flunk "Browser profile changed"; fi
@@ -181,6 +194,7 @@ if [[ $SCENARIO == migrate ]]; then
 fi
 
 install_package || { cp "$WORK/serial.log" "$OUT/"; exit 1; }
+laptop_network
 reboot_and_film "pkg"
 check_running
 [[ $SCENARIO == migrate ]] && check_migration

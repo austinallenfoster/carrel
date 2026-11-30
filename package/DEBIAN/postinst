@@ -40,7 +40,12 @@ fi
 systemctl daemon-reload
 systemctl set-default graphical.target >/dev/null
 systemctl enable greetd.service carrel-panel.service carrel-paper-default.service NetworkManager.service >/dev/null 2>&1
-systemctl enable mbpfan.service >/dev/null 2>&1 || true
+# Mac fan control only on Macs (it fails elsewhere).
+if grep -qs Apple /sys/class/dmi/id/sys_vendor; then
+  systemctl enable mbpfan.service >/dev/null 2>&1 || true
+else
+  systemctl disable mbpfan.service >/dev/null 2>&1 || true
+fi
 systemctl enable bluetooth.service >/dev/null 2>&1 || true
 # Close the side doors: other text consoles and Ctrl+Alt+Del.
 for t in 2 3 4 5 6; do systemctl mask "getty@tty$t.service" >/dev/null 2>&1 || true; done
