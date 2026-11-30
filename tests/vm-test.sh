@@ -179,7 +179,7 @@ PY2
     pass "Word's screen is showing"; else flunk "Word's screen isn't showing"; fi
   if grep -q '"app_id": "chrome-docs.google.com' <<<"$tree"; then pass "Docs still open behind it"; else flunk "Docs closed when switching"; fi
   if vm "pgrep -u writer -f 'chromium.*--user-data-dir=/home/writer/.config/carrel-word' >/dev/null"; then pass "Word runs in its own browser profile"; else flunk "Word not in its own profile"; fi
-  if vm "sudo test -d /home/writer/.config/carrel-word/Default/Extensions/ehcgponipmpiacffpejjhfacobbbnkoi/1.1_0"; then pass "Paper-mode add-on 1.1 installed for Word"; else flunk "Paper-mode add-on 1.1 not installed for Word"; fi
+  if vm "sudo test -d /home/writer/.config/carrel-word/Default/Extensions/ehcgponipmpiacffpejjhfacobbbnkoi/1.2_0"; then pass "Paper-mode add-on 1.2 installed for Word"; else flunk "Paper-mode add-on 1.2 not installed for Word"; fi
   vm "sudo cat /var/lib/carrel/blocked.json" > "$OUT/blocked-word-signin.json" 2>/dev/null || true
   log "Blocked on the way to Word's sign-in: $(tr -d '\n' < "$OUT/blocked-word-signin.json" | head -c 600)"
   # The blocked-sites log: open a page the lock refuses, and look for it in the log.
