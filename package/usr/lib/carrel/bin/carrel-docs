@@ -17,6 +17,11 @@ if nmcli -t -f TYPE connection show 2>/dev/null | grep -q wireless; then
   i=0
   while [ "$i" -lt 50 ] && ! online; do sleep 0.5; i=$((i + 1)); done
 fi
+# Show the top bar. Wait for the bar program first: a bar that starts a moment
+# after this message misses it and stays hidden.
+i=0
+while [ "$i" -lt 20 ] && ! pgrep -u "$(id -u)" -x swaybar >/dev/null; do sleep 0.5; i=$((i + 1)); done
+sleep 1
 swaymsg bar mode dock >/dev/null 2>&1
 online || /usr/lib/carrel/bin/carrel-panel
 while true; do
