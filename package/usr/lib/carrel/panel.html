@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Carrel</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f4ef; --fg:#1d1c1a; --mut:#6b675f; --line:#dedad1; --acc:#2f5d50; --bad:#a23b2a; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1c1b19; --fg:#ece8df; --mut:#9b968b; --line:#34322e; --acc:#7fb8a4; --bad:#e07a66; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  header { display:flex; justify-content:space-between; align-items:baseline; padding:16px 18px 8px; }
+  #clock { font-size:28px; font-weight:600; letter-spacing:-.5px; }
+  #bat { color:var(--mut); }
+  .right { display:flex; align-items:center; gap:12px; }
+  #close { border:0; font-size:16px; padding:2px 8px; color:var(--mut); }
+  #close:hover { color:var(--fg); }
+  section { padding:6px 18px; }
+  .status { padding:10px 12px; border:1px solid var(--line); border-radius:8px; }
+  .status b { font-weight:600; }
+  .portal { margin-top:8px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--mut); margin:14px 0 6px;
+       display:flex; justify-content:space-between; align-items:center; font-weight:600; }
+  ul { list-style:none; margin:0; padding:0; border:1px solid var(--line); border-radius:8px; max-height:310px; overflow:auto; }
+  li { padding:9px 12px; border-top:1px solid var(--line); }
+  li:first-child { border-top:0; }
+  .row { display:flex; align-items:center; gap:8px; }
+  .name { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .meta { color:var(--mut); font-size:13px; white-space:nowrap; }
+  button { font:inherit; font-size:13px; border:1px solid var(--line); background:transparent; color:var(--fg);
+           border-radius:6px; padding:4px 10px; cursor:pointer; }
+  button.primary { background:var(--acc); border-color:var(--acc); color:var(--bg); }
+  button:disabled { opacity:.5; cursor:default; }
+  input { font:inherit; flex:1; min-width:0; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--fg); }
+  .form { margin-top:8px; display:flex; gap:6px; }
+  .msg { min-height:22px; color:var(--mut); font-size:13px; padding:6px 18px 0; }
+  .err { color:var(--bad); }
+  footer { display:flex; justify-content:space-between; align-items:center; padding:8px 18px 16px; color:var(--mut); font-size:13px; }
+  html, body { height:100%; }
+  body { display:flex; flex-direction:column; }
+  main { flex:1; overflow:auto; }
+  nav.tabs { display:flex; gap:4px; padding:0 18px; border-bottom:1px solid var(--line); }
+  nav.tabs button { border:0; border-bottom:2px solid transparent; border-radius:0; padding:8px 10px; font-size:14px; color:var(--mut); }
+  nav.tabs button.on { color:var(--fg); border-bottom-color:var(--acc); }
+  .prompt { margin:8px 18px 0; padding:12px; border:2px solid var(--acc); border-radius:8px; text-align:center; }
+  .prompt .code { display:block; font-size:30px; font-weight:700; letter-spacing:.12em; margin:6px 0; }
+  .note { color:var(--mut); font-size:13px; padding:4px 18px 0; margin:0; }
+  table.keys { width:100%; border-collapse:collapse; font-size:14px; }
+  table.keys td { padding:5px 0; border-top:1px solid var(--line); vertical-align:top; }
+  table.keys td:first-child { white-space:nowrap; padding-right:14px; width:1%; }
+  kbd { font:12px/1 system-ui, sans-serif; border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:2px 6px; margin-right:2px; display:inline-block; }
+</style>
+</head>
+<body>
+<header><div id="clock">--:--</div><div class="right"><span id="bat"></span><button id="close" title="Close (Esc)" aria-label="Close">✕</button></div></header>
+<nav class="tabs">
+  <button data-tab="wifi">Wi-Fi</button><button data-tab="bluetooth">Bluetooth</button><button data-tab="shortcuts">Shortcuts</button>
+</nav>
+<main>
+<div id="tab-wifi">
+  <section><div class="status" id="status">Checking Wi-Fi…</div></section>
+  <section>
+    <h2><span>Wi-Fi networks</span><button id="rescan">Rescan</button></h2>
+    <ul id="list"><li class="meta">Scanning…</li></ul>
+  </section>
+</div>
+<div id="tab-bluetooth" hidden>
+  <section><div class="status" id="btstatus">Checking Bluetooth…</div></section>
+  <div class="prompt" id="btprompt" hidden></div>
+  <section>
+    <h2><span>Keyboards, mice &amp; trackpads</span><button id="btscan">Search</button></h2>
+    <ul id="btlist"><li class="meta">Press Search to look for nearby devices.</li></ul>
+  </section>
+  <p class="note">Put your keyboard or mouse in pairing mode (see its instructions), then press Search.
+  Only keyboards, mice and trackpads can connect.</p>
+</div>
+<div id="tab-shortcuts" hidden>
+  <section>
+    <h2><span>Carrel</span></h2>
+    <table class="keys">
+      <tr><td><kbd>⌘</kbd><kbd>⌥</kbd><kbd>W</kbd></td><td>Open or close this panel (Wi-Fi, Bluetooth, shortcuts)</td></tr>
+      <tr><td><kbd>⌘</kbd><kbd>⌥</kbd><kbd>E</kbd></td><td>Paper mode on or off</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Close this panel</td></tr>
+      <tr><td><kbd>⌘</kbd><kbd>W</kbd></td><td>Close the document and go back to your Docs home (Docs reopens by itself)</td></tr>
+      <tr><td>✕ Close</td><td>In the top bar: closes a pop-up window and leaves Docs alone</td></tr>
+      <tr><td>Close the lid</td><td>Sleep. Open it to pick up where you left off</td></tr>
+      <tr><td>Hold power</td><td>Shut down (or use Shut down below)</td></tr>
+      <tr><td><kbd>F1</kbd> <kbd>F2</kbd></td><td>Screen brightness</td></tr>
+      <tr><td><kbd>F5</kbd> <kbd>F6</kbd></td><td>Keyboard light</td></tr>
+    </table>
+  </section>
+  <section>
+    <h2><span>Writing in Google Docs</span></h2>
+    <table class="keys">
+      <tr><td><kbd>⌘</kbd><kbd>B</kbd> <kbd>⌘</kbd><kbd>I</kbd> <kbd>⌘</kbd><kbd>U</kbd></td><td>Bold, italic, underline</td></tr>
+      <tr><td><kbd>⌘</kbd><kbd>Z</kbd></td><td>Undo</td></tr>
+      <tr><td><kbd>⌘</kbd><kbd>⇧</kbd><kbd>Z</kbd></td><td>Redo</td></tr>
+      <tr><td><kbd>⌘</kbd><kbd>C</kbd> <kbd>⌘</kbd><kbd>X</kbd> <kbd>⌘</kbd><kbd>V</kbd></td><td>Copy, cut, paste</td></tr>
+      <tr><td><kbd>⌘</kbd><kbd>⇧</kbd><kbd>V</kbd></td><td>Paste without formatting</td></tr>
+      <tr><td><kbd>⌘</kbd><kbd>A</kbd></td><td>Select all</td></tr>
+      <tr><td><kbd>⌘</kbd><kbd>F</kbd></td><td>Find</td></tr>
+      <tr><td><kbd>⌘</kbd><kbd>H</kbd></td><td>Find and replace</td></tr>
+      <tr><td><kbd>⌘</kbd><kbd>K</kbd></td><td>Add a link</td></tr>
+      <tr><td><kbd>⌘</kbd><kbd>⇧</kbd><kbd>C</kbd></td><td>Word count</td></tr>
+      <tr><td><kbd>⌘</kbd><kbd>⌥</kbd><kbd>1</kbd>–<kbd>3</kbd></td><td>Heading 1, 2 or 3</td></tr>
+      <tr><td><kbd>⌘</kbd><kbd>⌥</kbd><kbd>0</kbd></td><td>Back to normal text</td></tr>
+      <tr><td><kbd>⌘</kbd><kbd>⇧</kbd><kbd>F</kbd></td><td>Hide or show the Docs menus, for a cleaner page</td></tr>
+      <tr><td><kbd>⌘</kbd><kbd>/</kbd></td><td>Every Google Docs shortcut</td></tr>
+    </table>
+  </section>
+  <section>
+    <h2><span>Moving around</span></h2>
+    <table class="keys">
+      <tr><td><kbd>⌘</kbd><kbd>←</kbd> <kbd>⌘</kbd><kbd>→</kbd></td><td>Jump one word (on Carrel, ⌘ works like a PC's Ctrl key)</td></tr>
+      <tr><td><kbd>fn</kbd><kbd>←</kbd> <kbd>fn</kbd><kbd>→</kbd></td><td>Start or end of the line</td></tr>
+      <tr><td><kbd>fn</kbd><kbd>↑</kbd> <kbd>fn</kbd><kbd>↓</kbd></td><td>Page up or down</td></tr>
+      <tr><td><kbd>⌘</kbd><kbd>fn</kbd><kbd>←</kbd> <kbd>⌘</kbd><kbd>fn</kbd><kbd>→</kbd></td><td>Top or bottom of the document</td></tr>
+      <tr><td><kbd>⇧</kbd> + any of these</td><td>Select while you move</td></tr>
+    </table>
+  </section>
+</div>
+</main>
+<div class="msg" id="msg"></div>
+<footer><span>Esc closes this panel</span><span><button id="paper">Paper mode: off</button> <button id="off">Shut down</button></span></footer>
+
+<script>
+const HEADERS = { "X-Writerdeck": "1", "Content-Type": "application/json" };
+const $ = (id) => document.getElementById(id);
+let busy = false;
+
+async function api(path, body) {
+  const res = await fetch(path, { method: body ? "POST" : "GET", headers: HEADERS,
+                                  body: body ? JSON.stringify(body) : undefined });
+  return res.json();
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+function msg(text, bad) { $("msg").textContent = text || ""; $("msg").className = "msg" + (bad ? " err" : ""); }
+function button(label, primary) {
+  const b = document.createElement("button");
+  b.textContent = label;
+  if (primary) b.className = "primary";
+  return b;
+}
+function bars(sig) { return sig >= 67 ? "▂▄▆" : sig >= 34 ? "▂▄" : "▂"; }
+
+function tick() {
+  $("clock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+async function refreshStatus() {
+  let s;
+  try { s = await api("/api/status"); } catch (e) { return; }
+  $("bat").textContent = s.battery == null ? "" : `Battery ${s.battery}%${s.charging ? " · charging" : ""}`;
+  let html;
+  if (!s.wifi_ok) {
+    html = '<b class="err">Wi-Fi hardware not found.</b> Ask your keyholder to run “carrel doctor”.';
+  } else if (!s.ssid) {
+    html = "<b>Not connected.</b> Pick a network below.";
+  } else {
+    const label = { full: "Online", portal: "Connected, but this network wants you to log in",
+                    limited: "Connected, but no internet yet", none: "Connected, no internet" }[s.connectivity] || "Connected";
+    html = `<b>${esc(s.ssid)}</b> · ${label}`;
+    if (s.connectivity === "portal") {
+      html += '<div class="portal"><button class="primary" id="portal">Open Wi-Fi login page</button></div>';
+    }
+  }
+  $("status").innerHTML = html;
+  const p = $("portal");
+  if (p) p.onclick = async () => { await api("/api/portal", {}); msg("Opening the login page…"); };
+}
+
+function showPasswordForm(li, ssid) {
+  if (li.querySelector(".form")) { li.querySelector("input").focus(); return; }
+  const form = document.createElement("div");
+  form.className = "form";
+  const input = document.createElement("input");
+  input.type = "password";
+  input.placeholder = "Password";
+  input.autocomplete = "off";
+  const go = button("Connect", true);
+  const submit = () => connect(ssid, input.value, li);
+  go.onclick = submit;
+  input.onkeydown = (e) => { if (e.key === "Enter") submit(); };
+  form.append(input, go);
+  li.append(form);
+  input.focus();
+}
+
+async function connect(ssid, password, li) {
+  if (busy) return;
+  busy = true;
+  document.querySelectorAll("button").forEach((b) => (b.disabled = true));
+  msg(`Connecting to ${ssid}…`);
+  let retry = false;
+  try {
+    const r = await api("/api/connect", { ssid, password: password || "" });
+    if (r.ok) {
+      msg(`Connected to ${ssid}.`);
+    } else {
+      msg(r.error, true);
+      retry = !!r.need_password;
+    }
+  } catch (e) {
+    msg("Something went wrong. Try again.", true);
+  }
+  busy = false;
+  document.querySelectorAll("button").forEach((b) => (b.disabled = false));
+  await refreshStatus();
+  await refreshNetworks(false);
+  if (retry) {
+    const row = [...document.querySelectorAll("#list li")]
+      .find((el) => el.querySelector(".name") && el.querySelector(".name").textContent === ssid);
+    if (row) showPasswordForm(row, ssid);
+  }
+}
+
+async function forget(ssid) {
+  const r = await api("/api/forget", { ssid });
+  msg(r.ok ? `Forgot ${ssid}.` : r.error, !r.ok);
+  await refreshNetworks(false);
+}
+
+async function refreshNetworks(rescan) {
+  if (busy) return;
+  if (rescan) msg("Scanning for networks…");
+  let list;
+  try { list = await api("/api/networks" + (rescan ? "?rescan=1" : "")); } catch (e) { return; }
+  if (rescan) msg("");
+  const ul = $("list");
+  ul.innerHTML = "";
+  if (!list.length) { ul.innerHTML = '<li class="meta">No networks found. Try Rescan.</li>'; return; }
+  for (const w of list) {
+    const li = document.createElement("li");
+    const row = document.createElement("div");
+    row.className = "row";
+    const tags = [w.in_use ? "connected" : "", w.known && !w.in_use ? "saved" : "", w.secure ? "🔒" : "open"]
+      .filter(Boolean).join(" · ");
+    row.innerHTML = `<span class="name">${esc(w.ssid)}</span><span class="meta">${bars(w.signal)} ${tags}</span>`;
+    if (w.enterprise && !w.known) {
+      row.insertAdjacentHTML("beforeend", '<span class="meta">needs keyholder</span>');
+    } else if (!w.in_use) {
+      const join = button("Join");
+      join.onclick = () => (w.secure && !w.known) ? showPasswordForm(li, w.ssid) : connect(w.ssid, "", li);
+      row.append(join);
+    }
+    if (w.known) {
+      const f = button("Forget");
+      f.onclick = () => forget(w.ssid);
+      row.append(f);
+    }
+    li.append(row);
+    ul.append(li);
+  }
+}
+
+// ---- tabs (the top bar opens the panel on the right one: #wifi, #bluetooth, #shortcuts)
+let tab = "wifi";
+function showTab(name) {
+  if (!["wifi", "bluetooth", "shortcuts"].includes(name)) name = "wifi";
+  tab = name;
+  for (const t of ["wifi", "bluetooth", "shortcuts"]) $("tab-" + t).hidden = t !== name;
+  document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+  msg("");
+  if (name === "bluetooth") refreshBT();
+}
+document.querySelectorAll("nav.tabs button").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+
+// ---- Bluetooth
+let lastResult = "";
+async function bt(path, body) {
+  const r = await api(path, body || {});
+  if (r && r.ok === false) msg(r.error, true);
+  return r;
+}
+async function refreshBT() {
+  let s;
+  try { s = await api("/api/bt"); } catch (e) { return; }
+  const st = $("btstatus"), list = $("btlist"), pr = $("btprompt");
+  if (!s.available) {
+    st.innerHTML = "<b>No Bluetooth on this computer.</b>";
+    list.innerHTML = ""; pr.hidden = true; $("btscan").disabled = true;
+    return;
+  }
+  $("btscan").disabled = !!s.pairing;
+  st.innerHTML = s.powered
+    ? `<b>Bluetooth is on</b>${s.discovering ? " · searching…" : ""} <button id="btpower" style="float:right">Turn off</button>`
+    : '<b>Bluetooth is off.</b> <button id="btpower" class="primary" style="float:right">Turn on</button>';
+  $("btpower").onclick = async () => { await bt("/api/bt/power", { on: !s.powered }); refreshBT(); };
+  if (s.prompt) {
+    const code = esc(s.prompt.code.replace(/^(\d{3})(\d{3})$/, "$1 $2"));
+    pr.innerHTML = s.prompt.confirm
+      ? `Check that <b>${esc(s.prompt.device)}</b> shows<span class="code">${code}</span>`
+      : `On <b>${esc(s.prompt.device)}</b>, type<span class="code">${code}</span>then press <b>Enter</b>.`;
+    pr.hidden = false;
+  } else if (s.pairing) {
+    pr.innerHTML = "Pairing… if your keyboard asks for a code, it will show here.";
+    pr.hidden = false;
+  } else {
+    pr.hidden = true;
+  }
+  if (s.result && JSON.stringify(s.result) !== lastResult) {
+    lastResult = JSON.stringify(s.result);
+    msg(s.result.message, !s.result.ok);
+  }
+  if (!s.devices.length) {
+    list.innerHTML = `<li class="meta">${s.discovering ? "Looking for keyboards, mice and trackpads…" : "Press Search to look for nearby devices."}</li>`;
+    return;
+  }
+  list.innerHTML = "";
+  for (const d of s.devices) {
+    const li = document.createElement("li");
+    const row = document.createElement("div");
+    row.className = "row";
+    const state = d.connected ? "connected" : d.paired ? "paired" : "";
+    row.innerHTML = `<span class="name">${esc(d.name)}</span><span class="meta">${esc(d.kind)}${state ? " · " + state : ""}</span>`;
+    const add = (label, path, primary) => {
+      const b = button(label, primary);
+      b.disabled = !!s.pairing;
+      b.onclick = async () => { b.disabled = true; await bt(path, { address: d.address }); refreshBT(); };
+      row.append(b);
+    };
+    if (!d.paired) add("Pair", "/api/bt/pair", true);
+    else if (d.connected) add("Disconnect", "/api/bt/disconnect");
+    else add("Connect", "/api/bt/connect");
+    if (d.paired) add("Forget", "/api/bt/forget");
+    li.append(row);
+    list.append(li);
+  }
+}
+$("btscan").onclick = async () => { msg("Searching for 30 seconds…"); await bt("/api/bt/scan"); refreshBT(); };
+setInterval(() => { if (tab === "bluetooth") refreshBT(); }, 1500);
+window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+showTab(location.hash.slice(1));
+
+let armed = false;
+$("off").onclick = async () => {
+  if (!armed) {
+    armed = true;
+    $("off").textContent = "Click again to shut down";
+    setTimeout(() => { armed = false; $("off").textContent = "Shut down"; }, 4000);
+    return;
+  }
+  msg("Shutting down… your doc is already saved in Google Docs.");
+  await api("/api/poweroff", {});
+};
+async function refreshPaper() {
+  try { const p = await api("/api/paper"); $("paper").textContent = "Paper mode: " + (p.on ? "on" : "off"); } catch (e) {}
+}
+$("paper").onclick = async () => {
+  const p = await api("/api/paper");
+  await api("/api/paper", { on: !p.on });
+  refreshPaper();
+};
+refreshPaper();
+$("rescan").onclick = () => refreshNetworks(true);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") window.close(); });
+document.getElementById("close").addEventListener("click", () => window.close());
+
+tick();
+setInterval(tick, 10000);
+refreshStatus();
+setInterval(refreshStatus, 5000);
+refreshNetworks(false).then(() => refreshNetworks(true));
+</script>
+</body>
+</html>

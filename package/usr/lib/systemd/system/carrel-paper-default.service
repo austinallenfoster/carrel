@@ -1,0 +1,10 @@
+[Unit]
+Description=Carrel: start in paper mode (if PAPER_AT_STARTUP=1)
+Before=greetd.service carrel-panel.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c '. /etc/carrel/carrel.conf; mkdir -p /var/lib/carrel; if [ "$${PAPER_AT_STARTUP:-1}" = 1 ]; then echo on > /var/lib/carrel/paper-mode; elif [ ! -f /var/lib/carrel/paper-mode ]; then echo off > /var/lib/carrel/paper-mode; fi; chmod 0644 /var/lib/carrel/paper-mode'
+
+[Install]
+WantedBy=multi-user.target

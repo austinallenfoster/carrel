@@ -1,0 +1,7 @@
+#!/bin/sh
+# Carrel: before removal, stop Carrel's own services from starting at boot.
+set -e
+if [ "$1" = remove ]; then
+  systemctl disable carrel-panel.service carrel-paper-default.service >/dev/null 2>&1 || true
+fi
+exit 0

@@ -1,0 +1,31 @@
+#!/bin/bash
+# Runs inside the writer's session.
+#  * Keeps the warm screen tint in step with paper mode.
+#  * Opens the Wi-Fi login window when a network wants you to log in first
+#    (once per network, or again when you press the button in the panel).
+#  * Warns once when the battery drops to 10% while unplugged.
+last_conn="" warned=0 tick=0
+last_flag=$(stat -c %Y /run/carrel/portal-request 2>/dev/null || echo 0)
+BAT=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -n 1)
+while sleep 2; do
+  /usr/lib/carrel/bin/carrel-paper apply
+  (( ++tick % 3 == 0 )) || continue
+  conn=$(nmcli -t -f CONNECTIVITY general 2>/dev/null || echo unknown)
+  flag=$(stat -c %Y /run/carrel/portal-request 2>/dev/null || echo 0)
+  if [[ $conn == portal ]] && ! pgrep -u "$(id -u)" -f carrel-portal >/dev/null; then
+    if [[ $last_conn != portal || $flag -gt $last_flag ]]; then
+      /usr/lib/carrel/bin/carrel-portal >/dev/null 2>&1 &
+    fi
+  fi
+  last_conn=$conn last_flag=$flag
+  if [[ -n $BAT ]] && (( tick % 30 == 0 )); then
+    cap=$(cat "$BAT/capacity" 2>/dev/null || echo 100)
+    state=$(cat "$BAT/status" 2>/dev/null || echo Unknown)
+    if [[ $state == Discharging && $cap -le 10 && $warned -eq 0 ]]; then
+      swaynag -t warning -m "Battery at ${cap}%. Plug in your charger." >/dev/null 2>&1 &
+      warned=1
+    elif [[ $state != Discharging ]]; then
+      warned=0
+    fi
+  fi
+done

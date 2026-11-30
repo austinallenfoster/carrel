@@ -1,0 +1,285 @@
+#!/usr/bin/env bash
+# =============================================================================
+#  carrel: keyholder commands for a Carrel writerdeck.
+#
+#    sudo carrel lock            Keyholder sets the passwords. Run once, last.
+#    sudo carrel doctor          Health check.
+#    sudo carrel update          Download and install the newest Carrel.
+#    sudo carrel rollback        Go back to the version before the last update.
+#    sudo carrel update-kernel   Install held-back kernel updates (every few months).
+#    sudo carrel apply           Re-apply /etc/carrel/carrel.conf after editing it.
+#    carrel version              Show the installed version.
+#
+#  These run from "Carrel maintenance" in the boot menu, logged in as the admin.
+# =============================================================================
+set -euo pipefail
+
+CONF=/etc/carrel/carrel.conf
+STATE=/var/lib/carrel
+CACHE=/var/cache/carrel
+KERNEL_PKGS=(linux-image-amd64 linux-headers-amd64)
+WRITER_USER=writer
+UPDATE_URL=""
+# shellcheck source=/dev/null
+[[ -r $CONF ]] && . "$CONF"
+
+say()  { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
+ok()   { printf '  \033[32m✓\033[0m %s\n' "$*"; }
+bad()  { printf '  \033[31m✗\033[0m %s\n' "$*"; }
+warn() { printf '\033[33mWARNING:\033[0m %s\n' "$*" >&2; }
+die()  { printf '\033[31mERROR:\033[0m %s\n' "$*" >&2; exit 1; }
+need_root() { [[ $EUID -eq 0 ]] || die "Run this with sudo."; }
+version() { dpkg-query -W -f '${Version}' carrel 2>/dev/null || echo unknown; }
+password_file() {   # the keyholder's boot password (older installs used the writerdeck name)
+  local f
+  for f in /etc/grub.d/01_carrel_password /etc/grub.d/01_writerdeck_password; do
+    [[ -f $f ]] && { echo "$f"; return 0; }
+  done
+  return 1
+}
+admin_user() { cat "$STATE/admin-user" 2>/dev/null || echo "${SUDO_USER:-}"; }
+
+# =============================================================================
+#  finish: steps that need apt/debconf, run by the setup script after apt is done
+# =============================================================================
+cmd_finish() {
+  need_root
+  # Macs boot reliably only from the "removable media" location; keep that copy current.
+  echo "grub-efi-amd64 grub2/force_efi_extra_removable boolean true" | debconf-set-selections 2>/dev/null || true
+  # Hold kernel updates so they can't break the Wi-Fi driver (keyholder: carrel update-kernel).
+  apt-mark hold "${KERNEL_PKGS[@]}" >/dev/null 2>&1 \
+    && ok "Kernel updates held back so they can't break Wi-Fi (keyholder: sudo carrel update-kernel)" \
+    || warn "Couldn't hold kernel updates."
+  if grep -qs '^0x14e4$' /sys/bus/pci/devices/*/vendor; then
+    if lsmod | grep -q '^wl '; then ok "MacBook Wi-Fi driver loaded"; else warn "The Wi-Fi driver isn't loaded yet; it should be after a reboot (sudo carrel doctor will say)."; fi
+  fi
+}
+
+# =============================================================================
+#  apply
+# =============================================================================
+cmd_apply() {
+  need_root
+  /usr/lib/carrel/carrel-apply
+  ok "Settings applied from $CONF. Reboot to use them everywhere:  sudo reboot"
+}
+
+# =============================================================================
+#  lock (keyholder, once)
+# =============================================================================
+cmd_lock() {
+  need_root
+  local admin; admin=$(admin_user)
+  [[ -n $admin ]] || die "Can't tell which account is the admin. Was Carrel installed with sudo from it?"
+  [[ -f /etc/grub.d/10_linux ]] || die "Can't find /etc/grub.d/10_linux; is GRUB installed?"
+
+  cat <<EOF
+
+  ==================================================================
+   KEYHOLDER ONLY from here. The writer should look away.
+
+   You'll set two passwords (they can be the same if you like):
+     1. Boot password: unlocks the maintenance entry at startup.
+     2. Login password for '$admin', the admin account.
+   Save both in your password manager.
+  ==================================================================
+
+EOF
+  local answer; read -r -p "Keyholder ready? Type YES to continue: " answer
+  [[ $answer == YES ]] || die "Stopped. Nothing changed."
+
+  say "1/3  Boot password (GRUB)"
+  local pw1 pw2 hash
+  while true; do
+    read -r -s -p "  New boot password: " pw1; echo
+    read -r -s -p "  Again: " pw2; echo
+    [[ -n $pw1 && $pw1 == "$pw2" ]] && break
+    echo "  Didn't match (or was empty). Try again."
+  done
+  hash=$(printf '%s\n%s\n' "$pw1" "$pw1" | grub-mkpasswd-pbkdf2 | awk '/grub\.pbkdf2/ {print $NF}')
+  unset pw1 pw2
+  [[ $hash == grub.pbkdf2.* ]] || die "Couldn't create the boot password hash."
+  # Normal boot stays password-free (editing entries still needs the password).
+  # Do this first: if it fails, nothing gets locked.
+  if ! grep -q -- '--unrestricted' /etc/grub.d/10_linux; then
+    sed -i 's/^CLASS="--class gnu-linux --class gnu --class os"$/CLASS="--class gnu-linux --class gnu --class os --unrestricted"/' /etc/grub.d/10_linux
+  fi
+  grep -q -- '--unrestricted' /etc/grub.d/10_linux || die "Couldn't mark normal boot as password-free. Nothing was locked."
+  rm -f /etc/grub.d/01_writerdeck_password
+  cat > /etc/grub.d/01_carrel_password <<EOF
+#!/bin/sh
+# Carrel: only the keyholder may edit boot entries or use the maintenance entry.
+cat <<'GRUB'
+set superusers="keyholder"
+password_pbkdf2 keyholder $hash
+GRUB
+EOF
+  chmod 0700 /etc/grub.d/01_carrel_password
+  update-grub
+  chmod 0600 /boot/grub/grub.cfg
+  ok "Boot menu locked (normal boot needs no password)"
+
+  say "2/3  '$admin' login password"
+  until passwd "$admin"; do echo "  Try again."; done
+  ok "Admin password changed"
+
+  say "3/3  Final checks"
+  passwd -l root >/dev/null && ok "Direct root login disabled"
+  passwd -l "$WRITER_USER" >/dev/null && ok "'$WRITER_USER' can't log in with a password (auto-login only)"
+  gpasswd -d "$WRITER_USER" sudo >/dev/null 2>&1 || true
+  if id -nG "$WRITER_USER" | tr ' ' '\n' | grep -qx sudo; then bad "'$WRITER_USER' is still an admin!"; else ok "'$WRITER_USER' has no admin rights"; fi
+  date -Iseconds > "$STATE/locked"
+
+  cat <<EOF
+
+  Locked. Last step, keyholder: make sure the Mac's FIRMWARE password is set
+  (see the guide). Without it, someone could boot from a USB stick.
+
+  To get back in later: reboot, choose "Carrel maintenance (keyholder only)",
+  enter user "keyholder" + the boot password, then log in as '$admin'.
+
+  Reboot now:  sudo reboot
+
+EOF
+}
+
+# =============================================================================
+#  doctor
+# =============================================================================
+cmd_doctor() {
+  set +o pipefail
+  say "Carrel health check (Carrel $(version))"
+  if [[ -n $UPDATE_URL ]]; then ok "Updates: sudo carrel update"; else echo "  Updates: from the USB stick (no update source set)"; fi
+  if grep -qs '^0x14e4$' /sys/bus/pci/devices/*/vendor; then
+    if lsmod | grep -q '^wl '; then ok "Wi-Fi driver (wl) loaded"; else bad "Wi-Fi driver (wl) not loaded. Try: sudo modprobe wl"; fi
+    if dkms status 2>/dev/null | grep -q "$(uname -r).*installed"; then ok "Driver built for running kernel $(uname -r)"; else bad "Driver not built for kernel $(uname -r)"; fi
+  fi
+  if nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi; then ok "Wi-Fi adapter visible"; else bad "No Wi-Fi adapter visible to NetworkManager"; fi
+  local s
+  for s in NetworkManager greetd carrel-panel carrel-paper-default; do
+    if systemctl is-enabled --quiet "$s" 2>/dev/null; then ok "$s enabled"; else bad "$s not enabled"; fi
+  done
+  if dpkg -s network-manager-config-connectivity-debian >/dev/null 2>&1; then ok "Wi-Fi login-page detection on"; else bad "Wi-Fi login-page detection off"; fi
+  if grep -q '\[s2idle\]' /sys/power/mem_sleep 2>/dev/null; then ok "Light sleep mode (wakes with a key press)"; else bad "Deep sleep mode in use (lid may not wake it; reboot after install)"; fi
+  if [[ -f /etc/NetworkManager/dnsmasq.d/carrel-no-pictures.conf ]]; then
+    if getent ahostsv4 encrypted-tbn0.gstatic.com 2>/dev/null | grep -q '^0\.0\.0\.0'; then ok "Internet pictures blocked"; else bad "Picture block configured but not active (reboot, or check NetworkManager)"; fi
+  fi
+  ok "Paper mode: currently $(cat "$STATE/paper-mode" 2>/dev/null || echo off)"
+  if command -v bluetoothctl >/dev/null && timeout 5 bluetoothctl list 2>/dev/null | grep -q Controller; then
+    ok "Bluetooth adapter found (pair keyboards from the panel)"
+  else
+    echo "  Bluetooth: no adapter found (optional; only needed for Bluetooth keyboards)"
+  fi
+  if grep -qs '^Theme=carrel' /etc/plymouth/plymouthd.conf && grep -q splash /proc/cmdline; then ok "Boot screen on"; else bad "Boot screen not active (reboot after install)"; fi
+  if command -v gammastep >/dev/null; then ok "Warm-tint tool present"; else bad "Warm-tint tool (gammastep) missing"; fi
+  if [[ -f /etc/chromium/policies/managed/carrel.json ]]; then ok "Browser allowlist in place"; else bad "Browser allowlist missing (fix: sudo carrel apply)"; fi
+  if apt-mark showhold | grep -qx linux-image-amd64; then ok "Kernel updates held"; else bad "Kernel updates not held"; fi
+  if password_file >/dev/null && grep -q password_pbkdf2 /boot/grub/grub.cfg 2>/dev/null; then
+    ok "Boot menu password set (locked $(cat "$STATE/locked" 2>/dev/null || echo '?'))"
+    if grep -q -- '--unrestricted' /boot/grub/grub.cfg; then ok "Normal boot needs no password"; else bad "Normal boot asks for a password! Fix: sudo carrel update-kernel"; fi
+  else
+    bad "Not locked yet (run: sudo carrel lock)"
+  fi
+  if grep -qs carrel-session "$STATE/greetd.toml"; then ok "Kiosk login configured"; else bad "Kiosk login missing (fix: sudo carrel apply)"; fi
+  if id -nG "$WRITER_USER" 2>/dev/null | tr ' ' '\n' | grep -qx sudo; then bad "'$WRITER_USER' is an admin"; else ok "'$WRITER_USER' has no admin rights"; fi
+  local failed; failed=$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | tr '\n' ' ')
+  if [[ -n ${failed// } ]]; then bad "Failed services: $failed"; else ok "No failed services"; fi
+  echo
+  nmcli general status 2>/dev/null || true
+}
+
+# Re-applies Carrel's edit to GRUB's own file if a GRUB update replaced it.
+repair_config() {
+  if password_file >/dev/null && ! grep -q -- '--unrestricted' /etc/grub.d/10_linux; then
+    sed -i 's/^CLASS="--class gnu-linux --class gnu --class os"$/CLASS="--class gnu-linux --class gnu --class os --unrestricted"/' /etc/grub.d/10_linux
+    if grep -q -- '--unrestricted' /etc/grub.d/10_linux; then
+      update-grub && chmod 0600 /boot/grub/grub.cfg && ok "Re-applied password-free normal boot"
+    else
+      bad "Couldn't re-apply password-free normal boot; check /etc/grub.d/10_linux"
+    fi
+  fi
+}
+
+# =============================================================================
+#  update-kernel (keyholder, every few months)
+# =============================================================================
+cmd_update_kernel() {
+  need_root
+  say "Installing held-back kernel updates"
+  export DEBIAN_FRONTEND=noninteractive
+  apt-mark unhold "${KERNEL_PKGS[@]}" >/dev/null
+  trap 'apt-mark hold "${KERNEL_PKGS[@]}" >/dev/null' EXIT   # re-hold even if apt fails
+  apt-get update
+  # --force-confold keeps Carrel's edited config files.
+  apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade
+  apt-mark hold "${KERNEL_PKGS[@]}" >/dev/null
+  trap - EXIT
+  repair_config
+  local newest kver
+  newest=$(ls -1 /boot/vmlinuz-* | sort -V | tail -n 1)
+  kver=${newest#/boot/vmlinuz-}
+  if ! grep -qs '^0x14e4$' /sys/bus/pci/devices/*/vendor; then
+    ok "Kernel $kver installed. Reboot when convenient."
+  elif dkms status -k "$kver" 2>/dev/null | grep -q installed; then
+    ok "Wi-Fi driver built for $kver. Reboot when convenient."
+  else
+    bad "Wi-Fi driver did NOT build for $kver."
+    echo "  The previous kernel is still in the boot menu; pick it if Wi-Fi is missing after reboot."
+  fi
+}
+
+# =============================================================================
+#  update / rollback (keyholder, maintenance mode, Wi-Fi on)
+# =============================================================================
+UPDATE_FILE=/var/tmp/carrel-update.sh
+cmd_update() {
+  need_root
+  [[ -n $UPDATE_URL ]] || die "No update source set (UPDATE_URL in $CONF). Update from the USB stick instead."
+  say "Checking for a newer Carrel"
+  python3 -I - "$UPDATE_URL" "$UPDATE_FILE" <<'PY' || die "Couldn't download the update. Is Wi-Fi on? (To join a network here: sudo nmtui)"
+import shutil, sys, urllib.request
+url, out = sys.argv[1], sys.argv[2]
+if not url.startswith("https://"):
+    sys.exit("The update address must start with https://")
+with urllib.request.urlopen(url, timeout=30) as resp, open(out, "wb") as fh:
+    shutil.copyfileobj(resp, fh)
+PY
+  head -n 4 "$UPDATE_FILE" | grep -qE 'carrel-setup\.sh' && bash -n "$UPDATE_FILE" \
+    || die "That download isn't a working Carrel setup script. Nothing changed."
+  local new_ver; new_ver=$(grep -m 1 -E '^CARREL_VERSION=' "$UPDATE_FILE" | cut -d'"' -f2)
+  if [[ $new_ver == "$(version)" ]]; then
+    ok "Already up to date (Carrel $(version))."; return
+  fi
+  echo "  Installed: $(version)    Available: ${new_ver:-unknown}"
+  echo "  Fingerprint: $(sha256sum "$UPDATE_FILE" | cut -c1-12)"
+  local answer; read -rp "  Install it now? [y/N] " answer
+  [[ $answer == [yY]* ]] || { echo "  Nothing changed."; return; }
+  exec bash "$UPDATE_FILE" install
+}
+
+cmd_rollback() {
+  need_root
+  local current previous
+  current=$(version)
+  previous=$(ls -1 "$CACHE"/carrel_*_all.deb 2>/dev/null | sort -V | grep -v "carrel_${current}_all.deb" | tail -n 1 || true)
+  [[ -n $previous ]] || die "There's no earlier version saved yet (one is kept each time you update)."
+  local old_ver; old_ver=$(dpkg-deb -f "$previous" Version)
+  local answer; read -rp "  Go back from Carrel $current to $old_ver? [y/N] " answer
+  [[ $answer == [yY]* ]] || { echo "  Nothing changed."; return; }
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get install -y --allow-downgrades --no-install-recommends "$previous"
+  cmd_finish
+  ok "Back on Carrel $old_ver. Reboot to use it:  sudo reboot"
+}
+
+case "${1:-}" in
+  lock)           cmd_lock ;;
+  doctor)         cmd_doctor ;;
+  update)         cmd_update ;;
+  rollback)       cmd_rollback ;;
+  update-kernel)  cmd_update_kernel ;;
+  apply)          cmd_apply ;;
+  finish)         cmd_finish ;;
+  version)        version; echo ;;
+  *) sed -n '2,14p' "${BASH_SOURCE[0]}"; exit 1 ;;
+esac

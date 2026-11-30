@@ -1,0 +1,17 @@
+[Unit]
+Description=Carrel panel (Wi-Fi, Bluetooth, paper mode, shut down) on 127.0.0.1:8099
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/lib/carrel/panel-server.py
+RuntimeDirectory=carrel
+RuntimeDirectoryMode=0755
+StateDirectory=carrel
+StateDirectoryMode=0755
+ProtectHome=yes
+PrivateTmp=yes
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

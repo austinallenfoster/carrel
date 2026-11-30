@@ -1,0 +1,82 @@
+#!/bin/bash
+# Checks that don't need a Carrel machine: script syntax and lint, Python
+# compile, the screen config as sway itself reads it, the service files as
+# systemd reads them, the settings writer, and the package build.
+# Needs: shellcheck, python3, sway, systemd (systemd-analyze), dpkg-deb.
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+P=package
+fail=0
+step() { printf '\n== %s\n' "$*"; }
+check() { if "$@"; then echo "  ok: $*"; else echo "  FAILED: $*"; fail=1; fi; }
+
+step "Shell scripts (bash -n, shellcheck)"
+shell_files=(carrel-setup.sh tools/build-deb.sh tests/*.sh "$P"/usr/sbin/carrel "$P"/usr/lib/carrel/carrel-apply
+  "$P"/usr/lib/carrel/migrate-from-script "$P"/DEBIAN/postinst "$P"/DEBIAN/prerm "$P"/DEBIAN/postrm
+  "$P"/usr/lib/carrel/bin/carrel-{session,docs,panel,watch,paper} "$P"/usr/lib/systemd/system-sleep/carrel-wifi
+  "$P"/etc/grub.d/42_carrel_maintenance)
+for f in "${shell_files[@]}"; do
+  case $(head -n 1 "$f") in *bash*) check bash -n "$f" ;; *) check sh -n "$f" ;; esac
+done
+check shellcheck -S warning -x "${shell_files[@]}"
+
+step "Python"
+for f in "$P"/usr/lib/carrel/panel-server.py "$P"/usr/lib/carrel/bin/carrel-{status,portal,panel-window}; do
+  check python3 -c "import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])" "$f"
+done
+
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+
+step "Settings writer (carrel-apply, into a scratch folder)"
+mkdir -p "$TMP/root/etc/carrel"
+cp "$P/etc/carrel/carrel.conf" "$TMP/root/etc/carrel/"
+sed -e "s#/etc/#$TMP/root/etc/#g; s#/var/lib/carrel#$TMP/root/var/lib/carrel#g" "$P/usr/lib/carrel/carrel-apply" > "$TMP/apply"
+check bash "$TMP/apply"
+policy="$TMP/root/etc/chromium/policies/managed/carrel.json"
+check python3 -c '
+import json, sys
+p = json.load(open(sys.argv[1]))
+assert "docs.google.com" in p["URLAllowlist"], "Docs not allowed"
+assert "http://127.0.0.1:8099" in p["URLAllowlist"], "panel not allowed"
+assert "*" in p["URLBlocklist"] and "docs.google.com/spreadsheets" in p["URLBlocklist"], "blocklist incomplete"
+assert p["DeveloperToolsAvailability"] == 2
+' "$policy"
+check grep -q 'address=/googleusercontent.com/0.0.0.0' "$TMP/root/etc/NetworkManager/dnsmasq.d/carrel-no-pictures.conf"
+check grep -q 'altwin:ctrl_win' "$TMP/root/var/lib/carrel/sway-keyboard.conf"
+check grep -q 'carrel-session' "$TMP/root/var/lib/carrel/greetd.toml"
+
+step "Screen config (sway --validate, with the generated keyboard settings)"
+sed -e "s#/var/lib/carrel/sway-keyboard.conf#$TMP/root/var/lib/carrel/sway-keyboard.conf#" \
+    -e "s#/usr/share/plymouth/themes/carrel/logo.png#$PWD/$P/usr/share/plymouth/themes/carrel/logo.png#" \
+    "$P/usr/lib/carrel/sway.conf" > "$TMP/sway.conf"
+mkdir -p "$TMP/run" && chmod 700 "$TMP/run"
+if XDG_RUNTIME_DIR="$TMP/run" WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman \
+     sway --validate -c "$TMP/sway.conf" > "$TMP/sway.log" 2>&1; then
+  echo "  ok: sway accepts the config"
+else
+  echo "  FAILED: sway rejected the config:"; grep -E 'Error|error' "$TMP/sway.log" | sed 's/^/    /'; fail=1
+fi
+
+step "Service files (systemd-analyze verify)"
+for u in "$P"/usr/lib/systemd/system/*.service; do
+  out=$(systemd-analyze verify "$u" 2>&1 | grep -v -E 'Unknown key|greetd.service|plymouth|bluetooth|mbpfan|not found|Cannot add dependency' || true)
+  if [[ -z $out ]]; then echo "  ok: $(basename "$u")"; else echo "  FAILED: $(basename "$u"): $out"; fail=1; fi
+done
+for d in "$P"/usr/lib/systemd/system/*.service.d/*.conf; do
+  # A drop-in on its own: check it parses as unit-file syntax by appending it to a stub service.
+  { printf '[Unit]\nDescription=stub\n[Service]\nExecStart=/bin/true\n'; cat "$d"; } > "$TMP/stub-$(basename "$(dirname "$d")" .d)"
+  out=$(systemd-analyze verify "$TMP/stub-$(basename "$(dirname "$d")" .d)" 2>&1 | grep -E 'Invalid|Failed to parse|Unknown section|bad' || true)
+  if [[ -z $out ]]; then echo "  ok: $d"; else echo "  FAILED: $d: $out"; fail=1; fi
+done
+
+step "Package build"
+check tools/build-deb.sh
+deb="dist/carrel_$(cat VERSION)_all.deb"
+check test -f "$deb"
+check sh -c "dpkg-deb -c '$deb' | grep './usr/sbin/carrel' >/dev/null"
+check sh -c "dpkg-deb -f '$deb' Version | grep -qx '$(cat VERSION)'"
+
+echo
+if [[ $fail == 0 ]]; then echo "ALL STATIC CHECKS PASSED"; else echo "SOME STATIC CHECKS FAILED"; fi
+exit $fail

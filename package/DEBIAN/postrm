@@ -1,0 +1,17 @@
+#!/bin/sh
+# Carrel: after removal, take away the files carrel-apply wrote, so the browser and
+# network go back to normal. Purge also clears Carrel's saved state.
+set -e
+case "$1" in
+  remove|purge)
+    rm -f /etc/chromium/policies/managed/carrel.json \
+          /etc/NetworkManager/conf.d/10-carrel-dns.conf \
+          /etc/NetworkManager/dnsmasq.d/carrel-no-pictures.conf
+    systemctl daemon-reload >/dev/null 2>&1 || true
+    if command -v update-grub >/dev/null; then update-grub >/dev/null 2>&1 || true; fi
+    ;;
+esac
+if [ "$1" = purge ]; then
+  rm -rf /var/lib/carrel /var/cache/carrel
+fi
+exit 0

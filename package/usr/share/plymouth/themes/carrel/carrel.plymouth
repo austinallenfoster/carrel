@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Carrel
+Description=Carrel: a quiet white boot screen
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/carrel
+ScriptFile=/usr/share/plymouth/themes/carrel/carrel.script

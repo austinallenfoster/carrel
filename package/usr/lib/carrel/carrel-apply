@@ -1,0 +1,117 @@
+#!/bin/bash
+# Writes the files that depend on /etc/carrel/carrel.conf:
+#   * the browser lock (Chromium policy)
+#   * the internet-picture block (NetworkManager's local name server)
+#   * the keyboard setting for the Carrel screen
+#   * the auto-login that starts the Docs kiosk
+# Run by the package on install/upgrade and by `sudo carrel apply`.
+set -euo pipefail
+
+CONF=/etc/carrel/carrel.conf
+STATE=/var/lib/carrel
+PANEL_PORT=8099     # the paper-mode add-on is built to talk to this port
+PAPER_EXT=ehcgponipmpiacffpejjhfacobbbnkoi
+DOCS_OFFLINE_EXT=ghbmnnjooekpmoecnnnilnnbdlolhkhi
+
+# shellcheck source=/dev/null
+. "$CONF"
+: "${WRITER_USER:=writer}" "${MAC_SHORTCUTS:=1}" "${BLOCK_WEB_PICTURES:=1}"
+: "${ALLOWED_SITES:=docs.google.com}" "${BLOCKED_PATHS:=}" "${PICTURE_HOSTS:=}"
+
+mkdir -p "$STATE" /etc/chromium/policies/managed /etc/NetworkManager/conf.d /etc/NetworkManager/dnsmasq.d
+
+json_list() {   # words -> "a", "b", "c"
+  local out="" item
+  for item in "$@"; do out+="${out:+, }\"$item\""; done
+  printf '%s' "$out"
+}
+
+# --- browser lock ---------------------------------------------------------------
+# shellcheck disable=SC2086   # word splitting of the space-separated lists is intended
+allow=$(json_list $ALLOWED_SITES "http://127.0.0.1:$PANEL_PORT")
+# shellcheck disable=SC2086
+block=$(json_list "*" "chrome://*" "file://*" "view-source:*" "javascript://*" $BLOCKED_PATHS)
+tmp=$(mktemp)
+cat > "$tmp" <<EOF
+{
+  "URLBlocklist": [$block],
+  "URLAllowlist": [$allow],
+  "ExtensionInstallBlocklist": ["*"],
+  "ExtensionInstallAllowlist": ["$DOCS_OFFLINE_EXT", "$PAPER_EXT"],
+  "ExtensionInstallForcelist": ["$DOCS_OFFLINE_EXT;https://clients2.google.com/service/update2/crx", "$PAPER_EXT;http://127.0.0.1:$PANEL_PORT/paper-update.xml"],
+  "DeveloperToolsAvailability": 2,
+  "IncognitoModeAvailability": 1,
+  "BrowserGuestModeEnabled": false,
+  "BrowserAddPersonEnabled": false,
+  "BrowserSignin": 0,
+  "SyncDisabled": true,
+  "DownloadRestrictions": 3,
+  "AllowFileSelectionDialogs": false,
+  "BookmarkBarEnabled": false,
+  "DefaultSearchProviderEnabled": false,
+  "SearchSuggestEnabled": false,
+  "TranslateEnabled": false,
+  "TaskManagerEndProcessEnabled": false,
+  "BackgroundModeEnabled": false,
+  "DefaultBrowserSettingEnabled": false,
+  "MetricsReportingEnabled": false,
+  "PromotionalTabsEnabled": false,
+  "HttpsUpgradesEnabled": false,
+  "DnsOverHttpsMode": "off",
+  "BuiltInDnsClientEnabled": false,
+  "PasswordManagerEnabled": true,
+  "PrintingEnabled": false,
+  "AllowDinosaurEasterEgg": false,
+  "SpellcheckEnabled": true,
+  "SpellcheckLanguage": ["en-US"]
+}
+EOF
+python3 -I -c 'import json, sys; json.load(open(sys.argv[1]))' "$tmp" \
+  || { rm -f "$tmp"; echo "carrel-apply: the browser lock came out malformed; check ALLOWED_SITES / BLOCKED_PATHS in $CONF" >&2; exit 1; }
+install -m 0644 "$tmp" /etc/chromium/policies/managed/carrel.json
+rm -f "$tmp"
+
+# --- internet-picture block -------------------------------------------------------
+# NetworkManager runs a small local name server; it answers "nowhere" for picture servers.
+if [[ $BLOCK_WEB_PICTURES == 1 ]]; then
+  printf '# Managed by Carrel (carrel-apply).\n[main]\ndns=dnsmasq\n' > /etc/NetworkManager/conf.d/10-carrel-dns.conf
+  {
+    echo "# Managed by Carrel (carrel-apply): no pictures from the internet."
+    for host in $PICTURE_HOSTS; do
+      echo "address=/$host/0.0.0.0"
+      echo "address=/$host/::"
+    done
+  } > /etc/NetworkManager/dnsmasq.d/carrel-no-pictures.conf
+else
+  rm -f /etc/NetworkManager/conf.d/10-carrel-dns.conf /etc/NetworkManager/dnsmasq.d/carrel-no-pictures.conf
+fi
+
+# --- keyboard -------------------------------------------------------------------
+# srvrkeys:none turns off Ctrl+Alt+F1..F12 console switching.
+opts="srvrkeys:none"
+[[ $MAC_SHORTCUTS == 1 ]] && opts="altwin:ctrl_win,srvrkeys:none"
+cat > "$STATE/sway-keyboard.conf" <<EOF
+# Managed by Carrel (carrel-apply), from MAC_SHORTCUTS in $CONF.
+input type:keyboard {
+    xkb_layout us
+    xkb_options $opts
+    repeat_delay 300
+    repeat_rate 30
+}
+EOF
+
+# --- auto-login into the Docs kiosk -------------------------------------------------
+cat > "$STATE/greetd.toml" <<EOF
+# Managed by Carrel (carrel-apply). Boots straight into the Docs kiosk as '$WRITER_USER'.
+[terminal]
+vt = 1
+
+[initial_session]
+command = "/usr/lib/carrel/bin/carrel-session"
+user = "$WRITER_USER"
+
+[default_session]
+command = "/usr/lib/carrel/bin/carrel-session"
+user = "$WRITER_USER"
+EOF
+chmod 0644 "$STATE/sway-keyboard.conf" "$STATE/greetd.toml"

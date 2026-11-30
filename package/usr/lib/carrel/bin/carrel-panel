@@ -1,0 +1,12 @@
+#!/bin/sh
+# Opens the panel on a tab (wifi, bluetooth or shortcuts). If it's already open:
+# the hotkey or the same tab closes it; a different tab switches to that tab.
+tab=${1:-wifi}
+state="${XDG_RUNTIME_DIR:-/tmp}/carrel-panel-tab"
+if swaymsg -t get_tree 2>/dev/null | grep -q '"app_id": "io.carrel.panel"'; then
+  swaymsg '[app_id="io.carrel.panel"] kill' >/dev/null
+  if [ -z "$1" ] || [ "$(cat "$state" 2>/dev/null)" = "$tab" ]; then exit 0; fi
+  sleep 0.3
+fi
+echo "$tab" > "$state"
+/usr/bin/python3 -I /usr/lib/carrel/bin/carrel-panel-window "$tab" >/dev/null 2>&1 &
