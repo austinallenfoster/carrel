@@ -172,7 +172,7 @@ def update_status():
     return {"installed": installed_version(), "available": info["available"], "fingerprint": info["fingerprint"],
             "checked": info["checked"], "error": info["error"], "running": running, "result": result,
             "log": update_log_tail() if (running or result is not None) else [],
-            "wait": password_wait()}
+            "wait": password_wait(), "locked": locked()}
 
 
 def admin_user():
@@ -239,7 +239,14 @@ def _note_try(ok):
         json.dump(g, fh)
 
 
+def locked():
+    return os.path.exists("/etc/grub.d/01_carrel_password") or os.path.exists("/etc/grub.d/01_writerdeck_password")
+
+
 def install_update(password):
+    if not locked():
+        # No keyholder yet (Carrel isn't locked): nobody to ask.
+        return start_update()
     wait = password_wait()
     if wait:
         return {"ok": False, "error": f"Too many wrong passwords. Try again in {wait // 60 + 1} minutes."}
@@ -248,6 +255,10 @@ def install_update(password):
         _note_try(False)
         return {"ok": False, "error": "That isn't the keyholder's password."}
     _note_try(True)
+    return start_update()
+
+
+def start_update():
     if update_running():
         return {"ok": True}
     os.makedirs(UPDATE_DIR, exist_ok=True)
@@ -276,6 +287,33 @@ def forget_finished_update():
             os.remove(UPDATE_RESULT)
     except (OSError, ValueError):
         pass
+
+
+def notices_page():
+    """The open-source notices: Carrel's, the installed packages, and Broadcom's agreement."""
+    import html
+    parts = []
+    try:
+        with open("/usr/share/doc/carrel/LICENSES.txt") as fh:
+            parts.append(fh.read())
+    except OSError:
+        parts.append("Carrel's notices file is missing.")
+    rc, out, _ = run(["dpkg-query", "-W", "-f", "${Package} ${Version} (source: ${source:Package})\n"], timeout=20)
+    if rc == 0:
+        parts.append("Installed packages\n==================\n" + out)
+    try:
+        with open("/usr/share/doc/broadcom-sta-dkms/copyright", errors="replace") as fh:
+            parts.append("Broadcom Wi-Fi driver: license agreement\n========================================\n" + fh.read())
+    except OSError:
+        pass
+    body = html.escape("\n\n".join(parts))
+    return ("<!doctype html><meta charset=utf-8><title>Open source notices</title>"
+            "<style>body{margin:0;font:13px/1.45 system-ui,sans-serif;background:#f6f4ef;color:#1d1c1a}"
+            "header{position:sticky;top:0;background:#f6f4ef;padding:12px 18px;border-bottom:1px solid #dedad1}"
+            "a{color:#2f5d50}pre{white-space:pre-wrap;padding:6px 18px 18px;font:12px/1.45 ui-monospace,'DejaVu Sans Mono',monospace}</style>"
+            "<header><a href='/#shortcuts'>&larr; Back</a> &nbsp; <b>Open source notices</b></header>"
+            f"<pre>{body}</pre>"
+            "<script>document.addEventListener('keydown',e=>{if(e.key==='Escape')location.href='/#shortcuts'})</script>").encode()
 
 
 def update_checker():
@@ -897,6 +935,10 @@ class Handler(BaseHTTPRequestHandler):
             except OSError:
                 return self.send(500, {"error": "panel page missing"})
             return self.send(200, page, "text/html; charset=utf-8")
+        if url.path == "/notices":
+            if not self.trusted(api=False):
+                return self.send(403, {"error": "forbidden"})
+            return self.send(200, notices_page(), "text/html; charset=utf-8")
         if url.path in STATIC:
             if not self.trusted(api=False):
                 return self.send(403, {"error": "forbidden"})

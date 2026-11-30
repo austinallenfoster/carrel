@@ -1,0 +1,65 @@
+Carrel: open-source notices
+===========================
+
+Carrel is free software, built almost entirely from other people's free software.
+This file says what's in it, under which licenses, and where to get the source code.
+
+Carrel itself
+-------------
+The Carrel scripts, panel, boot screen and settings are copyright (c) 2026 Austin Foster,
+released under the MIT License (below). Source: https://github.com/austinallenfoster/carrel
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this
+  software and associated documentation files (the "Software"), to deal in the Software
+  without restriction, including without limitation the rights to use, copy, modify, merge,
+  publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
+  to whom the Software is furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all copies or
+  substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+  INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+  PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
+  FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+  OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+  DEALINGS IN THE SOFTWARE.
+
+The Carrel logo is drawn from the Dancing Script typeface by Pablo Impallari, under the
+SIL Open Font License 1.1 (https://openfontlicense.org).
+
+Debian
+------
+Everything else is unmodified Debian 13 ("trixie") software from https://www.debian.org.
+Each package's own copyright and license is installed with it, in
+/usr/share/doc/<package>/copyright. The main parts:
+
+  Linux kernel ............. GPL-2.0          sway, wlroots, swaybg ...... MIT
+  GNU GRUB ................. GPL-3.0+         greetd ..................... GPL-3.0
+  Chromium ................. BSD-3-Clause and others (see its copyright file)
+  NetworkManager, BlueZ .... GPL-2.0+         Plymouth ................... GPL-2.0+
+  gammastep ................ GPL-3.0+         Python ..................... PSF License
+  GNU C library ............ LGPL-2.1+        DejaVu, Liberation fonts ... free font licenses
+  WebKitGTK, GTK ........... LGPL-2.1+        systemd .................... LGPL-2.1+
+
+The source code for every Debian package, at the exact versions used, is available from
+Debian: https://sources.debian.org and https://snapshot.debian.org (search by package
+name and version; `dpkg -l` on a Carrel lists them, and the installer image's LICENSES.txt
+lists the image's packages). If you received Carrel on a device or USB stick, you may also
+ask whoever gave it to you, or open an issue at the Carrel address above, for a copy of
+the complete corresponding source code of the GPL and LGPL parts, for at least three years
+after you received it.
+
+Broadcom Wi-Fi driver (not free software)
+-----------------------------------------
+MacBook Wi-Fi works through Broadcom's "wl" driver (Debian package broadcom-sta-dkms, from
+Debian's non-free section). It is included complete and unmodified, only for use with the
+Broadcom Wi-Fi chips in these MacBooks, under Broadcom's license agreement, which comes with
+it: /usr/share/doc/broadcom-sta-dkms/copyright on a Carrel, and carrel/notices/
+broadcom-sta-copyright on the installer image. Copyright Broadcom Corporation.
+
+Trademarks
+----------
+Google Docs is a trademark of Google LLC. Microsoft Word is a trademark of Microsoft
+Corporation. MacBook is a trademark of Apple Inc. Carrel isn't affiliated with or endorsed
+by any of them.

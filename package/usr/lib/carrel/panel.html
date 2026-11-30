@@ -39,6 +39,7 @@
   body { display:flex; flex-direction:column; }
   main { flex:1; overflow:auto; }
   .wrap { white-space:normal; margin:8px 2px 0; }
+  a { color:var(--acc); }
   .seg { display:flex; gap:6px; }
   pre.log { margin:0; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:12px/1.45 ui-monospace, "DejaVu Sans Mono", monospace;
             white-space:pre-wrap; word-break:break-word; color:var(--mut); max-height:170px; overflow:auto; }
@@ -119,7 +120,7 @@
   </section>
   <section id="updinstall" hidden>
     <h2><span>Install it</span></h2>
-    <p class="meta wrap">Your keyholder types their password to install it. It takes 5 to 20 minutes;
+    <p class="meta wrap" id="updwho">Your keyholder types their password to install it. It takes 5 to 20 minutes;
       keep Carrel plugged in and on Wi-Fi. You can keep writing meanwhile.</p>
     <div class="form"><input id="updpass" type="password" placeholder="Keyholder's password" autocomplete="off">
       <button class="primary" id="updgo">Install</button></div>
@@ -174,6 +175,11 @@
       <tr><td><kbd>⌘</kbd><kbd>fn</kbd><kbd>←</kbd> <kbd>⌘</kbd><kbd>fn</kbd><kbd>→</kbd></td><td>Top or bottom of the document</td></tr>
       <tr><td><kbd>⇧</kbd> + any of these</td><td>Select while you move</td></tr>
     </table>
+  </section>
+  <section>
+    <h2><span>About Carrel</span></h2>
+    <p class="meta wrap">Carrel is free software, made from Debian and other open-source projects.
+      <a href="/notices">Open source notices</a></p>
   </section>
 </div>
 </main>
@@ -358,6 +364,9 @@ async function refreshUpdate(check) {
   if ($("updcheck")) $("updcheck").onclick = async () => { st.textContent = "Checking…"; updChecked = false; refreshUpdate(true); };
   if ($("updrestart")) $("updrestart").onclick = async () => { msg("Restarting…"); await api("/api/reboot", {}); };
   $("updinstall").hidden = !(u.available && !u.running && u.result !== 0);
+  // Not locked yet: there's no keyholder password to ask for.
+  $("updpass").hidden = !u.locked;
+  if (!u.locked) $("updwho").textContent = "It takes 5 to 20 minutes; keep Carrel plugged in and on Wi-Fi. You can keep writing meanwhile.";
   if (u.available && u.result != null && u.result !== 0) $("updinstall").hidden = false;
   $("updprogress").hidden = !u.log.length;
   $("updlog").textContent = u.log.join("\n");
@@ -366,7 +375,7 @@ async function refreshUpdate(check) {
 }
 $("updgo").onclick = async () => {
   const pw = $("updpass").value;
-  if (!pw) { msg("Type the keyholder's password first.", true); return; }
+  if (!pw && !$("updpass").hidden) { msg("Type the keyholder's password first.", true); return; }
   $("updgo").disabled = true;
   msg("Checking the password…");
   const r = await api("/api/update/install", { password: pw });

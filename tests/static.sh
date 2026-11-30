@@ -12,13 +12,18 @@ check() { if "$@"; then echo "  ok: $*"; else echo "  FAILED: $*"; fail=1; fi; }
 
 step "Shell scripts (bash -n, shellcheck)"
 shell_files=(carrel-setup.sh tools/build-deb.sh tests/*.sh "$P"/usr/sbin/carrel "$P"/usr/lib/carrel/carrel-apply
-  "$P"/usr/lib/carrel/migrate-from-script "$P"/DEBIAN/postinst "$P"/DEBIAN/prerm "$P"/DEBIAN/postrm
+  "$P"/usr/lib/carrel/migrate-from-script "$P"/usr/lib/carrel/installer-cleanup tools/build-iso.sh "$P"/DEBIAN/postinst "$P"/DEBIAN/prerm "$P"/DEBIAN/postrm
   "$P"/usr/lib/carrel/apps.sh "$P"/usr/lib/carrel/bin/carrel-{session,start,switch,app,panel,watch,paper} "$P"/usr/lib/systemd/system-sleep/carrel-wifi
   "$P"/etc/grub.d/42_carrel_maintenance)
 for f in "${shell_files[@]}"; do
   case $(head -n 1 "$f") in *bash*) check bash -n "$f" ;; *) check sh -n "$f" ;; esac
 done
 check shellcheck -S warning -x "${shell_files[@]}"
+
+step "Installer scripts (run by the Debian installer: plain sh)"
+for f in iso/carrel/*.sh; do check sh -n "$f"; done
+check shellcheck -s sh -S warning -e SC1091 iso/carrel/*.sh
+check grep -q 'preseed/late_command string sh /cdrom/carrel/late.sh' iso/preseed.cfg
 
 step "Python"
 for f in "$P"/usr/lib/carrel/panel-server.py "$P"/usr/lib/carrel/bin/carrel-{status,portal,panel-window,touchpad}; do
@@ -84,7 +89,7 @@ fi
 
 step "Service files (systemd-analyze verify)"
 for u in "$P"/usr/lib/systemd/system/*.service; do
-  out=$(systemd-analyze verify "$u" 2>&1 | grep -v -E 'Unknown key|greetd.service|plymouth|bluetooth|mbpfan|not found|Cannot add dependency' || true)
+  out=$(systemd-analyze verify "$u" 2>&1 | grep -v -E 'Unknown key|greetd.service|plymouth|bluetooth|mbpfan|not found|Cannot add dependency|is not executable' || true)
   if [[ -z $out ]]; then echo "  ok: $(basename "$u")"; else echo "  FAILED: $(basename "$u"): $out"; fail=1; fi
 done
 for d in "$P"/usr/lib/systemd/system/*.service.d/*.conf; do

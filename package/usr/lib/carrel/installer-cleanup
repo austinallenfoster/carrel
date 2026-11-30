@@ -1,0 +1,34 @@
+#!/bin/bash
+# First start after installing with the Mac app: the installer left its own partition
+# (labelled CARRELINST, holding the installer and carrel-os.iso) right after Carrel's system
+# partition. Delete it and give its space to Carrel. Run once by carrel-installer-cleanup.service.
+set -euo pipefail
+part=$(readlink -f /dev/disk/by-label/CARRELINST 2>/dev/null) || { echo "No installer partition."; exit 0; }
+root=$(findmnt -no SOURCE /)
+disk=$(lsblk -no PKNAME "$part" | head -n 1)
+root_disk=$(lsblk -no PKNAME "$root" | head -n 1)
+if [[ -z $disk || $disk != "$root_disk" ]]; then
+  echo "The installer partition ($part) isn't on Carrel's disk; leaving it alone."
+  exit 0
+fi
+# Only ever the installer's own partition: FAT, and holding the installer image.
+[[ $(lsblk -no FSTYPE "$part") == vfat ]] || { echo "$part isn't the installer (not FAT); leaving it."; exit 0; }
+mnt=$(mktemp -d)
+mount -o ro "$part" "$mnt"
+installer=0; [[ -f $mnt/carrel-os.iso ]] && installer=1
+umount "$mnt"; rmdir "$mnt"
+(( installer )) || { echo "$part doesn't hold carrel-os.iso; leaving it."; exit 0; }
+
+num=$(cat "/sys/class/block/${part##*/}/partition")
+root_num=$(cat "/sys/class/block/${root##*/}/partition")
+echo "Deleting the installer partition $part (number $num on /dev/$disk)"
+sfdisk --delete "/dev/$disk" "$num"
+partx -d --nr "$num" "/dev/$disk" 2>/dev/null || true
+echo "Giving its space to Carrel's system partition $root"
+if growpart "/dev/$disk" "$root_num"; then
+  resize2fs "$root"
+else
+  echo "Nothing to grow (the free space isn't right after the system partition)."
+fi
+sync
+echo "Done."

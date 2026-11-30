@@ -1,0 +1,35 @@
+Template: carrel/confirm-erase
+Type: select
+Choices-C: cancel, erase
+Choices: Cancel: leave this Mac as it is, Erase this Mac and install Carrel
+Default: cancel
+Description: Erase this Mac and install Carrel?
+ Everything on this Mac's drive is erased: macOS, apps, files and photos. Copy anything you want to keep before you go on.
+ .
+ Carrel then installs by itself, with no internet needed. It takes about 10 to 20 minutes, and the Mac restarts into Carrel when it's done.
+
+Template: carrel/cancelled
+Type: note
+Description: Nothing was changed
+ This Mac is just as it was. It will restart now.
+ .
+ If you started from a USB stick, take it out first.
+
+Template: carrel/no-disk
+Type: note
+Description: No drive to install on
+ Carrel couldn't find this Mac's internal drive, so nothing was changed. The Mac will restart now.
+
+Template: carrel/pick-disk
+Type: select
+Choices-C: ${CHOICES_C}
+Choices: ${CHOICES}
+Description: Which drive should Carrel erase?
+ This Mac has more than one drive. Carrel erases the one you pick and installs itself there. Everything on it is lost.
+
+Template: carrel/install-failed
+Type: note
+Description: Carrel didn't finish installing
+ Something went wrong while installing Carrel. The details are in /var/log/carrel-install.log on the drive.
+ .
+ Start the installer again from the beginning. If it happens again, get in touch with whoever gave you Carrel.

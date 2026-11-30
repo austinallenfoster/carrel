@@ -15,12 +15,16 @@
 # =============================================================================
 set -euo pipefail
 
-CARREL_VERSION="1.6"
+CARREL_VERSION="1.7"
 RELEASES="https://github.com/austinallenfoster/carrel/releases/download"
 DEB_NAME="carrel_${CARREL_VERSION}_all.deb"
 CACHE=/var/cache/carrel
 # For testing: CARREL_DEB=/path/to/carrel.deb installs that file instead of downloading.
 CARREL_DEB=${CARREL_DEB:-}
+# The Carrel installer image: CARREL_OFFLINE_REPO="/dir [/dir...]" installs everything from the
+# package folders it carries (no internet needed: the main folder, plus the Wi-Fi driver folder,
+# which is kept separate), and CARREL_ADMIN_USER names the keyholder account.
+CARREL_OFFLINE_REPO=${CARREL_OFFLINE_REPO:-}
 
 say()  { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 ok()   { printf '  \033[32m✓\033[0m %s\n' "$*"; }
@@ -31,6 +35,7 @@ is_locked() { [[ -f /etc/grub.d/01_carrel_password || -f /etc/grub.d/01_writerde
 
 admin_user() {
   local f
+  [[ -n ${CARREL_ADMIN_USER:-} ]] && { echo "$CARREL_ADMIN_USER"; return; }
   for f in /var/lib/carrel/admin-user /etc/writerdeck/admin-user; do
     [[ -s $f ]] && { cat "$f"; return; }
   done
@@ -59,7 +64,16 @@ cmd_install() {
   [[ ${ID:-} == debian ]] || die "Carrel expects Debian (found: ${ID:-unknown})."
   local codename=${VERSION_CODENAME:-trixie}
   [[ $codename == trixie ]] || warn "Written for Debian 13 (trixie); you have '$codename'. Continuing anyway."
-  getent hosts deb.debian.org >/dev/null || die "No internet. Plug in the USB Ethernet adapter (or tether a phone), or join Wi-Fi with: sudo nmtui"
+  if [[ -z $CARREL_OFFLINE_REPO ]]; then
+    getent hosts deb.debian.org >/dev/null || die "No internet. Plug in the USB Ethernet adapter (or tether a phone), or join Wi-Fi with: sudo nmtui"
+  else
+    local r
+    for r in $CARREL_OFFLINE_REPO; do
+      [[ -f $r/Packages.gz ]] || die "No package folder at $r"
+      [[ -f $r/carrel_${CARREL_VERSION}_all.deb ]] && CARREL_DEB=$r/carrel_${CARREL_VERSION}_all.deb
+    done
+    [[ -n $CARREL_DEB ]] || die "The package folders don't have Carrel $CARREL_VERSION"
+  fi
 
   say "1/4  Turning on the software sources the Wi-Fi driver needs (contrib, non-free)"
   if [[ -f /etc/apt/sources.list ]] && grep -qE '^\s*deb ' /etc/apt/sources.list; then
@@ -95,13 +109,21 @@ EOF
   export DEBIAN_FRONTEND=noninteractive
   export CARREL_ADMIN_USER="$admin"
   local apt_opts=(-y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
+  local offline_parts=""
+  if [[ -n $CARREL_OFFLINE_REPO ]]; then
+    # Only the image's own package folder: the internet sources stay written down for later updates.
+    offline_parts=$(mktemp -d)
+    local r
+    for r in $CARREL_OFFLINE_REPO; do echo "deb [trusted=yes] file:$r ./"; done > "$offline_parts/carrel-offline.list"
+    apt_opts+=(-o "Dir::Etc::SourceList=/dev/null" -o "Dir::Etc::SourceParts=$offline_parts")
+  fi
   # Don't let newly installed services (like the login screen) start while we're working.
   printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d
   chmod 0755 /usr/sbin/policy-rc.d
   trap 'rm -f /usr/sbin/policy-rc.d' EXIT
   # Kernel updates stay held on an existing install (keyholder: sudo carrel update-kernel).
-  apt-get update
-  apt-get "${apt_opts[@]}" full-upgrade
+  apt-get "${apt_opts[@]}" update
+  [[ -n $CARREL_OFFLINE_REPO ]] || apt-get "${apt_opts[@]}" full-upgrade
   # Same version already installed (a test build that was rebuilt): install it over itself.
   local again=()
   [[ $(dpkg-query -W -f='${Version}' carrel 2>/dev/null) == "$CARREL_VERSION" ]] && again=(--reinstall)

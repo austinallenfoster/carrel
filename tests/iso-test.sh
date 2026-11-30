@@ -1,0 +1,163 @@
+#!/bin/bash
+# Installs Carrel from the installer image into a UEFI virtual machine with NO network at all,
+# pressing keys the way a person would, then checks the result from outside and boots it.
+#
+#   tests/iso-test.sh usb   the image as a USB stick; the "Mac" has an old macOS layout
+#                           (EFI + APFS partitions) that must be erased completely
+#   tests/iso-test.sh app   the Mac app's layout: macOS partitions plus the installer's own
+#                           partition (CARRELINST, FAT) at the end of the disk, holding the
+#                           payload files and carrel-os.iso. Carrel replaces macOS, keeps
+#                           CARRELINST through the install, and removes it on first start.
+#
+# The internal disk is SATA (/dev/sda, like a MacBook's) and the stick is USB. Results,
+# screenshots and the installer's log go to $OUT.
+# Needs: qemu-system-x86, ovmf, socat, imagemagick, dosfstools, mtools, e2fsprogs, KVM.
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+SCENARIO=${1:-usb}
+V=$(cat VERSION)
+ISO=$PWD/dist/carrel-os-$V.iso
+PAYLOAD=$PWD/dist/carrel-mac-payload-$V.tar.gz
+OUT=${OUT:-$PWD/iso-results/$SCENARIO}
+WORK=${WORK:-$PWD/iso-work/$SCENARIO}
+OVMF_CODE=${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.fd}
+OVMF_VARS=${OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}
+DISK=$WORK/disk.raw
+rm -rf "$OUT" "$WORK"; mkdir -p "$OUT" "$WORK"
+REPORT=$OUT/report.md
+fail=0
+log()   { printf '%s  %s\n' "$(date -u +%H:%M:%S)" "$*" | tee -a "$OUT/log.txt"; }
+pass()  { echo "- ✅ $*" >> "$REPORT"; log "PASS $*"; }
+flunk() { echo "- ❌ $*" >> "$REPORT"; log "FAIL $*"; fail=1; }
+mon()   { echo "$1" | socat - "UNIX-CONNECT:$WORK/mon.sock" >/dev/null 2>&1; }
+shot()  { mon "screendump $WORK/s.ppm"; sleep 0.5; convert "$WORK/s.ppm" "$OUT/$1.png" 2>/dev/null; rm -f "$WORK/s.ppm"; }
+key()   { mon "sendkey $1"; sleep 0.4; }
+running() { [[ -f $WORK/qemu.pid ]] && kill -0 "$(cat "$WORK/qemu.pid")" 2>/dev/null; }
+
+# --- the "Mac" ---------------------------------------------------------------------------
+truncate -s 20G "$DISK"
+if [[ $SCENARIO == app ]]; then
+  # Apple's EFI partition, macOS (APFS), then the Mac app's installer partition (4.5 GiB).
+  sfdisk -q "$DISK" <<'EOF'
+label: gpt
+start=2048, size=409600, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name="EFI"
+start=411648, size=31457280, type=7C3457EF-0000-11AA-AA11-00306543ECAC, name="Macintosh HD"
+start=31868928, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, name="CARRELINST"
+EOF
+  start=$((31868928 * 512)); size=$(( $(stat -c %s "$DISK") - start - 34 * 512 ))
+  log "Building the installer partition (CARRELINST) from the payload and the image"
+  mkfs.vfat -F 32 -n CARRELINST -C "$WORK/inst.img" $((size / 1024)) >/dev/null
+  mkdir -p "$WORK/payload"; tar -xzf "$PAYLOAD" -C "$WORK/payload"
+  export MTOOLS_SKIP_CHECK=1
+  mcopy -s -i "$WORK/inst.img" "$WORK/payload/EFI" "$WORK/payload/boot" "$WORK/payload/install" ::/
+  mcopy -i "$WORK/inst.img" "$ISO" ::/carrel-os.iso
+  dd if="$WORK/inst.img" of="$DISK" bs=4M seek="$start" oflag=seek_bytes conv=notrunc,sparse status=none
+  rm -f "$WORK/inst.img"
+  # The startup entry: the installer's boot file in Apple's EFI partition too, which every UEFI
+  # firmware (this VM's included) looks in; on a Mac, Option-boot also finds it on CARRELINST.
+  mkfs.vfat -F 32 -n EFI -C "$WORK/esp.img" $((409600 / 2)) >/dev/null
+  mcopy -s -i "$WORK/esp.img" "$WORK/payload/EFI" ::/
+  dd if="$WORK/esp.img" of="$DISK" bs=4M seek=$((2048 * 512)) oflag=seek_bytes conv=notrunc status=none
+  rm -f "$WORK/esp.img"
+else
+  # An old Mac's layout: EFI partition and macOS.
+  sfdisk -q "$DISK" <<'EOF'
+label: gpt
+start=2048, size=409600, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name="EFI"
+start=411648, type=7C3457EF-0000-11AA-AA11-00306543ECAC, name="Macintosh HD"
+EOF
+fi
+sfdisk -d "$DISK" > "$OUT/partitions-before.txt"
+cp "$OVMF_VARS" "$WORK/vars.fd"
+
+boot() {   # phase, extra qemu args...
+  local phase=$1; shift
+  rm -f "$WORK/qemu.pid" "$WORK/mon.sock"
+  qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 2048 -machine q35 \
+    -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" -drive "if=pflash,format=raw,file=$WORK/vars.fd" \
+    -device ahci,id=ahci -drive "id=disk,file=$DISK,format=raw,if=none" -device ide-hd,drive=disk,bus=ahci.0,bootindex=1 \
+    -nic none -device virtio-vga -display none -no-reboot \
+    -monitor "unix:$WORK/mon.sock,server,nowait" -serial "file:$OUT/serial-$phase.log" \
+    -pidfile "$WORK/qemu.pid" -daemonize "$@"
+  sleep 2
+}
+wait_off() {   # seconds, shot prefix; screenshots every minute while it runs
+  local limit=$1 start=$SECONDS n=0
+  while running; do
+    if (( SECONDS - start >= limit )); then return 1; fi
+    sleep 20
+    if (( (SECONDS - start) / 60 > n )); then n=$(( (SECONDS - start) / 60 )); shot "$2-$(printf %02d "$n")min"; fi
+  done
+  return 0
+}
+
+# --- install -------------------------------------------------------------------------------
+log "Installing ($SCENARIO), no network"
+if [[ $SCENARIO == usb ]]; then
+  boot install -device qemu-xhci -drive "if=none,id=stick,format=raw,readonly=on,file=$ISO" \
+    -device usb-storage,drive=stick,removable=on,bootindex=0
+else
+  boot install
+fi
+sleep 25; shot "1-boot-menu"
+key ret                                     # "Erase this Mac and install Carrel"
+sleep 100; shot "2-erase-question"
+key down; key ret                           # pick "Erase this Mac and install Carrel"
+sleep 20; shot "3-installing"
+if wait_off 3000 "4-install"; then pass "Installer finished and restarted (no network at all)"; else
+  shot "4-install-stuck"; flunk "Installer didn't finish in 50 minutes"; mon quit; fi
+
+# --- look at the installed disk from outside ----------------------------------------------
+sfdisk -d "$DISK" > "$OUT/partitions-installed.txt" 2>&1
+cat "$OUT/partitions-installed.txt" >> "$OUT/log.txt"
+root_line=$(grep -i 'type=0FC63DAF-8483-4772-8E79-3D69D8477DE4' "$OUT/partitions-installed.txt" | head -n 1)
+esp_lines=$(grep -ic 'type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B' "$OUT/partitions-installed.txt")
+if grep -qi '7C3457EF-0000-11AA-AA11-00306543ECAC' "$OUT/partitions-installed.txt"; then flunk "macOS partition still there"; else pass "macOS partitions gone"; fi
+if [[ -n $root_line && $esp_lines == 1 ]]; then pass "New layout: one EFI partition and Carrel's system partition"; else flunk "Unexpected layout (see partitions-installed.txt)"; fi
+if [[ $SCENARIO == app ]]; then
+  if grep -q 'name="CARRELINST"' "$OUT/partitions-installed.txt"; then pass "Installer partition kept through the install"; else flunk "Installer partition lost during the install"; fi
+fi
+rs=$(sed -n 's/.*start= *\([0-9]*\).*/\1/p' <<<"$root_line"); rz=$(sed -n 's/.*size= *\([0-9]*\).*/\1/p' <<<"$root_line")
+if [[ -n $rs && -n $rz ]]; then
+  dd if="$DISK" of="$WORK/root.img" bs=4M skip=$((rs * 512)) count=$((rz * 512)) iflag=skip_bytes,count_bytes conv=sparse status=none
+  df_() { debugfs -R "$1" "$WORK/root.img" 2>/dev/null; }
+  df_ "cat /var/log/carrel-install.log" > "$OUT/carrel-install.log"
+  df_ "cat /var/log/installer/syslog" > "$OUT/installer-syslog.txt"
+  grep -E 'carrel|partman-auto|iso-scan' "$OUT/installer-syslog.txt" | grep -v 'kernel:' | tail -n 60 > "$OUT/installer-carrel-lines.txt" || true
+  status=$(df_ "cat /var/lib/dpkg/status")
+  if grep -A2 -x 'Package: carrel' <<<"$status" | grep -q 'install ok installed'; then pass "Carrel $(grep -A8 -x 'Package: carrel' <<<"$status" | sed -n 's/^Version: //p') installed"; else flunk "Carrel not installed (see carrel-install.log)"; fi
+  kver=$(df_ "ls /lib/modules" | grep -o '[0-9][^ ]*-amd64' | head -n 1)
+  if df_ "stat /lib/modules/$kver/updates/dkms/wl.ko" | grep -q 'Inode'; then pass "Broadcom Wi-Fi driver built for kernel $kver"; else flunk "No Wi-Fi driver (wl.ko) for kernel $kver"; fi
+  if grep -A2 -x 'Package: linux-image-amd64' <<<"$status" | grep -q 'hold ok installed'; then pass "Kernel updates held"; else flunk "Kernel updates not held"; fi
+  if df_ "cat /etc/apt/sources.list.d/debian.sources" | grep -q 'non-free'; then pass "Debian's online sources set up for later updates"; else flunk "Online sources missing"; fi
+  if df_ "ls /var/cache" | grep -q 'carrel-repo\|carrel-wifi'; then flunk "Install leftovers in /var/cache"; else pass "Package folders cleaned up"; fi
+  if df_ "cat /var/lib/carrel/admin-user" | grep -qx keeper && df_ "cat /etc/group" | grep -q '^sudo:.*keeper'; then pass "Keyholder account 'keeper' set up"; else flunk "Keyholder account missing"; fi
+  if df_ "cat /usr/share/doc/broadcom-sta-dkms/copyright" | grep -qi broadcom && df_ "stat /usr/share/doc/carrel/LICENSES.txt" | grep -q Inode; then
+    pass "Open-source notices and Broadcom's license on the machine"; else flunk "Notices missing"; fi
+  rm -f "$WORK/root.img"
+else
+  flunk "No Carrel system partition to look at"
+fi
+
+# --- first start -----------------------------------------------------------------------------
+log "First start"
+boot firstboot
+sleep 100; shot "5-first-start"
+sleep 80; shot "6-first-start-later"
+mon quit; sleep 3
+sfdisk -d "$DISK" > "$OUT/partitions-after-first-start.txt" 2>&1
+if [[ $SCENARIO == app ]]; then
+  if grep -q 'name="CARRELINST"' "$OUT/partitions-after-first-start.txt"; then flunk "Installer partition still there after first start"; else pass "Installer partition removed on first start"; fi
+  last_sector=$(( $(stat -c %s "$DISK") / 512 - 34 ))
+  line=$(grep -i 'type=0FC63DAF-8483-4772-8E79-3D69D8477DE4' "$OUT/partitions-after-first-start.txt" | head -n 1)
+  s=$(sed -n 's/.*start= *\([0-9]*\).*/\1/p' <<<"$line"); z=$(sed -n 's/.*size= *\([0-9]*\).*/\1/p' <<<"$line")
+  if [[ -n $s && -n $z ]] && (( s + z > last_sector - 4096 )); then pass "Carrel's partition grew to the end of the disk"; else flunk "Carrel's partition didn't grow (see partitions-after-first-start.txt)"; fi
+fi
+# The first-start screen: the panel (light) over the white logo screen, with the dark top bar.
+bar=$(convert "$OUT/6-first-start-later.png" -crop 1x1+4+4 -depth 8 txt:- 2>/dev/null | grep -o '#[0-9A-F]\{6\}' | head -n 1)
+if [[ $bar == "#1C1B19" ]]; then pass "Carrel's screen came up on first start"; else flunk "Carrel's screen not up on first start (top-left $bar)"; fi
+
+echo "" >> "$REPORT"
+if [[ $fail == 0 ]]; then echo "**RESULT: PASSED**" >> "$REPORT"; else echo "**RESULT: FAILED**" >> "$REPORT"; fi
+sed -i "1i ## Installer image test: $SCENARIO ($(date -u +%F\ %H:%MZ), carrel-os-$V.iso)\n" "$REPORT"
+exit $fail

@@ -1,0 +1,11 @@
+[Unit]
+Description=Carrel: remove the installer partition left by the Mac app, and use its space
+ConditionPathExists=/dev/disk/by-label/CARRELINST
+After=local-fs.target systemd-udev-trigger.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/carrel/installer-cleanup
+
+[Install]
+WantedBy=multi-user.target
