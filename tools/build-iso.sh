@@ -78,7 +78,7 @@ docker run --rm -e ABI="$abi" -e MIRROR="$MIRROR" -e HOST_UID="$(id -u)" \
   apt-get -qq -o Dir::State::status=/tmp/state/status -o Dir::Cache::archives=/work/repo/ \
     -o APT::Install-Recommends=false --download-only -y install /work/carrel.deb "linux-headers-$ABI" >/dev/null
   rm -rf /work/repo/partial /work/repo/lock
-  cp /work/carrel.deb /work/repo/
+  cp /work/carrel.deb "/work/repo/carrel_$(dpkg-deb -f /work/carrel.deb Version)_all.deb"
   # Broadcom'"'"'s driver goes in its own folder, with its license (from the package, unmodified).
   mv /work/repo/broadcom-sta-dkms_*.deb /work/wifi/
   dpkg-deb --fsys-tarfile /work/wifi/broadcom-sta-dkms_*.deb \

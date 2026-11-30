@@ -104,8 +104,10 @@ key ret                                     # "Erase this Mac and install Carrel
 sleep 100; shot "2-erase-question"
 key down; key ret                           # pick "Erase this Mac and install Carrel"
 sleep 20; shot "3-installing"
-if wait_off 3000 "4-install"; then pass "Installer finished and restarted (no network at all)"; else
-  shot "4-install-stuck"; flunk "Installer didn't finish in 50 minutes"; mon quit; fi
+if wait_off 2100 "4-install"; then pass "Installer finished and restarted (no network at all)"; else
+  shot "4-install-stuck"; flunk "Installer didn't finish in 35 minutes"; mon quit; sleep 2; fi
+grep -a 'carrel:' "$OUT/serial-install.log" | tr -d '\r' > "$OUT/installer-carrel-serial.txt" || true
+cat "$OUT/installer-carrel-serial.txt" >> "$OUT/log.txt"
 
 # --- look at the installed disk from outside ----------------------------------------------
 sfdisk -d "$DISK" > "$OUT/partitions-installed.txt" 2>&1
@@ -123,6 +125,7 @@ if [[ -n $rs && -n $rz ]]; then
   df_() { debugfs -R "$1" "$WORK/root.img" 2>/dev/null; }
   df_ "cat /var/log/carrel-install.log" > "$OUT/carrel-install.log"
   df_ "cat /var/log/installer/syslog" > "$OUT/installer-syslog.txt"
+  [[ -s $OUT/installer-syslog.txt ]] || df_ "cat /var/log/installer/syslog-carrel-failed" > "$OUT/installer-syslog.txt"
   grep -E 'carrel|partman-auto|iso-scan' "$OUT/installer-syslog.txt" | grep -v 'kernel:' | tail -n 60 > "$OUT/installer-carrel-lines.txt" || true
   status=$(df_ "cat /var/lib/dpkg/status")
   if grep -A2 -x 'Package: carrel' <<<"$status" | grep -q 'install ok installed'; then pass "Carrel $(grep -A8 -x 'Package: carrel' <<<"$status" | sed -n 's/^Version: //p') installed"; else flunk "Carrel not installed (see carrel-install.log)"; fi
