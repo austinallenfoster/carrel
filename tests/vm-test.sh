@@ -194,6 +194,27 @@ PY2
   shot "back-to-docs"
 }
 
+# The panel's Updates tab, end to end: a stand-in "newer Carrel" from this commit's
+# tests/fixtures, the keyholder's password typed into the panel, the update job, the result.
+check_ui_update() {
+  log "Updating from the panel"
+  local sha url api='curl -fsS -H "X-Writerdeck: 1" -H "Content-Type: application/json"'
+  sha=$(git rev-parse HEAD)
+  url="https://raw.githubusercontent.com/austinallenfoster/carrel/$sha/tests/fixtures/fake-update.sh"
+  vm "sudo sed -i 's#^UPDATE_URL=.*#UPDATE_URL=\"$url\"#' /etc/carrel/carrel.conf"
+  vm "$api 'http://127.0.0.1:8099/api/update?check=1'" > "$OUT/update-check.json" 2>&1
+  if grep -q '"available": "9.9"' "$OUT/update-check.json"; then pass "Updates tab finds a newer Carrel"; else flunk "Updates tab didn't find the update (see update-check.json)"; fi
+  if vm "$api -d '{\"password\": \"wrong\"}' http://127.0.0.1:8099/api/update/install" | grep -q "isn't the keyholder"; then
+    pass "Wrong keyholder password refused"; else flunk "Wrong keyholder password not refused"; fi
+  if vm "$api -d '{\"password\": \"admin-pass\"}' http://127.0.0.1:8099/api/update/install" | grep -q '"ok": true'; then
+    pass "Keyholder password accepted; update started"; else flunk "Keyholder password not accepted"; fi
+  local i
+  for i in $(seq 1 30); do vm "sudo test -f /var/lib/carrel/update/result" && break; sleep 3; done
+  vm "$api http://127.0.0.1:8099/api/update" > "$OUT/update-status.json" 2>&1
+  if grep -q '"result": 0' "$OUT/update-status.json" && grep -q 'Fake update' "$OUT/update-status.json"; then
+    pass "Update ran from the panel and finished"; else flunk "Update from the panel didn't finish (see update-status.json)"; fi
+}
+
 check_running() {
   log "Checking the running machine"
   # The top bar is dark (#1c1b19); look at the screen's top-left corner.
@@ -279,6 +300,7 @@ if [[ $SCENARIO == fresh ]]; then
   lock_it "sudo carrel lock"
   if vm "sudo grep -q -- '--unrestricted' /boot/grub/grub.cfg"; then pass "Normal boot stays password-free after locking"; else flunk "Normal boot needs a password after locking"; fi
 fi
+check_ui_update
 
 vm "sudo journalctl -b --no-pager -p warning" > "$OUT/journal-warnings.txt" 2>&1 || true
 vm "sudo journalctl -b --no-pager -u greetd -u carrel-panel" > "$OUT/journal-carrel.txt" 2>&1 || true

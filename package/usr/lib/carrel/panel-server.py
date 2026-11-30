@@ -109,6 +109,184 @@ def set_touchpad(body):
     return {"ok": True, **settings}
 
 
+# ---- updates: checked here, installed with the keyholder's password ----------------------
+# The check runs `carrel update --check` (same download and checks as the keyholder's
+# command). Installing runs `carrel update --yes` as its own system job, so it carries on
+# if the panel restarts (the update itself restarts it) and the lid can't put it to sleep.
+UPDATE_DIR = os.path.join(STATE_DIR, "update")
+UPDATE_LOG = os.path.join(UPDATE_DIR, "log")
+UPDATE_RESULT = os.path.join(UPDATE_DIR, "result")
+UPDATE_GUARD = os.path.join(UPDATE_DIR, "password-tries.json")
+UPDATE_UNIT = "carrel-update"
+CARREL = os.environ.get("CARREL_CMD", "/usr/sbin/carrel")
+update_lock = threading.Lock()
+update_info = {"available": "", "fingerprint": "", "checked": 0, "error": ""}
+
+
+def installed_version():
+    rc, out, _ = run(["dpkg-query", "-W", "-f", "${Version}", "carrel"], timeout=10)
+    return out.strip() if rc == 0 else "unknown"
+
+
+def check_update():
+    rc, out, err = run([CARREL, "update", "--check"], timeout=90)
+    words = out.split()
+    with update_lock:
+        update_info["checked"] = int(time.time())
+        if rc == 0 and words[:1] == ["newer"] and len(words) >= 3:
+            update_info.update(available=words[1], fingerprint=words[2], error="")
+        elif rc == 0 and words[:1] == ["current"]:
+            update_info.update(available="", fingerprint="", error="")
+        else:
+            msg = re.sub(r"\x1b\[[0-9;]*m", "", (err or out).strip()).splitlines()
+            last = msg[-1] if msg else "Couldn't check for updates."
+            update_info["error"] = re.sub(r"^(ERROR:|✗)\s*", "", last.strip())
+
+
+def update_running():
+    rc, out, _ = run(["systemctl", "is-active", UPDATE_UNIT], timeout=10)
+    return out.strip() in ("active", "activating")
+
+
+def update_log_tail(lines=8):
+    try:
+        with open(UPDATE_LOG, errors="replace") as fh:
+            text = fh.read()[-20000:]
+    except OSError:
+        return []
+    text = re.sub(r"\x1b\[[0-9;]*m", "", text).replace("\r", "\n")
+    return [l for l in text.splitlines() if l.strip()][-lines:]
+
+
+def update_status():
+    running = update_running()
+    result = None
+    if not running:
+        try:
+            with open(UPDATE_RESULT) as fh:
+                result = int(fh.read().strip() or 1)
+        except (OSError, ValueError):
+            result = None
+    with update_lock:
+        info = dict(update_info)
+    return {"installed": installed_version(), "available": info["available"], "fingerprint": info["fingerprint"],
+            "checked": info["checked"], "error": info["error"], "running": running, "result": result,
+            "log": update_log_tail() if (running or result is not None) else [],
+            "wait": password_wait()}
+
+
+def admin_user():
+    for path in (os.path.join(STATE_DIR, "admin-user"), "/etc/writerdeck/admin-user"):
+        try:
+            with open(path) as fh:
+                name = fh.read().strip()
+            if name:
+                return name
+        except OSError:
+            pass
+    return ""
+
+
+_crypt_lock = threading.Lock()
+
+
+def password_ok(user, password):
+    """True if password is user's login password (checked against /etc/shadow with libcrypt)."""
+    import ctypes
+    import ctypes.util
+    import hmac
+    try:
+        with open("/etc/shadow") as fh:
+            stored = next((l.split(":")[1] for l in fh if l.split(":")[0] == user), "")
+    except OSError:
+        return False
+    if not stored or stored[0] in "!*" or not password:
+        return False
+    try:
+        lib = ctypes.CDLL(ctypes.util.find_library("crypt") or "libcrypt.so.1")
+    except OSError:
+        return False
+    lib.crypt.restype = ctypes.c_char_p
+    lib.crypt.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+    with _crypt_lock:
+        out = lib.crypt(password.encode(), stored.encode())
+    return bool(out) and hmac.compare_digest(out, stored.encode())
+
+
+def _guard():
+    try:
+        with open(UPDATE_GUARD) as fh:
+            g = json.load(fh)
+        return g if isinstance(g, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def password_wait():
+    """Seconds until the password may be tried again (after too many wrong ones)."""
+    return max(0, int(_guard().get("until", 0) - time.time()))
+
+
+def _note_try(ok):
+    g = {} if ok else _guard()
+    if not ok:
+        g["fails"] = int(g.get("fails", 0)) + 1
+        if g["fails"] % 5 == 0:   # every 5 wrong tries: a wait that doubles, up to a day
+            rounds = g["fails"] // 5
+            g["until"] = time.time() + min(15 * 60 * 2 ** (rounds - 1), 24 * 3600)
+    os.makedirs(UPDATE_DIR, exist_ok=True)
+    with open(UPDATE_GUARD, "w") as fh:
+        json.dump(g, fh)
+
+
+def install_update(password):
+    wait = password_wait()
+    if wait:
+        return {"ok": False, "error": f"Too many wrong passwords. Try again in {wait // 60 + 1} minutes."}
+    user = admin_user()
+    if not user or not password_ok(user, str(password)):
+        _note_try(False)
+        return {"ok": False, "error": "That isn't the keyholder's password."}
+    _note_try(True)
+    if update_running():
+        return {"ok": True}
+    os.makedirs(UPDATE_DIR, exist_ok=True)
+    for f in (UPDATE_LOG, UPDATE_RESULT):
+        try:
+            os.remove(f)
+        except OSError:
+            pass
+    job = (f"systemd-inhibit --what=sleep:idle:handle-lid-switch --who=Carrel --why='Installing an update' "
+           f"{CARREL} update --yes >> {UPDATE_LOG} 2>&1; echo $? > {UPDATE_RESULT}")
+    rc, _, err = run(["systemd-run", f"--unit={UPDATE_UNIT}", "--description=Carrel update", "--collect",
+                      "--quiet", "/bin/sh", "-c", job], timeout=20)
+    if rc != 0:
+        return {"ok": False, "error": "Couldn't start the update: " + (err.strip() or "unknown error")}
+    with update_lock:
+        update_info["error"] = ""
+    return {"ok": True}
+
+
+def forget_finished_update():
+    """After a restart, a finished update's result is old news."""
+    try:
+        with open("/proc/uptime") as fh:
+            booted = time.time() - float(fh.read().split()[0])
+        if os.path.getmtime(UPDATE_RESULT) < booted:
+            os.remove(UPDATE_RESULT)
+    except (OSError, ValueError):
+        pass
+
+
+def update_checker():
+    forget_finished_update()
+    time.sleep(90)            # let Wi-Fi come up first
+    while True:
+        if not update_running():
+            check_update()
+        time.sleep(12 * 3600)
+
+
 # ---- writing apps ---------------------------------------------------------------------
 def apps():
     """The writing apps this Carrel has (keyholder's APPS setting), in switcher order."""
@@ -747,6 +925,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, apps_status())
         if url.path == "/api/touchpad":
             return self.send(200, touchpad_settings())
+        if url.path == "/api/update":
+            if parse_qs(url.query).get("check") == ["1"] and not update_running():
+                check_update()
+            return self.send(200, update_status())
         if url.path == "/api/blocked":
             return self.send(200, {"blocked": read_blocked()})
         if url.path == "/api/networks":
@@ -790,6 +972,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, clear_blocked())
         if path == "/api/touchpad":
             return self.send(200, set_touchpad(body))
+        if path == "/api/update/install":
+            return self.send(200, install_update(body.get("password", "")))
         if path == "/api/reboot":
             self.send(200, {"ok": True})
             subprocess.Popen(["systemctl", "reboot"])
@@ -813,4 +997,5 @@ class Server(ThreadingHTTPServer):
 
 
 if __name__ == "__main__":
+    threading.Thread(target=update_checker, daemon=True).start()
     Server(("127.0.0.1", PORT), Handler).serve_forever()
