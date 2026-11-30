@@ -27,7 +27,7 @@ pass()   { report "- ✅ $*"; log "PASS $*"; }
 flunk()  { report "- ❌ $*"; log "FAIL $*"; fail=1; }
 
 # --- the machine ---------------------------------------------------------------------
-ssh_opts=(-i "$WORK/key" -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 -o BatchMode=yes)
+ssh_opts=(-i "$WORK/key" -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 -o BatchMode=yes -o ServerAliveInterval=5 -o ServerAliveCountMax=6)
 vm()   { ssh "${ssh_opts[@]}" keeper@127.0.0.1 "$@"; }
 vmcp() { scp -P 2222 -i "$WORK/key" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR "$@"; }
 monitor() { echo "$1" | socat - "UNIX-CONNECT:$WORK/mon.sock" >/dev/null 2>&1; }
@@ -92,14 +92,14 @@ install_14() {
   log "Installing Carrel 1.4 (script version)"
   git show c818881:carrel-setup.sh > "$WORK/carrel-setup-1.4.sh" || { flunk "Couldn't get the 1.4 script"; return 1; }
   vmcp "$WORK/carrel-setup-1.4.sh" keeper@127.0.0.1:/tmp/carrel-setup-1.4.sh
-  if vm "sudo bash /tmp/carrel-setup-1.4.sh install" > "$OUT/install-1.4.log" 2>&1; then pass "Carrel 1.4 installed"; else flunk "Carrel 1.4 install failed (see install-1.4.log)"; return 1; fi
+  if vm "sudo timeout 2700 bash /tmp/carrel-setup-1.4.sh install" > "$OUT/install-1.4.log" 2>&1; then pass "Carrel 1.4 installed"; else flunk "Carrel 1.4 install failed (see install-1.4.log)"; return 1; fi
 }
 
 # The keyholder lock, typed in as a keyholder would.
 lock_it() {   # command
   log "Locking (keyholder passwords)"
   if printf 'YES\nboot-pass\nboot-pass\nadmin-pass\nadmin-pass\n' \
-       | vm "script -qec '$1' /dev/null" > "$OUT/lock.log" 2>&1 \
+       | vm "timeout 180 script -qec '$1' /dev/null" > "$OUT/lock.log" 2>&1 \
      && vm "sudo grep -q password_pbkdf2 /boot/grub/grub.cfg"; then
     pass "Keyholder lock set"
   else
@@ -111,7 +111,7 @@ install_package() {
   log "Installing the Carrel package with the setup script"
   vmcp carrel-setup.sh "$DEB" keeper@127.0.0.1:/tmp/
   # Same path `carrel update` takes: the setup script's install, run as root from the admin account.
-  if vm "sudo cp /tmp/carrel-setup.sh /var/tmp/carrel-update.sh && sudo CARREL_DEB=/tmp/$(basename "$DEB") bash /var/tmp/carrel-update.sh install" > "$OUT/install-package.log" 2>&1; then
+  if vm "sudo cp /tmp/carrel-setup.sh /var/tmp/carrel-update.sh && sudo CARREL_DEB=/tmp/$(basename "$DEB") timeout 2700 bash /var/tmp/carrel-update.sh install" > "$OUT/install-package.log" 2>&1; then
     pass "Carrel $(cat VERSION) package installed"
   else
     flunk "Package install failed (see install-package.log)"
@@ -167,7 +167,7 @@ report ""
 prepare_image || exit 1
 boot
 wait_ssh 300 || { flunk "The machine never came up"; cp "$WORK/serial.log" "$OUT/"; exit 1; }
-vm "cloud-init status --wait" >/dev/null 2>&1 || true
+vm "timeout 600 cloud-init status --wait" >/dev/null 2>&1 || true
 pass "Debian 13 machine up"
 
 if [[ $SCENARIO == migrate ]]; then

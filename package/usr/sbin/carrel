@@ -120,7 +120,12 @@ EOF
   ok "Boot menu locked (normal boot needs no password)"
 
   say "2/3  '$admin' login password"
-  until passwd "$admin"; do echo "  Try again."; done
+  local tries=0
+  until passwd "$admin"; do
+    tries=$((tries + 1))
+    [[ $tries -lt 3 ]] || die "The admin password wasn't changed. The boot menu IS locked; run 'sudo passwd $admin' to set it."
+    echo "  Try again."
+  done
   ok "Admin password changed"
 
   say "3/3  Final checks"
