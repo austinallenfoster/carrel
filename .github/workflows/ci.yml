@@ -115,6 +115,31 @@ jobs:
           name: iso-${{ matrix.scenario }}
           path: iso-results/${{ matrix.scenario }}
 
+  sources:
+    # The source code for everything on the image (GPL). Built on every push, so it's known
+    # to work; attached to the release once that version is final (main or package).
+    needs: [iso, release]
+    if: always() && needs.iso.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: iso
+          path: dist
+      - name: Tools
+        run: tests/ci-apt.sh xorriso
+      - name: Download the sources
+        run: tools/build-sources.sh
+      - name: Attach to the release
+        if: needs.release.result == 'success' && (github.ref_name == 'main' || github.ref_name == 'package')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(cat VERSION)
+          gh release upload "v$v" dist/carrel-os-"$v"-source.tar.part-* "dist/carrel-os-$v-SOURCES.txt" --clobber
+
   results:
     needs: [vm, iso-test]
     if: always()
