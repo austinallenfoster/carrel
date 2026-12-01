@@ -81,9 +81,9 @@ fi
 # away once Carrel's works (if it ever doesn't, they stay: the Mac still starts).
 /usr/lib/carrel/bin/carrel-boot-screen >/dev/null 2>&1 || echo "Carrel: couldn't make the power-on screen; the plain boot menu stays." >&2
 if [ -x /etc/grub.d/09_carrel ] && /etc/grub.d/09_carrel 2>/dev/null | grep -q "menuentry 'Start Carrel'"; then
-  chmod -x /etc/grub.d/10_linux 2>/dev/null || true
+  chmod -x /etc/grub.d/10_linux /etc/grub.d/30_uefi-firmware 2>/dev/null || true
 else
-  chmod +x /etc/grub.d/10_linux 2>/dev/null || true
+  chmod +x /etc/grub.d/10_linux /etc/grub.d/30_uefi-firmware 2>/dev/null || true
 fi
 if command -v update-grub >/dev/null; then
   update-grub >/dev/null 2>&1 || update-grub

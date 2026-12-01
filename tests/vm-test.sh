@@ -283,7 +283,7 @@ PY
   if vm "sudo grep -q \"Carrel maintenance (keyholder only)\" /boot/grub/grub.cfg"; then pass "Maintenance entry in boot menu"; else flunk "Maintenance entry missing"; fi
   if vm "sudo grep -q \"menuentry 'Start Carrel'\" /boot/grub/grub.cfg && ! sudo grep -q \"menuentry 'Debian GNU/Linux\" /boot/grub/grub.cfg"; then pass "Boot menu: 'Start Carrel' (no Debian entries)"; else flunk "Boot menu entries wrong"; fi
   if vm "sudo grep -q 'carrel/splash.png' /boot/grub/grub.cfg && test -s /boot/grub/carrel/splash.png && grep -q x /var/lib/carrel/screen-size"; then pass "Paper power-on screen set up ($(vm cat /var/lib/carrel/screen-size 2>/dev/null))"; else flunk "Power-on screen not set up"; fi
-  if vm "grep -qw 'vt.default_red=29,58,47,138,233,90,90,246,201,120,47,138,90,90,90,255' /proc/cmdline"; then pass "Paper-and-ink text console"; else flunk "Console palette not on the kernel command line"; fi
+  if vm "grep -qw 'vt.default_red=246,178,47,138,60,110,50,29,138,200,60,160,70,130,60,29' /proc/cmdline"; then pass "Paper-and-ink text console"; else flunk "Console palette not on the kernel command line"; fi
   if vm "apt-mark showhold | grep -qx linux-image-amd64"; then pass "Kernel updates held"; else flunk "Kernel updates not held"; fi
   if vm "id -nG writer | tr ' ' '\n' | grep -qx sudo"; then flunk "writer is an admin"; else pass "writer has no admin rights"; fi
   if vm "sudo carrel version" | grep -qx "$(cat VERSION)"; then pass "carrel version reports $(cat VERSION)"; else flunk "carrel version wrong: $(vm sudo carrel version 2>&1)"; fi
