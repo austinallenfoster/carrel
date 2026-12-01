@@ -136,6 +136,7 @@ install_package() {
     pass "Carrel $(cat VERSION) package installed"
   else
     flunk "Package install failed (see install-package.log)"
+    tail -n 25 "$OUT/install-package.log" | sed 's/^/    | /' | tee -a "$OUT/log.txt"
     return 1
   fi
 }
