@@ -337,7 +337,7 @@ typedef NS_ENUM(NSInteger, Stage) { StageWelcome, StageChecking, StageProblem, S
           body:@"  1.  Click Restart Now (save anything open first).\n"
                @"  2.  Right away, press and hold the Option (⌥) key until icons for the startup disks appear.\n"
                @"  3.  Click the one named EFI Boot, then the arrow under it.\n"
-               @"  4.  Press Enter on \"Erase this Mac and install Carrel\", and confirm on the next screen.\n\n"
+               @"  4.  Press Enter on \"Erase this Mac and install Carrel\", then press E on the next screen to confirm.\n\n"
                @"Carrel installs by itself (10–20 minutes) and restarts into its welcome screen. "
                @"Changed your mind? Just restart normally: macOS is still here until step 4."
        primary:@"Restart Now" secondary:@"Later"];

@@ -6,6 +6,7 @@
 #                                  everything on it is removed except that partition, and Carrel
 #                                  goes in the freed space. Carrel deletes CARRELINST on first start.
 . /usr/share/debconf/confmodule
+. /cdrom/carrel/ui/ui.sh
 log() { logger -t carrel "$*"; echo "carrel: $*" > /dev/ttyS0 2>/dev/null || true; }
 db_settitle carrel/title
 
@@ -29,6 +30,7 @@ log "mode=$mode cdrom=$(dev_at /cdrom) ($cdrom_disk) hd-media=$hd_part ($hd_disk
 log "mounts: $(awk '{print $1" "$2}' /proc/mounts | tr '\n' ';')"
 
 stop() {   # template
+  ui_off "stopping: $1"
   db_input critical "$1" || true
   db_go || true
   reboot
@@ -88,10 +90,12 @@ elif [ "$count" = 1 ]; then
 else
   db_subst carrel/pick-disk CHOICES_C "$choices_c"
   db_subst carrel/pick-disk CHOICES "$choices"
+  ui_off "asking which disk"
   db_input critical carrel/pick-disk || true
   db_go || true
   db_get carrel/pick-disk
   disk=$RET
+  ui_start && { ui_status s:erase; ui_watch; }
 fi
 log "installing on $disk (of $count candidates)"
 db_set partman-auto/disk "$disk"

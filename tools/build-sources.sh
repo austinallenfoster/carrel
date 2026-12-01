@@ -19,13 +19,15 @@ die() { printf 'build-sources: %s\n' "$*" >&2; exit 1; }
 [[ -f $ISO ]] || die "$ISO missing (run tools/build-iso.sh first)"
 rm -rf "$WORK"; mkdir -p "$WORK/idx" "$WORK/src"
 
-# The package lists on the image: Debian's own (base system and installer) and Carrel's folders.
+# The package lists on the image: Debian's own (base system and installer), Carrel's folders,
+# and the install screen's (Packages-ui.gz).
 n=0
 while IFS= read -r f; do
   f=${f//\'/}
   n=$((n + 1))
   xorriso -osirrox on -indev "$ISO" -extract "$f" "$WORK/idx/$n-$(basename "$f")" >/dev/null 2>&1
-done < <(xorriso -indev "$ISO" -find / -name 'Packages.gz' 2>/dev/null)
+done < <(xorriso -indev "$ISO" -find / -name 'Packages.gz' 2>/dev/null; \
+         xorriso -indev "$ISO" -find / -name 'Packages-ui.gz' 2>/dev/null)
 [[ $n -gt 0 ]] || die "no package lists found on the image"
 echo "$n package lists"
 

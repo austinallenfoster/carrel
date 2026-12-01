@@ -21,9 +21,13 @@ done
 check shellcheck -S warning -x "${shell_files[@]}"
 
 step "Installer scripts (run by the Debian installer: plain sh)"
-for f in iso/carrel/*.sh; do check sh -n "$f"; done
-check shellcheck -s sh -S warning -e SC1091 iso/carrel/*.sh
+for f in iso/carrel/*.sh iso/carrel-ui/*.sh; do check sh -n "$f"; done
+check shellcheck -s sh -S warning -e SC1091 iso/carrel/*.sh iso/carrel-ui/*.sh
 check grep -q 'preseed/late_command string sh /cdrom/carrel/late.sh' iso/preseed.cfg
+check tests/ui-watch.sh
+for f in logo track fill quill msg-question msg-cancelled msg-footer msg-start msg-erase msg-system msg-boot msg-apps msg-wifi msg-finish msg-done; do
+  check test -s "iso/carrel-ui/theme/$f.png"
+done
 
 step "Python"
 for f in "$P"/usr/lib/carrel/panel-server.py "$P"/usr/lib/carrel/bin/carrel-{status,portal,panel-window,touchpad}; do
