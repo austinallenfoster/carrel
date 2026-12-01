@@ -3,6 +3,7 @@
 # (made for this Mac's screen by carrel-boot-screen), then Carrel starts. Esc shows the
 # boot menu (Start Carrel, or the keyholder's maintenance entry) on the same paper page.
 # Without graphics: the plain text menu, for 3 seconds.
+# (GRUB's script language has no && or ||: nested ifs.)
 set -e
 [ -f /boot/grub/carrel/splash.png ] || exit 0
 cat <<'GRUB'
@@ -10,9 +11,15 @@ insmod png
 insmod gfxmenu
 if [ "$feature_all_video_module" = y ]; then insmod all_video; else insmod efi_gop; insmod efi_uga; fi
 set carrel_screen=0
-if loadfont $prefix/fonts/unicode.pf2 && terminal_output gfxterm \
-   && background_color '#f6f4ef' && background_image -m normal $prefix/carrel/splash.png; then
-  set carrel_screen=1
+if loadfont $prefix/fonts/unicode.pf2; then
+  if terminal_output gfxterm; then
+    background_color '#f6f4ef'
+    if background_image -m normal $prefix/carrel/splash.png; then
+      set carrel_screen=1
+    fi
+  fi
+fi
+if [ "$carrel_screen" = 1 ]; then
   set theme=$prefix/carrel/theme.txt
   set color_normal=black/black
   set menu_color_normal=black/black
