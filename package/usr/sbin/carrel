@@ -81,7 +81,7 @@ cmd_lock() {
     # From the panel's Keyholder tab: one password on standard input, for both the boot
     # menu and the admin account. No questions.
     local pw; IFS= read -r pw || true
-    (( ${#pw} >= 8 )) || die "The password must be at least 8 characters."
+    [[ -n $pw ]] || die "The password can't be empty."
     lock_boot_menu "$pw"
     printf '%s:%s\n' "$admin" "$pw" | chpasswd || die "The admin password wasn't set. The boot menu IS locked."
     unset pw

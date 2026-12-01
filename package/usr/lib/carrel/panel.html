@@ -142,7 +142,7 @@
     <h2><span>Lock</span></h2>
     <div class="status" id="lockstatus">Checking…</div>
     <div id="lockform" hidden>
-      <p class="meta wrap">Hand Carrel to your keyholder now. They choose one password, at least 8 characters, and keep it somewhere safe (a password manager is ideal). It unlocks maintenance mode at startup, the admin account, and updates. You won't know it, and that's the point.</p>
+      <p class="meta wrap">Hand Carrel to your keyholder now. They choose one password and keep it somewhere safe (a password manager is ideal). It unlocks maintenance mode at startup, the admin account, and updates. You won't know it, and that's the point.</p>
       <div class="form"><input id="lockpw1" type="password" placeholder="Keyholder's password" autocomplete="off"></div>
       <div class="form"><input id="lockpw2" type="password" placeholder="Same password again" autocomplete="off"><button class="primary" id="lockgo">Lock Carrel</button></div>
     </div>
@@ -467,7 +467,7 @@ async function refreshKeyholder() {
 }
 $("lockgo").onclick = async () => {
   const a = $("lockpw1").value, b = $("lockpw2").value;
-  if (a.length < 8) { msg("Use at least 8 characters.", true); return; }
+  if (!a) { msg("Type a password first.", true); return; }
   if (a !== b) { msg("The two passwords don't match.", true); return; }
   $("lockgo").disabled = true;
   msg("Locking… (this takes up to a minute)");
