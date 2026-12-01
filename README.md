@@ -57,7 +57,7 @@ You'll need:
 
 1. Download `carrel-os-<version>.iso` from [Releases](https://github.com/austinallenfoster/carrel/releases) and flash it to a USB stick (2 GB or more) with [balenaEtcher](https://etcher.balena.io).
 2. Plug it into the Mac, hold **Option** at startup, and pick **EFI Boot**.
-3. Press Enter on **Erase this Mac and install Carrel**, then confirm. It erases the Mac and installs by itself in 10–20 minutes, Wi-Fi driver included. No internet needed.
+3. Press Enter on **Erase this Mac and install Carrel**, then press **E** on the next screen to confirm (Q leaves the Mac as it is). It erases the Mac and installs by itself in 10–20 minutes, Wi-Fi driver included. No internet needed.
 4. Carrel starts and walks you through Wi-Fi, your time zone, and Docs or Word.
 5. **With your keyholder:** open the panel (⌘⌥W) → **Keyholder** → they choose a password and press **Lock Carrel**. The tab then shows how they set the Mac's firmware password.
 

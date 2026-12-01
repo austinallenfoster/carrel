@@ -2,6 +2,7 @@
 # Carrel installer, last step: install Carrel into the new system from the image's own
 # package folder (no internet), with the same setup script the online install uses.
 . /usr/share/debconf/confmodule
+. /cdrom/carrel/ui/ui.sh
 log() { logger -t carrel "$*"; echo "carrel: $*" > /dev/ttyS0 2>/dev/null || true; }
 db_settitle carrel/title
 repo=/var/cache/carrel-repo
@@ -31,6 +32,7 @@ else
   tail -n 25 /target/var/log/carrel-install.log 2>/dev/null | while IFS= read -r l; do log "  $l"; done
   mkdir -p /target/var/log/installer && cp /var/log/syslog /target/var/log/installer/syslog-carrel-failed 2>/dev/null
   rm -rf "/target$repo" "/target$wifi"
+  ui_off "Carrel's install failed"
   debconf-loadtemplate carrel /cdrom/carrel/carrel.templates
   db_input critical carrel/install-failed || true
   db_go || true

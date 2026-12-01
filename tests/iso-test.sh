@@ -102,11 +102,23 @@ fi
 sleep 25; shot "1-boot-menu"
 key ret                                     # "Erase this Mac and install Carrel"
 sleep 100; shot "2-erase-question"
-key down; key ret                           # pick "Erase this Mac and install Carrel"
+if grep -aq 'carrel: install screen on' "$OUT/serial-install.log"; then
+  pass "Carrel's install screen came up (the erase question on paper)"
+  key e                                     # "Press E to erase this Mac and install Carrel"
+else
+  flunk "Carrel's install screen didn't come up: $(grep -a 'carrel: install screen' "$OUT/serial-install.log" | tr -d '\r' | tail -n 1)"
+  key down; key ret                         # the installer's own question: pick "Erase…"
+fi
 sleep 20; shot "3-installing"
+sleep 100; shot "3-installing-2min"
 if wait_off 2100 "4-install"; then pass "Installer finished and restarted (no network at all)"; else
   shot "4-install-stuck"; flunk "Installer didn't finish in 35 minutes"; mon quit; sleep 2; fi
 grep -a 'carrel:' "$OUT/serial-install.log" | tr -d '\r' > "$OUT/installer-carrel-serial.txt" || true
+if grep -aq 'carrel: install screen off' "$OUT/serial-install.log"; then
+  flunk "The install screen came off during the install: $(grep -a 'carrel: install screen off' "$OUT/serial-install.log" | tr -d '\r' | tail -n 1)"
+elif grep -aq 'carrel: install screen on' "$OUT/serial-install.log"; then
+  pass "The install screen stayed up to the end"
+fi
 cat "$OUT/installer-carrel-serial.txt" >> "$OUT/log.txt"
 
 # --- look at the installed disk from outside ----------------------------------------------

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Carrel installer
+Description=The Carrel install screen: paper, the logo, a quill-tipped progress bar
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/carrel-install
+ScriptFile=/usr/share/plymouth/themes/carrel-install/carrel-install.script
