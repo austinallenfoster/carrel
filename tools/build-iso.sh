@@ -124,6 +124,10 @@ log "Open-source notices"
 } > "$WORK/notices/LICENSES.txt"
 echo "$(wc -l < "$WORK/notices/packages.txt") packages listed"
 
+# The boot menu's font (GRUB's Unifont), for the paper theme.
+FONT=$(ls /usr/share/grub/unicode.pf2 2>/dev/null || true)
+[[ -n $FONT ]] || die "no GRUB font (/usr/share/grub/unicode.pf2): install grub-common"
+
 log "carrel-os-$V.iso"
 out=dist/carrel-os-$V.iso
 rm -f "$out"
@@ -137,6 +141,8 @@ xorriso -indev "$WORK/$netinst" -outdev "$out" \
   -map "$WORK/notices/broadcom-sta-copyright" /carrel/notices/broadcom-sta-copyright \
   -map "$WORK/udeb" /carrel/udeb \
   -map iso/grub-usb.cfg /boot/grub/grub.cfg \
+  -map iso/grub-theme /boot/grub/carrel \
+  -map "$FONT" /boot/grub/carrel/font.pf2 \
   -boot_image any replay 2>&1 | grep -vE '^(xorriso : UPDATE|Drive current|Media current|Media status|Media summary|Added to ISO image)' || true
 [[ -s $out ]] || die "xorriso made no image"
 (cd dist && sha256sum "$(basename "$out")" > "$(basename "$out").sha256")
@@ -146,9 +152,11 @@ log "carrel-mac-payload-$V.tar.gz"
 p=$WORK/payload
 rm -rf "$p"; mkdir -p "$p/EFI/BOOT" "$p/boot/grub" "$p/install"
 grub-mkstandalone -O x86_64-efi -o "$p/EFI/BOOT/BOOTX64.EFI" \
-  --modules="part_gpt part_msdos fat search search_label normal configfile linux all_video efi_gop efi_uga echo halt" \
+  --modules="part_gpt part_msdos fat search search_label normal configfile linux all_video efi_gop efi_uga echo halt gfxterm gfxmenu png font test" \
   "boot/grub/grub.cfg=iso/grub-app-embedded.cfg"
 cp iso/grub-app.cfg "$p/boot/grub/grub.cfg"
+cp -R iso/grub-theme "$p/boot/grub/carrel"
+cp "$FONT" "$p/boot/grub/carrel/font.pf2"
 cp "$WORK/hd-media/vmlinuz" "$WORK/hd-media/initrd.gz" "$p/install/"
 cat > "$p/README.txt" <<EOF
 Carrel $V installer partition. Copy these files to a FAT partition labelled CARRELINST,
