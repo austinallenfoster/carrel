@@ -11,7 +11,7 @@ It's one setup script that runs on a fresh Debian Linux install. Your writing st
 ## What you get
 
 - **Boots straight into your writing app.** It keeps the logo up until Wi-Fi connects, then opens Google Docs or Word, whichever you picked the first time Carrel started.
-- **Docs and Word, side by side.** ⌘Tab (or the names in the top bar) switches between them. Each app keeps its own screen, so switching back finds it exactly as you left it.
+- **Docs and Word, side by side.** ⌘Tab (or their icons in the top bar) switches between them. Each app keeps its own screen, so switching back finds it exactly as you left it.
 - **Only those.** The browser can open Google Docs, Word for the web, OneDrive and the two sign-in pages, and nothing else. Sheets, Slides, Excel, PowerPoint, Outlook, Teams, Copilot and every other site are blocked.
 - **No pictures from the internet:** none in Google Docs, and no image search in Word.
 - **Paper mode:** a warm tint plus grayscale pages for an E Ink feel. It's on by default; toggle it with ⌘⌥E.
@@ -24,7 +24,8 @@ It's one setup script that runs on a fresh Debian Linux install. Your writing st
   - time zone
   - a list of shortcuts
   - Restart and Shut down
-- **A thin top bar** with the Carrel quill, your apps, the clock, battery, Wi-Fi and Bluetooth. Click an app to switch to it, or the quill (or anything else) to open the panel. A ✕ Close button appears whenever a pop-up opens.
+- **A thin, quiet top bar**: the Carrel quill at the left; at the right, small icons for your apps (the one you're in is bright), Wi-Fi and the battery, and the time. Click an app to switch to it, or the quill (or anything else) to open the panel. A ✕ Close button appears whenever a pop-up opens.
+- **Carrel from power-on to the page.** After the Apple logo it's one paper page with the Carrel logo through the whole startup, never Linux's text. For maintenance, the keyholder presses Esc while "Press Esc for maintenance" shows.
 - **Sleeps when you close the lid,** and wakes when you open it.
 - **Updates without a USB stick:** your keyholder types their password in the panel.
 

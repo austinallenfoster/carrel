@@ -1,16 +1,24 @@
 #!/usr/bin/env python3
-"""Build the small icon font for the top bar: the Bluetooth symbol (ᛒ, U+16D2), which
-the usual fonts don't include, and Carrel's pixel quill (U+E000), which opens the panel.
+"""Build the small icon font for the top bar ("Carrel Icons"). Every icon is pixel art on
+the same grid as Carrel's quill, so at the bar's icon size (ICON_PT below, as carrel-status
+asks for it) one pixel here is one pixel on screen: crisp, no blur.
+
+  U+16D2  Bluetooth (ᛒ, which the usual fonts don't include; a line drawing, not pixels)
+  U+E000  the quill (opens the panel)
+  U+E001  Wi-Fi                      U+E003  charging bolt
+  U+E010 to U+E01D  the battery, empty to full (14 steps)
+  U+E020  Docs   U+E021  Word   U+E022  LibreOffice Writer   (a page with its letter:
+          plain shapes of Carrel's own, not the companies' logos)
+
 Usage: make-icon-font.py OUT.ttf"""
 import sys
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 
-STROKE = 84
-# The Bluetooth mark as one zigzag line (font units; 1000 per em, letters ~730 tall).
-POINTS = [(130, 190), (540, 560), (340, 740), (340, -10), (540, 170), (130, 540)]
+UNITS = 1000
+PIXEL = 62          # font units per pixel: 1000/62 = 16.1 px per em = 12.1 pt at 96 dpi
+SIDE = 40           # space either side of each icon, in font units
 
-# The quill from the boot-screen logo, as pixels (# = filled), top row first.
 QUILL = """
 ...........##
 .........####
@@ -26,29 +34,97 @@ QUILL = """
 .#...........
 #............
 """
-PIXEL = 62          # font units per pixel
-QUILL_BOTTOM = -60  # a touch below the baseline, like the logo's quill
+
+WIFI = """
+.....#####.....
+...##.....##...
+.##.........##.
+#....#####....#
+...##.....##...
+..#.........#..
+.....#####.....
+....#.....#....
+...............
+.......#.......
+......###......
+.......#.......
+"""
+
+BOLT = """
+....##
+...##.
+..##..
+.####.
+..##..
+.##...
+##....
+"""
+
+# The battery: an outline with a nub, filled from the left in 13 steps.
+BATTERY_W, BATTERY_H, BATTERY_INNER = 19, 10, 13
+
+
+def battery(level):
+    rows = []
+    for y in range(BATTERY_H):
+        row = ""
+        for x in range(BATTERY_W):
+            edge = y in (0, BATTERY_H - 1) and x <= BATTERY_W - 3
+            side = x in (0, BATTERY_W - 3)
+            nub = x >= BATTERY_W - 2 and 3 <= y <= BATTERY_H - 4
+            inside = 2 <= x < 2 + level and 2 <= y <= BATTERY_H - 3
+            row += "#" if edge or side or nub or inside else "."
+        rows.append(row)
+    return "\n".join(rows)
+
+
+LETTERS = {
+    "D": ["####.", "#...#", "#...#", "#...#", "#...#", "####."],
+    "W": ["#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#"],
+    "L": ["#....", "#....", "#....", "#....", "#....", "#####"],
+}
+
+
+def page(letter):
+    """A page with a folded corner and a letter in it, 11 wide by 14 tall."""
+    w, h, fold = 11, 14, 4
+    grid = [["."] * w for _ in range(h)]
+    for y in range(h):
+        for x in range(w):
+            on_edge = x == 0 or y == h - 1 or (x == w - 1 and y >= fold) or (y == 0 and x <= w - 1 - fold)
+            diagonal = x - (w - 1 - fold) == y and 0 <= y <= fold
+            fold_line = (y == fold and x >= w - 1 - fold) or (x == w - 1 - fold and y <= fold)
+            if on_edge or diagonal or fold_line:
+                grid[y][x] = "#"
+    for i, row in enumerate(LETTERS[letter]):
+        for j, c in enumerate(row):
+            if c == "#":
+                grid[6 + i][3 + j] = "#"
+    return "\n".join("".join(r) for r in grid)
 
 
 def square(pen, x, y, size):
-    # clockwise, for TrueType
-    pen.moveTo((x, y))
+    pen.moveTo((x, y))           # clockwise, for TrueType
     pen.lineTo((x, y + size))
     pen.lineTo((x + size, y + size))
     pen.lineTo((x + size, y))
     pen.closePath()
 
 
-def quill_glyph():
-    rows = [r for r in QUILL.strip().splitlines()]
+def pixel_glyph(art, bottom):
+    rows = art.strip().splitlines()
     pen = TTGlyphPen(None)
     for i, row in enumerate(rows):
-        y = QUILL_BOTTOM + (len(rows) - 1 - i) * PIXEL
+        y = bottom + (len(rows) - 1 - i) * PIXEL
         for j, c in enumerate(row):
             if c == "#":
-                square(pen, 40 + j * PIXEL, y, PIXEL)
-    width = 40 * 2 + max(len(r) for r in rows) * PIXEL
-    return pen.glyph(), width
+                square(pen, SIDE + j * PIXEL, y, PIXEL)
+    return pen.glyph(), SIDE * 2 + max(len(r) for r in rows) * PIXEL
+
+
+# Bluetooth: one zigzag line (font units; letters ~730 tall).
+BT_STROKE = 84
+BT_POINTS = [(130, 190), (540, 560), (340, 740), (340, -10), (540, 170), (130, 540)]
 
 
 def segment(pen, a, b, w):
@@ -60,7 +136,6 @@ def segment(pen, a, b, w):
     x1, y1, x2, y2 = x1 - ux * h, y1 - uy * h, x2 + ux * h, y2 + uy * h   # square ends fill the corners
     px, py = -uy * h, ux * h
     quad = [(x1 + px, y1 + py), (x2 + px, y2 + py), (x2 - px, y2 - py), (x1 - px, y1 - py)]
-    # TrueType wants clockwise outer contours
     area = sum(quad[i][0] * quad[(i + 1) % 4][1] - quad[(i + 1) % 4][0] * quad[i][1] for i in range(4))
     if area > 0:
         quad.reverse()
@@ -71,16 +146,35 @@ def segment(pen, a, b, w):
 
 
 def main(out):
-    fb = FontBuilder(1000, isTTF=True)
-    fb.setupGlyphOrder([".notdef", "bluetooth", "quill"])
-    fb.setupCharacterMap({0x16D2: "bluetooth", 0xE000: "quill"})
-    empty = TTGlyphPen(None)
+    # name: (codepoint, pixel art, bottom in font units). Bottoms put each icon's middle
+    # on the middle of the bar's text.
+    icons = {
+        "quill": (0xE000, QUILL, -60),
+        "wifi": (0xE001, WIFI, -124),
+        "bolt": (0xE003, BOLT, 0),
+        "doc-docs": (0xE020, page("D"), -186),
+        "doc-word": (0xE021, page("W"), -186),
+        "doc-libreoffice": (0xE022, page("L"), -186),
+    }
+    for level in range(BATTERY_INNER + 1):
+        icons[f"battery{level}"] = (0xE010 + level, battery(level), -62)
+    order = [".notdef", "bluetooth"] + list(icons)
+    fb = FontBuilder(UNITS, isTTF=True)
+    fb.setupGlyphOrder(order)
+    cmap = {0x16D2: "bluetooth"}
+    glyphs = {".notdef": TTGlyphPen(None).glyph()}
+    metrics = {".notdef": (500, 0)}
     pen = TTGlyphPen(None)
-    for a, b in zip(POINTS, POINTS[1:]):
-        segment(pen, a, b, STROKE)
-    quill, quill_width = quill_glyph()
-    fb.setupGlyf({".notdef": empty.glyph(), "bluetooth": pen.glyph(), "quill": quill})
-    fb.setupHorizontalMetrics({".notdef": (500, 0), "bluetooth": (680, 80), "quill": (quill_width, 40)})
+    for a, b in zip(BT_POINTS, BT_POINTS[1:]):
+        segment(pen, a, b, BT_STROKE)
+    glyphs["bluetooth"], metrics["bluetooth"] = pen.glyph(), (680, 80)
+    for name, (cp, art, bottom) in icons.items():
+        glyph, width = pixel_glyph(art, bottom)
+        glyphs[name], metrics[name] = glyph, (width, SIDE)
+        cmap[cp] = name
+    fb.setupCharacterMap(cmap)
+    fb.setupGlyf(glyphs)
+    fb.setupHorizontalMetrics(metrics)
     fb.setupHorizontalHeader(ascent=800, descent=-200)
     fb.setupNameTable({"familyName": "Carrel Icons", "styleName": "Regular"})
     fb.setupOS2(sTypoAscender=800, sTypoDescender=-200, usWinAscent=800, usWinDescent=200)

@@ -162,7 +162,18 @@ fi
 # --- first start -----------------------------------------------------------------------------
 log "First start"
 boot firstboot
-sleep 100; shot "5-first-start"
+# The power-on screen and the startup splash: paper from the boot menu on.
+paper_at() { [[ $(convert "$WORK/peek.ppm" -crop 1x1+"$1"+"$2" -depth 8 txt:- 2>/dev/null | grep -o '#[0-9A-F]\{6\}' | head -n 1) == "#F6F4EF" ]]; }
+peek() { rm -f "$WORK/peek.ppm"; mon "screendump $WORK/peek.ppm"; sleep 0.3; [[ -s $WORK/peek.ppm ]]; }
+paper_shots=0
+for i in $(seq -w 1 24); do
+  sleep 1
+  peek || continue
+  convert "$WORK/peek.ppm" "$OUT/5-boot-$i.png" 2>/dev/null
+  paper_at 4 4 && paper_shots=$((paper_shots + 1))
+done
+if (( paper_shots >= 3 )); then pass "Paper power-on and startup screens ($paper_shots of 24 early screenshots)"; else flunk "No paper power-on screen (see 5-boot-*.png)"; fi
+sleep 70; shot "5-first-start"
 sleep 80; shot "6-first-start-later"
 sleep 150                                   # the system log reaches the disk every 5 minutes
 mon quit; sleep 3
@@ -188,12 +199,35 @@ if [[ $SCENARIO == app ]]; then
   s=$(sed -n 's/.*start= *\([0-9]*\).*/\1/p' <<<"$line"); z=$(sed -n 's/.*size= *\([0-9]*\).*/\1/p' <<<"$line")
   if [[ -n $s && -n $z ]] && (( s + z > last_sector - 4096 )); then pass "Carrel's partition grew to the end of the disk"; else flunk "Carrel's partition didn't grow (see partitions-after-first-start.txt)"; fi
 fi
-# The first-start screen: the panel (light) over the white logo screen, with the dark top bar.
+# The first-start screen: the panel (light) over the paper logo screen, with the dark top bar.
 # The dark top bar across the top: mostly #1C1B19 along a row through it.
 bar=$(convert "$OUT/6-first-start-later.png" -crop 1280x1+0+4 -depth 8 txt:- 2>/dev/null | grep -c '#1C1B19')
 if (( ${bar:-0} > 800 )); then pass "Carrel's screen came up on first start"; else flunk "Carrel's screen not up on first start ($bar bar pixels)"; fi
 if grep -q 'carrel-installer-cleanup.service: Failed\|Failed to start carrel' "$OUT/journal-first-start.txt" 2>/dev/null; then
   flunk "A Carrel service failed on first start (see journal-first-start.txt)"; else pass "No Carrel service failed on first start"; fi
+
+# --- the boot menu: Esc at the power-on screen ------------------------------------------
+if [[ $SCENARIO == usb ]]; then
+  log "Boot menu (Esc at power-on)"
+  boot menu
+  seen=0
+  for _ in $(seq 60); do   # wait for the paper power-on screen (Esc before it would open the VM's firmware setup)
+    sleep 0.5
+    if peek && paper_at 4 4; then seen=1; break; fi
+  done
+  if [[ $seen == 1 ]]; then
+    key esc; sleep 3; shot "7-boot-menu"
+    # The chosen line's highlight (a slightly darker paper band) is there.
+    if convert "$OUT/7-boot-menu.png" -depth 8 txt:- 2>/dev/null | grep -q '#E7E3DA'; then pass "Esc at power-on shows Carrel's boot menu"; else flunk "No boot menu after Esc (see 7-boot-menu.png)"; fi
+    key ret                                 # "Start Carrel"
+    sleep 90; shot "8-started-from-menu"
+    bar=$(convert "$OUT/8-started-from-menu.png" -crop 1280x1+0+4 -depth 8 txt:- 2>/dev/null | grep -c '#1C1B19')
+    if (( ${bar:-0} > 800 )); then pass "Start Carrel from the boot menu works"; else flunk "Carrel didn't start from the boot menu (see 8-started-from-menu.png)"; fi
+  else
+    flunk "Power-on screen not seen for the boot menu test"
+  fi
+  mon quit; sleep 2
+fi
 
 echo "" >> "$REPORT"
 if [[ $fail == 0 ]]; then echo "**RESULT: PASSED**" >> "$REPORT"; else echo "**RESULT: FAILED**" >> "$REPORT"; fi

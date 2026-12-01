@@ -133,7 +133,8 @@ EOF
   Locked. Last step, keyholder: make sure the Mac's FIRMWARE password is set
   (see the guide). Without it, someone could boot from a USB stick.
 
-  To get back in later: reboot, choose "Carrel maintenance (keyholder only)",
+  To get back in later: reboot, press Esc at "Press Esc for maintenance",
+  choose "Carrel maintenance (keyholder only)",
   enter user "keyholder" + the boot password, then log in as '$admin'.
 
   Reboot now:  sudo reboot

@@ -42,7 +42,7 @@ fi
 # 4. Services. Enabling doesn't start anything; the next boot does.
 systemctl daemon-reload
 systemctl set-default graphical.target >/dev/null
-systemctl enable greetd.service carrel-panel.service carrel-paper-default.service carrel-installer-cleanup.service NetworkManager.service >/dev/null 2>&1
+systemctl enable greetd.service carrel-panel.service carrel-paper-default.service carrel-installer-cleanup.service carrel-boot-screen.service NetworkManager.service >/dev/null 2>&1
 # Mac fan control only on Macs (it fails elsewhere).
 if grep -qs Apple /sys/class/dmi/id/sys_vendor; then
   systemctl enable mbpfan.service >/dev/null 2>&1 || true
@@ -62,7 +62,7 @@ systemd-tmpfiles --create --prefix /var/log/journal >/dev/null 2>&1 || true
 
 # 6. Boot screen. Rebuild the boot image only when the theme changed (it takes a while).
 mkdir -p /etc/plymouth
-printf '[Daemon]\nTheme=carrel\nShowDelay=0\n' > /etc/plymouth/plymouthd.conf
+printf '[Daemon]\nTheme=carrel\nShowDelay=0\nDeviceScale=1\n' > /etc/plymouth/plymouthd.conf
 theme_sum=$(cat /usr/share/plymouth/themes/carrel/* /etc/plymouth/plymouthd.conf | sha256sum | cut -d' ' -f1)
 if [ "$(cat "$STATE/boot-screen.sum" 2>/dev/null)" != "$theme_sum" ] && command -v update-initramfs >/dev/null; then
   if update-initramfs -u >/dev/null 2>&1; then
@@ -76,6 +76,14 @@ fi
 if [ -d /sys/firmware/efi ] && [ -d /boot/efi/EFI ]; then
   grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable >/dev/null 2>&1 \
     || echo "Carrel: couldn't copy the boot loader to the removable location (hold Option at power-on and pick EFI Boot if the Mac shows a folder)." >&2
+fi
+# Carrel's paper power-on screen and its "Start Carrel" entry. Debian's own entries go
+# away once Carrel's works (if it ever doesn't, they stay: the Mac still starts).
+/usr/lib/carrel/bin/carrel-boot-screen >/dev/null 2>&1 || echo "Carrel: couldn't make the power-on screen; the plain boot menu stays." >&2
+if [ -x /etc/grub.d/09_carrel ] && /etc/grub.d/09_carrel 2>/dev/null | grep -q "menuentry 'Start Carrel'"; then
+  chmod -x /etc/grub.d/10_linux 2>/dev/null || true
+else
+  chmod +x /etc/grub.d/10_linux 2>/dev/null || true
 fi
 if command -v update-grub >/dev/null; then
   update-grub >/dev/null 2>&1 || update-grub
