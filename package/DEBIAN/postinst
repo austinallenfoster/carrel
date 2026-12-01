@@ -22,6 +22,9 @@ if ! id "$WRITER_USER" >/dev/null 2>&1; then
 fi
 passwd -l "$WRITER_USER" >/dev/null
 usermod -aG video "$WRITER_USER"          # screen brightness keys
+# Sign in with a passkey on your phone (the browser's "use a phone" QR code) needs the
+# browser to reach Bluetooth, which Debian allows the bluetooth group.
+usermod -aG bluetooth "$WRITER_USER" 2>/dev/null || true
 gpasswd -d "$WRITER_USER" sudo >/dev/null 2>&1 || true
 
 # The keyholder's admin account (recorded once; the setup script passes it in).

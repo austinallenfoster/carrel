@@ -126,6 +126,15 @@ input type:keyboard {
 }
 EOF
 
+# --- Bluetooth on at startup (keyboards, and passkey sign-in with a phone) ----------
+if [[ -f /etc/bluetooth/main.conf ]] && ! grep -q '^AutoEnable *= *true' /etc/bluetooth/main.conf; then
+  if grep -q '^#\? *AutoEnable' /etc/bluetooth/main.conf; then
+    sed -i 's/^#\? *AutoEnable.*/AutoEnable=true/' /etc/bluetooth/main.conf
+  else
+    printf '\n[Policy]\nAutoEnable=true\n' >> /etc/bluetooth/main.conf
+  fi
+fi
+
 # --- app switcher ------------------------------------------------------------------
 # Each app gets its own screen (a sway workspace named after it); its window always opens there.
 # Cmd+Tab (Alt+Tab on a PC keyboard) goes to the next app.
