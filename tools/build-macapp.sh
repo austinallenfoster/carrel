@@ -53,6 +53,14 @@ for k in model macos supported reason filevault store fs free_gb power existing;
   grep -q "^$k=" <<<"$check" || die "helper check is missing $k"
 done
 
+echo "== Screens (drawn to build/macapp/screens)"
+mkdir -p "$OUT/screens"
+"$APP/Contents/MacOS/Install Carrel" --screenshots "$PWD/$OUT/screens" > "$OUT/screens.txt" 2>&1 &
+pid=$!
+for _ in $(seq 1 60); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+kill "$pid" 2>/dev/null || true
+ls "$OUT/screens"
+
 echo "== Disk image"
 stage="$OUT/dmg"; mkdir -p "$stage"
 cp -R "$APP" "$stage/"

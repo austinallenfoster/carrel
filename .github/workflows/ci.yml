@@ -111,6 +111,11 @@ jobs:
         with:
           name: macapp
           path: dist/Install-Carrel-*.dmg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macapp-screens
+          path: build/macapp/screens
 
   iso-test:
     needs: iso
@@ -165,13 +170,13 @@ jobs:
           gh release upload "v$v" dist/carrel-os-"$v"-source.tar.part-* "dist/carrel-os-$v-SOURCES.txt" --clobber
 
   results:
-    needs: [vm, iso-test]
+    needs: [vm, iso-test, macapp]
     if: always()
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: "{vm,iso}-*"
+          pattern: "{vm,iso,macapp}-*"
           path: results
       - name: Publish to the ci-results branch
         run: |

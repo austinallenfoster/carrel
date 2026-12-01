@@ -27,6 +27,7 @@ typedef NS_ENUM(NSInteger, Stage) { StageWelcome, StageChecking, StageProblem, S
 @property (strong) NSURLSessionDownloadTask *task;
 @property (copy) NSString *version, *isoSHA, *isoPath;
 @property (assign) BOOL selftest;
+@property (copy) NSString *shotsDir;
 @end
 
 @implementation AppDelegate
@@ -141,9 +142,37 @@ typedef NS_ENUM(NSInteger, Stage) { StageWelcome, StageChecking, StageProblem, S
     });
 }
 
+// --screenshots DIR: draws every screen to DIR/<n>-<name>.png (for CI; changes nothing).
+- (void)shot:(NSString *)name {
+    NSView *v = self.window.contentView;
+    [v layoutSubtreeIfNeeded];
+    NSBitmapImageRep *rep = [v bitmapImageRepForCachingDisplayInRect:v.bounds];
+    [v cacheDisplayInRect:v.bounds toBitmapImageRep:rep];
+    NSData *png = [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+    [png writeToFile:[self.shotsDir stringByAppendingPathComponent:[name stringByAppendingString:@".png"]] atomically:YES];
+}
+
+- (void)screenshots {
+    [self welcome]; [self shot:@"1-welcome"];
+    self.check = @{@"supported": @"yes", @"filevault": @"on", @"free_gb": @"50"}; [self judge]; [self shot:@"2-filevault"];
+    self.check = @{@"supported": @"no", @"reason": @"Apple silicon Macs (M1 and later) can't run Carrel."}; [self judge]; [self shot:@"3-unsupported"];
+    self.check = @{@"supported": @"yes", @"filevault": @"off", @"free_gb": @"50", @"power": @"battery"}; [self judge]; [self shot:@"4-warning"];
+    [self show:StageDownloading title:@"Downloading Carrel…" body:@"" primary:nil secondary:@"Cancel"];
+    [self URLSession:self.session downloadTask:self.task didWriteData:0 totalBytesWritten:600000000 totalBytesExpectedToWrite:1400000000];
+    [self shot:@"5-downloading"];
+    [self show:StagePreparing title:@"Making room for the installer…"
+          body:@"Type this Mac's password when asked.\n\nThis shrinks macOS a little and copies the Carrel installer "
+               @"into the space. It takes a few minutes; your files aren't touched." primary:nil secondary:nil];
+    [self shot:@"6-preparing"];
+    [self done]; [self shot:@"7-done"];
+    [self fail:@"Couldn't make room for the installer: macOS couldn't make room on the drive\n\nNothing was erased."]; [self shot:@"8-error"];
+    printf("screenshots written\n");
+    [NSApp terminate:nil];
+}
+
 - (void)judge {
     NSDictionary *c = self.check;
-    if (self.selftest) {
+    if (self.selftest && !self.shotsDir) {
         printf("selftest: check %s\n", c.description.UTF8String);
         printf("selftest ok\n");
         [NSApp terminate:nil];
@@ -351,8 +380,12 @@ typedef NS_ENUM(NSInteger, Stage) { StageWelcome, StageChecking, StageProblem, S
     NSDictionary *info = [NSBundle mainBundle].infoDictionary;
     self.version = info[@"CarrelVersion"] ?: @"?";
     self.isoSHA = info[@"CarrelISOSHA256"] ?: @"";
-    self.selftest = [[NSProcessInfo processInfo].arguments containsObject:@"--selftest"];
+    NSArray *args = [NSProcessInfo processInfo].arguments;
+    self.selftest = [args containsObject:@"--selftest"];
+    NSUInteger i = [args indexOfObject:@"--screenshots"];
+    if (i != NSNotFound && i + 1 < args.count) self.shotsDir = args[i + 1];
     [self buildWindow];
+    if (self.shotsDir) { [self screenshots]; return; }
     if (self.selftest) { [self runCheck]; return; }
     [self welcome];
     [self.window makeKeyAndOrderFront:nil];
