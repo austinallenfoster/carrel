@@ -97,7 +97,7 @@ jobs:
   macapp:
     # The Mac app (Install-Carrel-<version>.dmg), built and self-tested on a Mac.
     needs: iso
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
