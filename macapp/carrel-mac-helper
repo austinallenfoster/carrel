@@ -1,0 +1,132 @@
+#!/bin/bash
+# Install Carrel (Mac app) helper. Runs on macOS 10.13 and later; plain bash 3.2.
+#
+#   carrel-mac-helper check
+#       Looks at this Mac and prints key=value lines (nothing is changed):
+#       model, macos, supported (yes / untested / no), reason, filevault (on/off),
+#       store (the disk partition macOS lives on), fs (apfs/hfs), corestorage (yes/no),
+#       free_gb, power (ac/battery), existing (yes if CARRELINST is already there)
+#
+#   carrel-mac-helper prepare ISO PAYLOAD_DIR          (as root: the app asks for the password)
+#       Makes the installer partition: shrinks macOS by INST_GB, adds a FAT32 partition named
+#       CARRELINST in the freed space, and copies the boot files and the image onto it
+#       (the image as carrel-os.iso). Prints progress lines; "ok" at the end, or "error: ...".
+#
+# After that, restart holding Option and pick "EFI Boot": the Carrel installer replaces
+# macOS and keeps CARRELINST until Carrel's first start, which removes it.
+set -u
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+INST_GB=4
+LABEL=CARRELINST
+
+say() { echo "$*"; }
+err() { echo "error: $*"; exit 1; }
+size_bytes() {   # disk identifier -> size in bytes
+  local f; f=$(mktemp /tmp/carrel.XXXXXX)
+  diskutil info -plist "$1" > "$f" 2>/dev/null
+  /usr/libexec/PlistBuddy -c "Print :TotalSize" "$f" 2>/dev/null || /usr/libexec/PlistBuddy -c "Print :Size" "$f" 2>/dev/null
+  rm -f "$f"
+}
+
+model() { sysctl -n hw.model 2>/dev/null; }
+supported() {   # prints "yes|untested|no<TAB>reason"
+  local m arch; m=$(model); arch=$(uname -m)
+  if [ "$arch" = arm64 ] || sysctl -n hw.optional.arm64 2>/dev/null | grep -q 1; then
+    printf 'no\tApple silicon Macs (M1 and later) can'"'"'t run Carrel.'; return
+  fi
+  case $m in
+    MacBookAir[4-7],*) printf 'yes\tMacBook Air (2011-2017).' ;;
+    MacBookPro9,*|MacBookPro10,*|MacBookPro11,*|MacBookPro12,*) printf 'yes\tMacBook Pro without Touch Bar (2012-2015).' ;;
+    MacBookPro13,*|MacBookPro14,*|MacBook8,*|MacBook9,*|MacBook10,*)
+      printf 'no\tThis Mac (2016-2017 MacBook Pro or 12" MacBook) has a Wi-Fi chip and keyboard Carrel doesn'"'"'t support yet.' ;;
+    MacBookAir[8-9],*|MacBookAir10,*|MacBookPro1[5-8],*|MacBookPro16,*)
+      printf 'no\tMacs with Apple'"'"'s T2 security chip (2018 and later) can'"'"'t run Carrel.' ;;
+    *) printf 'untested\tCarrel hasn'"'"'t been tested on this Mac (%s). It may work.' "$m" ;;
+  esac
+}
+
+# The partition macOS lives on: the APFS container's physical store, or the HFS+ volume.
+macos_store() {
+  local info store
+  info=$(diskutil info / 2>/dev/null)
+  store=$(awk -F: '/APFS Physical Store/ {gsub(/ /, "", $2); print $2; exit}' <<<"$info")
+  if [ -n "$store" ]; then echo "apfs $store"; return; fi
+  store=$(awk -F: '/Device Identifier/ {gsub(/ /, "", $2); print $2; exit}' <<<"$info")
+  if diskutil cs info "$store" >/dev/null 2>&1; then echo "corestorage $store"; return; fi
+  echo "hfs $store"
+}
+
+existing_partition() { diskutil info "$LABEL" >/dev/null 2>&1; }
+
+cmd_check() {
+  local s reason sup fs store free power fv
+  s=$(supported); sup=${s%%	*}; reason=${s#*	}
+  read -r fs store <<<"$(macos_store)"
+  free=$(df -g / | awk 'NR == 2 {print $4}')
+  if pmset -g batt 2>/dev/null | grep -q "AC Power"; then power=ac; else power=battery; fi
+  if fdesetup status 2>/dev/null | grep -q "FileVault is On"; then fv=on; else fv=off; fi
+  echo "model=$(model)"
+  echo "macos=$(sw_vers -productVersion 2>/dev/null)"
+  echo "supported=$sup"
+  echo "reason=$reason"
+  echo "filevault=$fv"
+  echo "store=$store"
+  echo "fs=$fs"
+  echo "corestorage=$([ "$fs" = corestorage ] && echo yes || echo no)"
+  echo "free_gb=${free:-0}"
+  echo "power=$power"
+  echo "existing=$(existing_partition && echo yes || echo no)"
+}
+
+cmd_prepare() {
+  local iso=$1 payload=$2 fs store total newsize mnt
+  [ "$(id -u)" = 0 ] || err "needs administrator rights"
+  [ -f "$iso" ] || err "installer image not found"
+  [ -f "$payload/EFI/BOOT/BOOTX64.EFI" ] || err "installer files not found"
+  fdesetup status 2>/dev/null | grep -q "FileVault is On" && err "FileVault is on. Turn it off first."
+  read -r fs store <<<"$(macos_store)"
+  [ "$fs" = corestorage ] && err "This Mac's drive uses an older encrypted layout (Core Storage). Turn FileVault off, wait for it to finish, and try again."
+  [ -n "$store" ] || err "couldn't find the macOS partition"
+
+  if existing_partition; then
+    say "step: Using the installer partition from an earlier try"
+  else
+    say "step: Making room (shrinking macOS by $INST_GB GB)"
+    # Time Machine's local snapshots can hold on to free space; let them go first.
+    tmutil thinlocalsnapshots / 999999999999 4 >/dev/null 2>&1 || true
+    total=$(size_bytes "$store")
+    [ -n "$total" ] || err "couldn't read the size of $store"
+    newsize=$(( total - INST_GB * 1024 * 1024 * 1024 ))
+    if [ "$fs" = apfs ]; then
+      diskutil apfs resizeContainer "$store" "${newsize}B" FAT32 "$LABEL" 0 2>&1 | sed 's/^/  /' \
+        || err "macOS couldn't make room on the drive"
+    else
+      diskutil resizeVolume "$store" "${newsize}B" FAT32 "$LABEL" 0 2>&1 | sed 's/^/  /' \
+        || err "macOS couldn't make room on the drive"
+    fi
+    existing_partition || err "the installer partition wasn't created"
+  fi
+  mnt=$(diskutil info "$LABEL" | awk -F: '/Mount Point/ {sub(/^ +/, "", $2); print $2; exit}')
+  if [ -z "$mnt" ] || [ ! -d "$mnt" ]; then
+    diskutil mount "$LABEL" >/dev/null 2>&1
+    mnt=$(diskutil info "$LABEL" | awk -F: '/Mount Point/ {sub(/^ +/, "", $2); print $2; exit}')
+  fi
+  [ -n "$mnt" ] && [ -d "$mnt" ] || err "couldn't open the installer partition"
+
+  say "step: Copying the Carrel installer"
+  rm -rf "${mnt:?}/EFI" "${mnt:?}/boot" "${mnt:?}/install" "${mnt:?}/carrel-os.iso" 2>/dev/null
+  cp -R "$payload/EFI" "$payload/boot" "$payload/install" "$mnt/" || err "copying the boot files failed"
+  [ -f "$payload/README.txt" ] && cp "$payload/README.txt" "$mnt/"
+  [ -f "$payload/.VolumeIcon.icns" ] && cp "$payload/.VolumeIcon.icns" "$mnt/"
+  cp "$iso" "$mnt/carrel-os.iso" || err "copying the installer image failed"
+  sync
+  [ "$(stat -f %z "$iso")" = "$(stat -f %z "$mnt/carrel-os.iso")" ] || err "the copied image is incomplete"
+  diskutil unmount "$LABEL" >/dev/null 2>&1 || true
+  say "ok"
+}
+
+case "${1:-}" in
+  check)   cmd_check ;;
+  prepare) cmd_prepare "${2:-}" "${3:-}" ;;
+  *) sed -n '2,20p' "$0"; exit 1 ;;
+esac
