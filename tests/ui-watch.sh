@@ -24,6 +24,7 @@ while IFS= read -r line; do
       ((RANDOM % 40)) || sleep 0.05
     done < tests/fixtures/carrel-install.log
   fi
+  [[ $line == *"Menu item '"* ]] && sleep 0.4   # each installer step lasts seconds at least
   ((RANDOM % 25)) || sleep 0.05
 done < tests/fixtures/installer-syslog.txt
 for _ in $(seq 100); do kill -0 $w 2>/dev/null || break; sleep 0.1; done
