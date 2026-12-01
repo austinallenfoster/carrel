@@ -307,8 +307,8 @@ def lock_carrel(password):
     password = str(password)
     if locked():
         return {"ok": False, "error": "Carrel is already locked."}
-    if len(password) < 8:
-        return {"ok": False, "error": "Use at least 8 characters."}
+    if not password:
+        return {"ok": False, "error": "Type a password first."}
     if "\n" in password or "\r" in password:
         return {"ok": False, "error": "That password has a line break in it."}
     if not lock_lock.acquire(blocking=False):

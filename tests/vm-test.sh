@@ -114,8 +114,8 @@ lock_it() {   # command
 panel_lock() {
   log "Locking from the panel"
   local api='curl -fsS -m 300 -H "X-Writerdeck: 1" -H "Content-Type: application/json"'
-  vm "$api -d '{\"password\": \"short\"}' http://127.0.0.1:8099/api/keyholder/lock" > "$OUT/panel-lock-short.json" 2>&1
-  if grep -q '"ok": false' "$OUT/panel-lock-short.json"; then pass "Panel refuses a too-short keyholder password"; else flunk "Panel accepted a too-short password"; fi
+  vm "$api -d '{\"password\": \"\"}' http://127.0.0.1:8099/api/keyholder/lock" > "$OUT/panel-lock-empty.json" 2>&1
+  if grep -q '"ok": false' "$OUT/panel-lock-empty.json"; then pass "Panel refuses an empty keyholder password"; else flunk "Panel accepted an empty password"; fi
   vm "$api -d '{\"password\": \"admin-pass\"}' http://127.0.0.1:8099/api/keyholder/lock" > "$OUT/panel-lock.json" 2>&1
   if grep -q '"locked": true' "$OUT/panel-lock.json" && vm "sudo grep -q password_pbkdf2 /boot/grub/grub.cfg"; then
     pass "Keyholder lock set from the panel"; else flunk "Panel lock failed (see panel-lock.json)"; fi
