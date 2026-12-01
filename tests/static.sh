@@ -12,7 +12,7 @@ check() { if "$@"; then echo "  ok: $*"; else echo "  FAILED: $*"; fail=1; fi; }
 
 step "Shell scripts (bash -n, shellcheck)"
 shell_files=(carrel-setup.sh tools/build-deb.sh tests/*.sh "$P"/usr/sbin/carrel "$P"/usr/lib/carrel/carrel-apply
-  "$P"/usr/lib/carrel/migrate-from-script "$P"/usr/lib/carrel/installer-cleanup tools/build-iso.sh "$P"/DEBIAN/postinst "$P"/DEBIAN/prerm "$P"/DEBIAN/postrm
+  "$P"/usr/lib/carrel/migrate-from-script "$P"/usr/lib/carrel/installer-cleanup tools/build-iso.sh tools/build-sources.sh tools/build-macapp.sh macapp/carrel-mac-helper "$P"/DEBIAN/postinst "$P"/DEBIAN/prerm "$P"/DEBIAN/postrm
   "$P"/usr/lib/carrel/apps.sh "$P"/usr/lib/carrel/bin/carrel-{session,start,switch,app,panel,watch,paper} "$P"/usr/lib/systemd/system-sleep/carrel-wifi
   "$P"/etc/grub.d/42_carrel_maintenance)
 for f in "${shell_files[@]}"; do

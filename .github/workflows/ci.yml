@@ -87,6 +87,30 @@ jobs:
             dist/carrel-os-*.iso.sha256
             dist/carrel-mac-payload-*.tar.gz
           compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iso-small
+          path: |
+            dist/carrel-os-*.iso.sha256
+            dist/carrel-mac-payload-*.tar.gz
+
+  macapp:
+    # The Mac app (Install-Carrel-<version>.dmg), built and self-tested on a Mac.
+    needs: iso
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: iso-small
+          path: dist
+      - name: Build and self-test the Mac app
+        run: tools/build-macapp.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macapp
+          path: dist/Install-Carrel-*.dmg
 
   iso-test:
     needs: iso
@@ -167,7 +191,7 @@ jobs:
   release:
     # Publishes a release for the version in VERSION, once its tests pass, if that
     # version isn't released yet. (The tag is created here, on GitHub's side.)
-    needs: [vm, iso-test]
+    needs: [vm, iso-test, macapp]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     steps:
@@ -180,6 +204,10 @@ jobs:
         with:
           name: iso
           path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: macapp
+          path: dist
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -187,9 +215,9 @@ jobs:
           v=$(cat VERSION)
           test -f "dist/carrel_${v}_all.deb"
           grep -qx "CARREL_VERSION=\"$v\"" carrel-setup.sh
-          ( cd dist && sha256sum "carrel_${v}_all.deb" "carrel-os-${v}.iso" "carrel-mac-payload-${v}.tar.gz" ) > SHA256SUMS
+          ( cd dist && sha256sum "carrel_${v}_all.deb" "carrel-os-${v}.iso" "carrel-mac-payload-${v}.tar.gz" "Install-Carrel-${v}.dmg" ) > SHA256SUMS
           sha256sum carrel-setup.sh >> SHA256SUMS
-          files=("dist/carrel_${v}_all.deb" carrel-setup.sh SHA256SUMS "dist/carrel-os-${v}.iso" "dist/carrel-mac-payload-${v}.tar.gz")
+          files=("dist/carrel_${v}_all.deb" carrel-setup.sh SHA256SUMS "dist/carrel-os-${v}.iso" "dist/carrel-mac-payload-${v}.tar.gz" "dist/Install-Carrel-${v}.dmg")
           case "$GITHUB_REF_NAME" in main|package) final=1 ;; *) final=0 ;; esac
           state=$(gh release view "v$v" --json isPrerelease --jq '.isPrerelease' 2>/dev/null || echo none)
           if [ "$state" = false ]; then echo "Carrel $v is already released"; exit 0; fi
