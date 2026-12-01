@@ -21,6 +21,8 @@ else
   log "no Wi-Fi driver folder found"
 fi
 log "installing Carrel into the new system"
+mkdir -p /target/var/log/installer
+cp /var/log/carrel-ui*.log /target/var/log/installer/ 2>/dev/null || true
 folders=$repo
 [ -f "/target$wifi/Packages.gz" ] && folders="$repo $wifi"
 if in-target env CARREL_OFFLINE_REPO="$folders" CARREL_ADMIN_USER=keeper \

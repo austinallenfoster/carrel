@@ -138,6 +138,10 @@ if [[ -n $rs && -n $rz ]]; then
   df_ "cat /var/log/carrel-install.log" > "$OUT/carrel-install.log"
   df_ "cat /var/log/installer/syslog" > "$OUT/installer-syslog.txt"
   [[ -s $OUT/installer-syslog.txt ]] || df_ "cat /var/log/installer/syslog-carrel-failed" > "$OUT/installer-syslog.txt"
+  for f in carrel-ui carrel-ui-failed carrel-ui-failed-noudev; do
+    df_ "cat /var/log/installer/$f.log" > "$OUT/installer-$f.log" 2>/dev/null || true
+    [[ -s $OUT/installer-$f.log ]] || rm -f "$OUT/installer-$f.log"
+  done
   grep -E 'carrel|partman-auto|iso-scan' "$OUT/installer-syslog.txt" | grep -v 'kernel:' | tail -n 60 > "$OUT/installer-carrel-lines.txt" || true
   status=$(df_ "cat /var/lib/dpkg/status")
   if grep -A2 -x 'Package: carrel' <<<"$status" | grep -q 'install ok installed'; then pass "Carrel $(grep -A8 -x 'Package: carrel' <<<"$status" | sed -n 's/^Version: //p') installed"; else flunk "Carrel not installed (see carrel-install.log)"; fi
