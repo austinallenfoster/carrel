@@ -14,7 +14,7 @@
 #
 # After that, restart holding Option and pick "EFI Boot": the Carrel installer replaces
 # macOS and keeps CARRELINST until Carrel's first start, which removes it.
-set -u
+set -u -o pipefail
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 INST_GB=4
 LABEL=CARRELINST

@@ -303,19 +303,30 @@ typedef NS_ENUM(NSInteger, Stage) { StageWelcome, StageChecking, StageProblem, S
     NSString *cmd = [NSString stringWithFormat:@"/bin/bash %@ prepare %@ %@ 2>&1",
                      [self q:[self helper]], [self q:self.isoPath], [self q:[self payload]]];
     NSString *script = [NSString stringWithFormat:
-        @"do shell script \"%@\" with prompt \"Install Carrel needs your password to make room for the installer.\" with administrator privileges",
+        // Making room can take a while (macOS checks the drive), so no 2-minute AppleScript timeout;
+        // and keep the helper's line breaks as they are.
+        @"with timeout of 7200 seconds\n"
+        @"do shell script \"%@\" with prompt \"Install Carrel needs your password to make room for the installer.\" with administrator privileges without altering line endings\n"
+        @"end timeout",
         [[cmd stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"] stringByReplacingOccurrencesOfString:@"\"" withString:@"\\\""]];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         int status = 0;
         NSString *out = [self run:@"/usr/bin/osascript" args:@[@"-e", script] status:&status];
         dispatch_async(dispatch_get_main_queue(), ^{
-            NSArray *lines = [[out stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]
+            NSString *text = [out stringByReplacingOccurrencesOfString:@"\r" withString:@"\n"];
+            // Keep what happened, for support: ~/Library/Logs/Install Carrel.log
+            NSString *logPath = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Logs/Install Carrel.log"];
+            [[NSString stringWithFormat:@"%@\n%@\n(exit %d)\n", [NSDate date], text, status]
+                writeToFile:logPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
+            NSArray *lines = [[text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]
                               componentsSeparatedByString:@"\n"];
             NSString *last = lines.lastObject ?: @"";
             if (status == 0 && [last isEqual:@"ok"]) { [self done]; return; }
             if ([out containsString:@"User canceled"] || [out containsString:@"-128"]) { [self judge]; return; }
-            NSString *why = last;
+            NSString *why = nil;
             for (NSString *l in lines) if ([l hasPrefix:@"error: "]) why = [l substringFromIndex:7];
+            if (!why && [text containsString:@"-1712"]) why = @"macOS took too long to answer.";
+            if (!why) why = [NSString stringWithFormat:@"the helper stopped early (last message: %@)", last];
             [self fail:[NSString stringWithFormat:@"Couldn't make room for the installer: %@\n\nNothing was erased.", why]];
         });
     });
