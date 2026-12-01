@@ -4,6 +4,6 @@ set -e
 if [ "$1" = remove ]; then
   systemctl disable carrel-panel.service carrel-paper-default.service carrel-installer-cleanup.service carrel-boot-screen.service >/dev/null 2>&1 || true
   # Debian's own boot entries back (Carrel's go with the package).
-  chmod +x /etc/grub.d/10_linux 2>/dev/null || true
+  chmod +x /etc/grub.d/10_linux /etc/grub.d/30_uefi-firmware 2>/dev/null || true
 fi
 exit 0

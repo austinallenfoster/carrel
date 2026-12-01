@@ -218,7 +218,8 @@ if [[ $SCENARIO == usb ]]; then
   if [[ $seen == 1 ]]; then
     key esc; sleep 3; shot "7-boot-menu"
     # The chosen line's highlight (a slightly darker paper band) is there.
-    if convert "$OUT/7-boot-menu.png" -depth 8 txt:- 2>/dev/null | grep -q '#E7E3DA'; then pass "Esc at power-on shows Carrel's boot menu"; else flunk "No boot menu after Esc (see 7-boot-menu.png)"; fi
+    hl=$(convert "$OUT/7-boot-menu.png" -depth 8 txt:- 2>/dev/null | grep -c '#E7E3DA' || true)
+    if (( ${hl:-0} > 1000 )); then pass "Esc at power-on shows Carrel's boot menu"; else flunk "No boot menu after Esc (see 7-boot-menu.png)"; fi
     key ret                                 # "Start Carrel"
     sleep 90; shot "8-started-from-menu"
     bar=$(convert "$OUT/8-started-from-menu.png" -crop 1280x1+0+4 -depth 8 txt:- 2>/dev/null | grep -c '#1C1B19')
