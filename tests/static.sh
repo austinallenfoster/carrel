@@ -25,6 +25,13 @@ for f in iso/carrel/*.sh iso/carrel-ui/*.sh; do check sh -n "$f"; done
 check shellcheck -s sh -S warning -e SC1091 iso/carrel/*.sh iso/carrel-ui/*.sh
 check grep -q 'preseed/late_command string sh /cdrom/carrel/late.sh' iso/preseed.cfg
 check tests/ui-watch.sh
+if [[ -f /usr/include/png.h ]]; then   # the install screen draws (built as tools/build-iso.sh does)
+  check gcc -O2 -Wall -Werror -o "${TMPDIR:-/tmp}/carrel-screen" iso/carrel-ui/src/carrel-screen.c -lpng16 -lz -lm
+  for c in q c "s:apps p:60"; do
+    # shellcheck disable=SC2086
+    check "${TMPDIR:-/tmp}/carrel-screen" render iso/carrel-ui/theme "${TMPDIR:-/tmp}/screen.ppm" 1440 900 $c
+  done
+fi
 for f in logo track fill quill msg-question msg-cancelled msg-footer msg-start msg-erase msg-system msg-boot msg-apps msg-wifi msg-finish msg-done; do
   check test -s "iso/carrel-ui/theme/$f.png"
 done

@@ -61,6 +61,7 @@ log "Packages for the offline install (Debian container)"
 rm -rf "$WORK/repo" "$WORK/wifi" "$WORK/udeb" "$WORK/hd-media" "$WORK/notices" "$WORK/ui"
 mkdir -p "$WORK/repo" "$WORK/wifi" "$WORK/udeb" "$WORK/hd-media" "$WORK/notices" "$WORK/ui"
 cp "$DEB" "$WORK/carrel.deb"
+cp iso/carrel-ui/src/carrel-screen.c "$WORK/carrel-screen.c"
 docker run --rm -e ABI="$abi" -e MIRROR="$MIRROR" -e HOST_UID="$(id -u)" \
   -v "$WORK:/work" debian:trixie bash -euo pipefail -c '
   rm -f /etc/apt/sources.list /etc/apt/sources.list.d/*
@@ -105,32 +106,18 @@ docker run --rm -e ABI="$abi" -e MIRROR="$MIRROR" -e HOST_UID="$(id -u)" \
     sum=$(grep " ./hd-media/$x\$" /tmp/SHA256SUMS | cut -d" " -f1)
     echo "$sum  /work/hd-media/$x" | sha256sum -c --quiet -
   done
-  # The install screen (iso/carrel-ui): Plymouth, its picture plugin, its graphics drivers,
-  # the libraries those need (all but the C library, which the installer has) and the keyboard
-  # layouts. It runs over the installer from a folder of its own, so it never replaces any of
-  # the installer'"'"'s own files.
-  DEBIAN_FRONTEND=noninteractive apt-get -qq install -y --no-install-recommends plymouth xkb-data >/dev/null 2>&1
-  pd=/usr/lib/x86_64-linux-gnu/plymouth
-  ui=/tmp/ui; rm -rf $ui; mkdir -p $ui/bin $ui/lib $ui/plugins/renderers
-  cp /usr/sbin/plymouthd /usr/bin/plymouth $ui/bin/
-  cp $pd/script.so $ui/plugins/
-  cp $pd/renderers/drm.so $pd/renderers/frame-buffer.so $ui/plugins/renderers/
-  for f in $ui/bin/* $ui/plugins/*.so $ui/plugins/renderers/*.so; do ldd "$f"; done \
-    | awk "/=> \//{print \$3}" | sort -u \
-    | grep -vE "/(libc|libm|libpthread|libdl|librt|libresolv|ld-linux-x86-64)\.so" > /tmp/uilibs
-  while read -r l; do cp -L "$l" $ui/lib/; done < /tmp/uilibs
-  cp -a /usr/share/X11/xkb $ui/xkb
-  tar -C $ui -czf /work/ui/plymouth.tar.gz .
-  echo "install screen: $(ls $ui/lib | wc -l) libraries, $(du -h /work/ui/plymouth.tar.gz | cut -f1)"
-  # Which Debian packages those came from: for the notices, and for the source bundle.
-  { for f in /usr/sbin/plymouthd /usr/bin/plymouth $pd/script.so $pd/renderers/drm.so $pd/renderers/frame-buffer.so $(cat /tmp/uilibs); do
-      r=$(readlink -f "$f"); { dpkg -S "$r" 2>/dev/null || dpkg -S "${r#/usr}"; } | cut -d: -f1
-    done; echo xkb-data; } | sort -u > /tmp/uipkgs
-  dpkg-query -W -f "Package: \${Package}\nVersion: \${Version}\nSource: \${source:Package} (\${source:Version})\n\n" $(cat /tmp/uipkgs) \
+  # The install screen (iso/carrel-ui): carrel-screen, built here against the release'"'"'s own
+  # C library, libpng and zlib, statically, so it runs inside the installer as it is.
+  apt-get -qq install -y --no-install-recommends gcc libc6-dev libpng-dev zlib1g-dev >/dev/null 2>&1
+  gcc -O2 -Wall -static -o /work/ui/carrel-screen /work/carrel-screen.c -lpng16 -lz -lm 2>&1 \
+    | grep -v "statically linked applications requires" || true
+  [ -x /work/ui/carrel-screen ] || { echo "carrel-screen did not build"; exit 1; }
+  # What went into it, for the notices and the source bundle.
+  dpkg-query -W -f "Package: \${Package}\nVersion: \${Version}\nSource: \${source:Package} (\${source:Version})\n\n" libc6-dev libpng-dev zlib1g-dev \
     | gzip -9 > /work/ui/Packages-ui.gz
-  dpkg-query -W -f "\${Package}|\${Version}|\${source:Package}\n" $(cat /tmp/uipkgs) >> /work/notices/packages.txt
+  dpkg-query -W -f "\${Package}|\${Version}|\${source:Package}\n" libc6-dev libpng-dev zlib1g-dev >> /work/notices/packages.txt
   sort -u -o /work/notices/packages.txt /work/notices/packages.txt
-  echo "install screen packages: $(paste -sd" " /tmp/uipkgs)"
+  echo "install screen: carrel-screen $(du -h /work/ui/carrel-screen | cut -f1)"
   chown -R "$HOST_UID" /work/repo /work/wifi /work/notices /work/udeb /work/hd-media /work/ui
 '
 compgen -G "$WORK/repo/linux-headers-${abi}_*.deb" >/dev/null || die "no linux-headers-$abi in the release: the image and the archive disagree (a new point release?)"
@@ -166,8 +153,10 @@ xorriso -indev "$WORK/$netinst" -outdev "$out" \
   -map "$WORK/notices/LICENSES.txt" /LICENSES.txt \
   -map "$WORK/notices/broadcom-sta-copyright" /carrel/notices/broadcom-sta-copyright \
   -map "$WORK/udeb" /carrel/udeb \
-  -map iso/carrel-ui /carrel/ui \
-  -map "$WORK/ui/plymouth.tar.gz" /carrel/ui/plymouth.tar.gz \
+  -map iso/carrel-ui/ui.sh /carrel/ui/ui.sh \
+  -map iso/carrel-ui/watch.sh /carrel/ui/watch.sh \
+  -map iso/carrel-ui/theme /carrel/ui/theme \
+  -map "$WORK/ui/carrel-screen" /carrel/ui/carrel-screen \
   -map "$WORK/ui/Packages-ui.gz" /carrel/ui/Packages-ui.gz \
   -map iso/grub-usb.cfg /boot/grub/grub.cfg \
   -map iso/grub-theme /boot/grub/carrel \
