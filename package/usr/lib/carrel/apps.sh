@@ -1,11 +1,11 @@
 # shellcheck shell=bash
-# Carrel writing apps: shared helpers for the shell scripts (sourced, not run).
+# Haint Blue writing apps: shared helpers for the shell scripts (sourced, not run).
 # Each app is described by /usr/lib/carrel/apps/<name>.conf; the keyholder's APPS setting in
-# /etc/carrel/carrel.conf says which ones this Carrel has, in switcher order.
+# /etc/carrel/carrel.conf says which ones this Haint Blue has, in switcher order.
 CARREL_APPS_DIR=${CARREL_APPS_DIR:-${CARREL_LIB_DIR:-/usr/lib/carrel}/apps}
 CARREL_CONF=${CARREL_CONF:-/etc/carrel/carrel.conf}
 
-# The apps this Carrel has, one per line (unknown names skipped; Docs if none are left).
+# The apps this Haint Blue has, one per line (unknown names skipped; Docs if none are left).
 carrel_apps() {
   local apps="" name seen=" " out=""
   # shellcheck source=/dev/null

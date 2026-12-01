@@ -1,7 +1,7 @@
 #!/bin/sh
-# Carrel's power-on screen: paper, the logo and "Press Esc for maintenance" for a moment
-# (made for this Mac's screen by carrel-boot-screen), then Carrel starts. Esc shows the
-# boot menu (Start Carrel, or the keyholder's maintenance entry) on the same paper page.
+# Haint Blue's power-on screen: paper, the logo and "Press Esc for maintenance" for a moment
+# (made for this Mac's screen by carrel-boot-screen), then Haint Blue starts. Esc shows the
+# boot menu (Start Haint Blue, or the keyholder's maintenance entry) on the same paper page.
 # Without graphics: the plain text menu, for 3 seconds.
 # (GRUB's script language has no && or ||: nested ifs.)
 set -e

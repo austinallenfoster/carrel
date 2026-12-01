@@ -1,5 +1,5 @@
 [Unit]
-Description=Carrel panel (Wi-Fi, Bluetooth, paper mode, shut down) on 127.0.0.1:8099
+Description=Haint Blue panel (Wi-Fi, Bluetooth, paper mode, shut down) on 127.0.0.1:8099
 After=NetworkManager.service
 Wants=NetworkManager.service
 

@@ -12,11 +12,11 @@ export UI=$T/ui UI_SRC=$PWD/iso/carrel-ui UI_SYSLOG=$T/syslog UI_ILOG=$T/install
 : > "$T/syslog"
 sh iso/carrel-ui/watch.sh &
 w=$!
-# Feed the logs in, a few lines at a time; Carrel's own log starts with its install step.
+# Feed the logs in, a few lines at a time; Haint Blue's own log starts with its install step.
 started=0
 while IFS= read -r line; do
   printf '%s\n' "$line" >> "$T/syslog"
-  if [[ $started = 0 && $line == *"carrel: installing Carrel into the new system"* ]]; then
+  if [[ $started = 0 && $line == *"carrel: installing Haint Blue into the new system"* ]]; then
     started=1
     while IFS= read -r l2; do
       printf "%s\n" "$l2" >> "$T/install.log"

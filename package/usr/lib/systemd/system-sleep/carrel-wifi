@@ -1,5 +1,5 @@
 #!/bin/sh
-# Carrel: reload the MacBook's Broadcom Wi-Fi driver around sleep; it's flaky on resume otherwise.
+# Haint Blue: reload the MacBook's Broadcom Wi-Fi driver around sleep; it's flaky on resume otherwise.
 lsmod 2>/dev/null | grep -q '^wl ' || [ "$1" = post ] || exit 0
 case "$1" in
   pre)  modprobe -r wl 2>/dev/null || true ;;

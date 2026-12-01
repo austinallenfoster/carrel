@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Carrel</title>
+<title>Haint Blue</title>
 <style>
-  :root { color-scheme: light dark; --bg:#f6f4ef; --fg:#1d1c1a; --mut:#6b675f; --line:#dedad1; --acc:#2f5d50; --bad:#a23b2a; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#1c1b19; --fg:#ece8df; --mut:#9b968b; --line:#34322e; --acc:#7fb8a4; --bad:#e07a66; } }
+  :root { color-scheme: light dark; --bg:#f6f4ef; --fg:#1d1c1a; --mut:#6b675f; --line:#dedad1; --acc:#2f6b70; --bad:#a23b2a; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1c1b19; --fg:#ece8df; --mut:#9b968b; --line:#34322e; --acc:#8ec5ca; --bad:#e07a66; } }
   * { box-sizing: border-box; }
   [hidden] { display:none !important; }
   body { margin:0; font:15px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
@@ -118,11 +118,11 @@
 </div>
 <div id="tab-apps" hidden>
   <section id="welcomedone" hidden>
-    <div class="status"><b>All set.</b> Your writing app is opening. When you're ready, hand Carrel to your keyholder: they lock it from the <b>Keyholder</b> tab (<kbd>⌘</kbd><kbd>⌥</kbd><kbd>W</kbd> opens this panel).</div>
+    <div class="status"><b>All set.</b> Your writing app is opening. When you're ready, hand Haint Blue to your keyholder: they lock it from the <b>Keyholder</b> tab (<kbd>⌘</kbd><kbd>⌥</kbd><kbd>W</kbd> opens this panel).</div>
     <div class="choices"><button class="primary" id="startwriting">Start writing</button></div>
   </section>
   <section id="welcome" hidden>
-    <div class="status"><b>Welcome to Carrel.</b> Which do you write in most? It opens every time you turn Carrel on.
+    <div class="status"><b>Welcome to Haint Blue.</b> Which do you write in most? It opens every time you turn Haint Blue on.
       You can switch any time with <kbd>⌘</kbd><kbd>Tab</kbd> or the names in the top bar.</div>
     <div class="choices" id="choices"></div>
   </section>
@@ -134,7 +134,7 @@
   <section id="blockedsec">
     <h2><span>Blocked recently</span><button id="blockedclear">Clear</button></h2>
     <ul id="blockedlist"><li class="meta">Nothing blocked yet.</li></ul>
-    <p class="meta wrap">Pages the lock refused to open. If an app is missing something it needs, show this list to whoever set up your Carrel.</p>
+    <p class="meta wrap">Pages the lock refused to open. If an app is missing something it needs, show this list to whoever set up your Haint Blue.</p>
   </section>
 </div>
 <div id="tab-keyholder" hidden>
@@ -142,19 +142,19 @@
     <h2><span>Lock</span></h2>
     <div class="status" id="lockstatus">Checking…</div>
     <div id="lockform" hidden>
-      <p class="meta wrap">Hand Carrel to your keyholder now. They choose one password and keep it somewhere safe (a password manager is ideal). It unlocks maintenance mode at startup, the admin account, and updates. You won't know it, and that's the point.</p>
+      <p class="meta wrap">Hand Haint Blue to your keyholder now. They choose one password and keep it somewhere safe (a password manager is ideal). It unlocks maintenance mode at startup, the admin account, and updates. You won't know it, and that's the point.</p>
       <div class="form"><input id="lockpw1" type="password" placeholder="Keyholder's password" autocomplete="off"></div>
-      <div class="form"><input id="lockpw2" type="password" placeholder="Same password again" autocomplete="off"><button class="primary" id="lockgo">Lock Carrel</button></div>
+      <div class="form"><input id="lockpw2" type="password" placeholder="Same password again" autocomplete="off"><button class="primary" id="lockgo">Lock Haint Blue</button></div>
     </div>
     <div id="fwsteps" hidden>
-      <p class="meta wrap"><b>Keyholder, one more step: the Mac's firmware password.</b> Without it, someone could start this Mac from a USB stick and get around Carrel. Skip this if you set it before installing Carrel.</p>
+      <p class="meta wrap"><b>Keyholder, one more step: the Mac's firmware password.</b> Without it, someone could start this Mac from a USB stick and get around Haint Blue. Skip this if you set it before installing Haint Blue.</p>
       <ol class="meta wrap steps-list">
         <li>Restart, then hold <kbd>⌘</kbd><kbd>⌥</kbd><kbd>R</kbd> until a spinning globe appears (Internet Recovery; it needs Wi-Fi, and you'll be asked to join a network).</li>
         <li>When the Utilities window appears, open the <b>Utilities</b> menu at the top and choose <b>Firmware Password Utility</b>.</li>
         <li>Choose <b>Turn On Firmware Password</b>, type a password twice (it can be the same one), and click <b>Set Password</b>.</li>
-        <li>Quit, then choose <b>Restart</b> from the Apple menu. Carrel starts as usual.</li>
+        <li>Quit, then choose <b>Restart</b> from the Apple menu. Haint Blue starts as usual.</li>
       </ol>
-      <p class="meta wrap">To get into maintenance mode later: at startup press <b>Esc</b> while "Press Esc for maintenance" shows, choose <b>Carrel maintenance</b>, sign in as <b>keyholder</b> with the password, then log in as <b id="adminname">the admin</b> with the same password.</p>
+      <p class="meta wrap">To get into maintenance mode later: at startup press <b>Esc</b> while "Press Esc for maintenance" shows, choose <b>Haint Blue maintenance</b>, sign in as <b>keyholder</b> with the password, then log in as <b id="adminname">the admin</b> with the same password.</p>
     </div>
   </section>
   <section>
@@ -164,7 +164,7 @@
   <section id="updinstall" hidden>
     <h2><span>Install it</span></h2>
     <p class="meta wrap" id="updwho">Your keyholder types their password to install it. It takes 5 to 20 minutes;
-      keep Carrel plugged in and on Wi-Fi. You can keep writing meanwhile.</p>
+      keep Haint Blue plugged in and on Wi-Fi. You can keep writing meanwhile.</p>
     <div class="form"><input id="updpass" type="password" placeholder="Keyholder's password" autocomplete="off">
       <button class="primary" id="updgo">Install</button></div>
   </section>
@@ -179,7 +179,7 @@
 </div>
 <div id="tab-shortcuts" hidden>
   <section>
-    <h2><span>Carrel</span></h2>
+    <h2><span>Haint Blue</span></h2>
     <table class="keys">
       <tr><td><kbd>⌘</kbd><kbd>⌥</kbd><kbd>W</kbd></td><td>Open or close this panel (Wi-Fi, Bluetooth, shortcuts)</td></tr>
       <tr><td><kbd>⌘</kbd><kbd>⌥</kbd><kbd>E</kbd></td><td>Paper mode on or off</td></tr>
@@ -189,7 +189,7 @@
       <tr><td>✕ Close</td><td>In the top bar: closes a pop-up window and leaves your writing alone</td></tr>
       <tr><td>Close the lid</td><td>Sleep. Open it to pick up where you left off</td></tr>
       <tr><td>Hold power</td><td>Shut down (or use Restart or Shut down below)</td></tr>
-      <tr><td>The quill</td><td>Top left of the bar: opens this panel</td></tr>
+      <tr><td>The ghost</td><td>Top left of the bar: opens this panel</td></tr>
       <tr><td><kbd>F1</kbd> <kbd>F2</kbd></td><td>Screen brightness</td></tr>
       <tr><td><kbd>F5</kbd> <kbd>F6</kbd></td><td>Keyboard light</td></tr>
     </table>
@@ -216,7 +216,7 @@
   <section>
     <h2><span>Moving around</span></h2>
     <table class="keys">
-      <tr><td><kbd>⌘</kbd><kbd>←</kbd> <kbd>⌘</kbd><kbd>→</kbd></td><td>Jump one word (on Carrel, ⌘ works like a PC's Ctrl key)</td></tr>
+      <tr><td><kbd>⌘</kbd><kbd>←</kbd> <kbd>⌘</kbd><kbd>→</kbd></td><td>Jump one word (on Haint Blue, ⌘ works like a PC's Ctrl key)</td></tr>
       <tr><td><kbd>fn</kbd><kbd>←</kbd> <kbd>fn</kbd><kbd>→</kbd></td><td>Start or end of the line</td></tr>
       <tr><td><kbd>fn</kbd><kbd>↑</kbd> <kbd>fn</kbd><kbd>↓</kbd></td><td>Page up or down</td></tr>
       <tr><td><kbd>⌘</kbd><kbd>fn</kbd><kbd>←</kbd> <kbd>⌘</kbd><kbd>fn</kbd><kbd>→</kbd></td><td>Top or bottom of the document</td></tr>
@@ -224,8 +224,8 @@
     </table>
   </section>
   <section>
-    <h2><span>About Carrel</span></h2>
-    <p class="meta wrap">Carrel is free software, made from Debian and other open-source projects.
+    <h2><span>About Haint Blue</span></h2>
+    <p class="meta wrap">Haint Blue is free software, made from Debian and other open-source projects.
       <a href="/notices">Open source notices</a></p>
   </section>
 </div>
@@ -460,7 +460,7 @@ async function refreshKeyholder() {
     $("lockform").hidden = true;
     $("fwsteps").hidden = false;
   } else {
-    $("lockstatus").innerHTML = "<b>Not locked yet.</b> Until your keyholder locks it, anyone at this Mac could change Carrel's settings.";
+    $("lockstatus").innerHTML = "<b>Not locked yet.</b> Until your keyholder locks it, anyone at this Mac could change Haint Blue's settings.";
     $("lockform").hidden = false;
     $("fwsteps").hidden = true;
   }
@@ -496,17 +496,17 @@ async function refreshUpdate(check) {
   const st = $("updstatus");
   let html;
   if (u.running) {
-    html = `<b>Installing Carrel ${esc(u.available || "")}…</b> Keep Carrel plugged in. You can keep writing.`;
+    html = `<b>Installing Haint Blue ${esc(u.available || "")}…</b> Keep Haint Blue plugged in. You can keep writing.`;
   } else if (u.result === 0) {
     html = `<b>Update installed.</b> Restart to finish. <button class="primary" id="updrestart" style="float:right">Restart now</button>`;
   } else if (u.result != null && u.result !== 0) {
-    html = `<b class="err">The update stopped.</b> Carrel ${esc(u.installed)} still opens as usual. Your keyholder can try again below, or look at it in Carrel maintenance (sudo carrel doctor).`;
+    html = `<b class="err">The update stopped.</b> Haint Blue ${esc(u.installed)} still opens as usual. Your keyholder can try again below, or look at it in Haint Blue maintenance (sudo carrel doctor).`;
   } else if (u.available) {
-    html = `<b>Carrel ${esc(u.available)} is available.</b> You have ${esc(u.installed)}.<br><span class="meta">Fingerprint ${esc(u.fingerprint)}</span>`;
+    html = `<b>Haint Blue ${esc(u.available)} is available.</b> You have ${esc(u.installed)}.<br><span class="meta">Fingerprint ${esc(u.fingerprint)}</span>`;
   } else if (u.error) {
-    html = `Carrel ${esc(u.installed)}. <span class="err">${esc(u.error)}</span> <button id="updcheck" style="float:right">Check again</button>`;
+    html = `Haint Blue ${esc(u.installed)}. <span class="err">${esc(u.error)}</span> <button id="updcheck" style="float:right">Check again</button>`;
   } else {
-    html = `<b>Carrel ${esc(u.installed)} is up to date.</b>${u.checked ? ' <span class="meta">Checked ' + new Date(u.checked * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "</span>" : ""} <button id="updcheck" style="float:right">Check now</button>`;
+    html = `<b>Haint Blue ${esc(u.installed)} is up to date.</b>${u.checked ? ' <span class="meta">Checked ' + new Date(u.checked * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "</span>" : ""} <button id="updcheck" style="float:right">Check now</button>`;
   }
   st.innerHTML = html;
   if ($("updcheck")) $("updcheck").onclick = async () => { st.textContent = "Checking…"; updChecked = false; refreshUpdate(true); };
@@ -514,7 +514,7 @@ async function refreshUpdate(check) {
   $("updinstall").hidden = !(u.available && !u.running && u.result !== 0);
   // Not locked yet: there's no keyholder password to ask for.
   $("updpass").hidden = !u.locked;
-  if (!u.locked) $("updwho").textContent = "It takes 5 to 20 minutes; keep Carrel plugged in and on Wi-Fi. You can keep writing meanwhile.";
+  if (!u.locked) $("updwho").textContent = "It takes 5 to 20 minutes; keep Haint Blue plugged in and on Wi-Fi. You can keep writing meanwhile.";
   if (u.available && u.result != null && u.result !== 0) $("updinstall").hidden = false;
   $("updprogress").hidden = !u.log.length;
   $("updlog").textContent = u.log.join("\n");

@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  carrel-setup.sh — install or update Carrel: a locked-down writerdeck. Turns a
+#  carrel-setup.sh — install or update Haint Blue: a locked-down writerdeck. Turns a
 #  fresh Debian 13 install into a laptop that opens Google Docs and nothing else.
 #
-#    sudo bash carrel-setup.sh install       Install Carrel (or update it).
+#    sudo bash carrel-setup.sh install       Install Haint Blue (or update it).
 #
 #  After that, the `carrel` command does the rest:
 #    sudo carrel lock      Keyholder sets the passwords. Run last.
 #    sudo carrel doctor    Health check.
-#    sudo carrel update    Download and install the newest Carrel.
+#    sudo carrel update    Download and install the newest Haint Blue.
 #
-#  Carrel itself is a Debian package (carrel_<version>_all.deb) published with
+#  Haint Blue itself is a Debian package (carrel_<version>_all.deb) published with
 #  each release at https://github.com/austinallenfoster/carrel/releases
 # =============================================================================
 set -euo pipefail
 
-CARREL_VERSION="1.10"
+CARREL_VERSION="1.11"
 RELEASES="https://github.com/austinallenfoster/carrel/releases/download"
 DEB_NAME="carrel_${CARREL_VERSION}_all.deb"
 CACHE=/var/cache/carrel
 # For testing: CARREL_DEB=/path/to/carrel.deb installs that file instead of downloading.
 CARREL_DEB=${CARREL_DEB:-}
-# The Carrel installer image: CARREL_OFFLINE_REPO="/dir [/dir...]" installs everything from the
+# The Haint Blue installer image: CARREL_OFFLINE_REPO="/dir [/dir...]" installs everything from the
 # package folders it carries (no internet needed: the main folder, plus the Wi-Fi driver folder,
 # which is kept separate), and CARREL_ADMIN_USER names the keyholder account.
 CARREL_OFFLINE_REPO=${CARREL_OFFLINE_REPO:-}
@@ -61,7 +61,7 @@ cmd_install() {
   local admin; admin=$(admin_user)
   # shellcheck disable=SC1091
   . /etc/os-release
-  [[ ${ID:-} == debian ]] || die "Carrel expects Debian (found: ${ID:-unknown})."
+  [[ ${ID:-} == debian ]] || die "Haint Blue expects Debian (found: ${ID:-unknown})."
   local codename=${VERSION_CODENAME:-trixie}
   [[ $codename == trixie ]] || warn "Written for Debian 13 (trixie); you have '$codename'. Continuing anyway."
   if [[ -z $CARREL_OFFLINE_REPO ]]; then
@@ -72,7 +72,7 @@ cmd_install() {
       [[ -f $r/Packages.gz ]] || die "No package folder at $r"
       [[ -f $r/carrel_${CARREL_VERSION}_all.deb ]] && CARREL_DEB=$r/carrel_${CARREL_VERSION}_all.deb
     done
-    [[ -n $CARREL_DEB ]] || die "The package folders don't have Carrel $CARREL_VERSION"
+    [[ -n $CARREL_DEB ]] || die "The package folders don't have Haint Blue $CARREL_VERSION"
   fi
 
   say "1/4  Turning on the software sources the Wi-Fi driver needs (contrib, non-free)"
@@ -93,17 +93,17 @@ Components: main contrib non-free non-free-firmware
 Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 EOF
 
-  say "2/4  Getting Carrel $CARREL_VERSION"
+  say "2/4  Getting Haint Blue $CARREL_VERSION"
   mkdir -p "$CACHE"
   local deb="$CACHE/$DEB_NAME"
   if [[ -n $CARREL_DEB ]]; then
     cp "$CARREL_DEB" "$deb"
   else
-    download "$RELEASES/v$CARREL_VERSION/$DEB_NAME" "$deb" || die "Couldn't download Carrel $CARREL_VERSION. Check the internet connection and try again."
+    download "$RELEASES/v$CARREL_VERSION/$DEB_NAME" "$deb" || die "Couldn't download Haint Blue $CARREL_VERSION. Check the internet connection and try again."
   fi
   [[ $(dpkg-deb -f "$deb" Package 2>/dev/null) == carrel && $(dpkg-deb -f "$deb" Version) == "$CARREL_VERSION" ]] \
-    || die "That download isn't the Carrel $CARREL_VERSION package. Nothing changed."
-  ok "Carrel $CARREL_VERSION package (fingerprint $(sha256sum "$deb" | cut -c1-12))"
+    || die "That download isn't the Haint Blue $CARREL_VERSION package. Nothing changed."
+  ok "Haint Blue $CARREL_VERSION package (fingerprint $(sha256sum "$deb" | cut -c1-12))"
 
   say "3/4  Installing (10-20 minutes the first time; the Wi-Fi driver gets compiled)"
   export DEBIAN_FRONTEND=noninteractive
@@ -140,7 +140,7 @@ EOF
 
   say "Done."
   if is_locked; then
-    printf '\n  Carrel %s installed. Still locked. Reboot to use it:  sudo reboot\n\n' "$CARREL_VERSION"
+    printf '\n  Haint Blue %s installed. Still locked. Reboot to use it:  sudo reboot\n\n' "$CARREL_VERSION"
     return
   fi
   cat <<EOF
@@ -151,7 +151,7 @@ EOF
     3. Press Cmd+Option+W to open the panel. Join your home Wi-Fi
        (and your phone's hotspot while its Personal Hotspot screen is open).
     4. Unplug the Ethernet adapter and make sure Docs still works.
-    5. With your keyholder: reboot, pick "Carrel maintenance" in the boot
+    5. With your keyholder: reboot, pick "Haint Blue maintenance" in the boot
        menu, log in as '$admin', and run:  sudo carrel lock
 
 EOF

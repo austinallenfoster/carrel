@@ -12,7 +12,7 @@ flock -n 9 || exit 0
 url=$(carrel_app_get "$app" URL)
 profile=$(carrel_app_get "$app" PROFILE)
 args=()
-# "chromium" is the browser's standard place (Docs, as in Carrel 1.5); other apps keep their own.
+# "chromium" is the browser's standard place (Docs, as in Haint Blue 1.5); other apps keep their own.
 if [[ -n $profile && $profile != chromium ]]; then
   args+=("--user-data-dir=$HOME/.config/$profile")
 fi

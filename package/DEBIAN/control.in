@@ -14,7 +14,7 @@ Depends: sway, swaybg, greetd, dbus-user-session, libgl1-mesa-dri, libegl-mesa0,
  linux-headers-amd64, dkms, broadcom-sta-dkms, mbpfan, fdisk, cloud-guest-utils,
  systemd-timesyncd
 Description: locked-down writerdeck: your writing apps and nothing else
- Carrel turns an old Intel MacBook into a laptop that opens Google Docs and
+ Haint Blue turns an old Intel MacBook into a laptop that opens Google Docs and
  Microsoft Word for the web and nothing else. It boots into your writing app
  full screen, switches between apps with Cmd+Tab, blocks every other site and
  pictures from the internet, and adds a small panel for Wi-Fi, Bluetooth

@@ -2,17 +2,17 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Install Carrel</string>
-  <key>CFBundleDisplayName</key><string>Install Carrel</string>
+  <key>CFBundleName</key><string>Install Haint Blue</string>
+  <key>CFBundleDisplayName</key><string>Install Haint Blue</string>
   <key>CFBundleIdentifier</key><string>io.carrel.installer</string>
-  <key>CFBundleExecutable</key><string>Install Carrel</string>
+  <key>CFBundleExecutable</key><string>Install Haint Blue</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>@VERSION@</string>
   <key>CFBundleVersion</key><string>@VERSION@</string>
   <key>LSMinimumSystemVersion</key><string>10.13</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSAppleEventsUsageDescription</key><string>Install Carrel restarts the Mac for you when the installer is ready.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Install Haint Blue restarts the Mac for you when the installer is ready.</string>
   <key>CarrelVersion</key><string>@VERSION@</string>
   <key>CarrelISOSHA256</key><string>@ISO_SHA256@</string>
 </dict>

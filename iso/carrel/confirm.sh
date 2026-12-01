@@ -1,7 +1,7 @@
 #!/bin/sh
-# Carrel installer, first step: one plain question before anything is erased.
+# Haint Blue installer, first step: one plain question before anything is erased.
 # Runs inside the Debian installer (preseed/early_command), so plain sh and debconf only.
-# The question is asked on Carrel's install screen (carrel-ui) when the Mac's graphics allow,
+# The question is asked on Haint Blue's install screen (carrel-ui) when the Mac's graphics allow,
 # and as the installer's own question otherwise. Either way nothing is erased unless the
 # writer picks it: the install screen needs the E key, the installer's question starts on
 # "Don't erase".

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Carrel control panel backend.
+"""Haint Blue control panel backend.
 
 Serves the small Wi-Fi / Bluetooth / trackpad / apps / battery / power panel on 127.0.0.1 only.
 Runs as root (via systemd) so the writer account never needs admin rights:
@@ -245,7 +245,7 @@ def locked():
 
 def install_update(password):
     if not locked():
-        # No keyholder yet (Carrel isn't locked): nobody to ask.
+        # No keyholder yet (Haint Blue isn't locked): nobody to ask.
         return start_update()
     wait = password_wait()
     if wait:
@@ -267,9 +267,9 @@ def start_update():
             os.remove(f)
         except OSError:
             pass
-    job = (f"systemd-inhibit --what=sleep:idle:handle-lid-switch --who=Carrel --why='Installing an update' "
+    job = (f"systemd-inhibit --what=sleep:idle:handle-lid-switch --who=Haint Blue --why='Installing an update' "
            f"{CARREL} update --yes >> {UPDATE_LOG} 2>&1; echo $? > {UPDATE_RESULT}")
-    rc, _, err = run(["systemd-run", f"--unit={UPDATE_UNIT}", "--description=Carrel update", "--collect",
+    rc, _, err = run(["systemd-run", f"--unit={UPDATE_UNIT}", "--description=Haint Blue update", "--collect",
                       "--quiet", "/bin/sh", "-c", job], timeout=20)
     if rc != 0:
         return {"ok": False, "error": "Couldn't start the update: " + (err.strip() or "unknown error")}
@@ -289,7 +289,7 @@ def forget_finished_update():
         pass
 
 
-# ---- keyholder: lock Carrel from the panel, and the health check ---------------------
+# ---- keyholder: lock Haint Blue from the panel, and the health check ---------------------
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 lock_lock = threading.Lock()
 
@@ -306,7 +306,7 @@ def keyholder_status():
 def lock_carrel(password):
     password = str(password)
     if locked():
-        return {"ok": False, "error": "Carrel is already locked."}
+        return {"ok": False, "error": "Haint Blue is already locked."}
     if not password:
         return {"ok": False, "error": "Type a password first."}
     if "\n" in password or "\r" in password:
@@ -355,14 +355,14 @@ def set_timezone(zone):
 
 
 def notices_page():
-    """The open-source notices: Carrel's, the installed packages, and Broadcom's agreement."""
+    """The open-source notices: Haint Blue's, the installed packages, and Broadcom's agreement."""
     import html
     parts = []
     try:
         with open("/usr/share/doc/carrel/LICENSES.txt") as fh:
             parts.append(fh.read())
     except OSError:
-        parts.append("Carrel's notices file is missing.")
+        parts.append("Haint Blue's notices file is missing.")
     rc, out, _ = run(["dpkg-query", "-W", "-f", "${Package} ${Version} (source: ${source:Package})\n"], timeout=20)
     if rc == 0:
         parts.append("Installed packages\n==================\n" + out)
@@ -375,7 +375,7 @@ def notices_page():
     return ("<!doctype html><meta charset=utf-8><title>Open source notices</title>"
             "<style>body{margin:0;font:13px/1.45 system-ui,sans-serif;background:#f6f4ef;color:#1d1c1a}"
             "header{position:sticky;top:0;background:#f6f4ef;padding:12px 18px;border-bottom:1px solid #dedad1}"
-            "a{color:#2f5d50}pre{white-space:pre-wrap;padding:6px 18px 18px;font:12px/1.45 ui-monospace,'DejaVu Sans Mono',monospace}</style>"
+            "a{color:#2f6b70}pre{white-space:pre-wrap;padding:6px 18px 18px;font:12px/1.45 ui-monospace,'DejaVu Sans Mono',monospace}</style>"
             "<header><a href='/#shortcuts'>&larr; Back</a> &nbsp; <b>Open source notices</b></header>"
             f"<pre>{body}</pre>"
             "<script>document.addEventListener('keydown',e=>{if(e.key==='Escape')location.href='/#shortcuts'})</script>").encode()
@@ -392,7 +392,7 @@ def update_checker():
 
 # ---- writing apps ---------------------------------------------------------------------
 def apps():
-    """The writing apps this Carrel has (keyholder's APPS setting), in switcher order."""
+    """The writing apps this Haint Blue has (keyholder's APPS setting), in switcher order."""
     out, seen = [], set()
     for name in read_conf().get("APPS", "docs word").split():
         path = os.path.join(APPS_DIR, name + ".conf")
@@ -420,7 +420,7 @@ def apps_status():
 
 def set_default_app(name):
     if not any(a["id"] == name for a in apps()):
-        return {"ok": False, "error": "That app isn't on this Carrel."}
+        return {"ok": False, "error": "That app isn't on this Haint Blue."}
     os.makedirs(STATE_DIR, exist_ok=True)
     with open(DEFAULT_APP_FILE, "w") as fh:
         fh.write(name + "\n")

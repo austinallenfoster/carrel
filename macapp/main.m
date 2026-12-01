@@ -1,9 +1,9 @@
-// Install Carrel: a small Mac app that turns this Mac into a Carrel.
+// Install Haint Blue: a small Mac app that turns this Mac into a Haint Blue.
 //
-// It checks the Mac, downloads the Carrel installer image, makes room for it on the
+// It checks the Mac, downloads the Haint Blue installer image, makes room for it on the
 // Mac's own drive (a FAT32 partition named CARRELINST, made by carrel-mac-helper with
 // the administrator password), and explains the one restart (holding Option). From there
-// the Carrel installer replaces macOS. Nothing is erased until the person confirms again
+// the Haint Blue installer replaces macOS. Nothing is erased until the person confirms again
 // on the installer's own screen after the restart.
 //
 // Plain Objective-C and AppKit, built for macOS 10.13 and later (2011 MacBook Airs stop
@@ -38,7 +38,7 @@ typedef NS_ENUM(NSInteger, Stage) { StageWelcome, StageChecking, StageProblem, S
 - (NSString *)helper { return [self resource:@"carrel-mac-helper"]; }
 - (NSString *)payload { return [self resource:@"payload"]; }
 - (NSString *)cacheDir {
-    NSString *d = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Caches/Carrel"];
+    NSString *d = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Caches/Haint Blue"];
     [[NSFileManager defaultManager] createDirectoryAtPath:d withIntermediateDirectories:YES attributes:nil error:nil];
     return d;
 }
@@ -58,7 +58,7 @@ typedef NS_ENUM(NSInteger, Stage) { StageWelcome, StageChecking, StageProblem, S
     self.window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 580, 470)
         styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable)
         backing:NSBackingStoreBuffered defer:NO];
-    self.window.title = @"Install Carrel";
+    self.window.title = @"Install Haint Blue";
     NSView *v = self.window.contentView;
     v.wantsLayer = YES;
     v.layer.backgroundColor = [NSColor colorWithCalibratedRed:0.965 green:0.957 blue:0.937 alpha:1].CGColor;
@@ -116,14 +116,14 @@ typedef NS_ENUM(NSInteger, Stage) { StageWelcome, StageChecking, StageProblem, S
 #pragma mark - Stages
 
 - (void)welcome {
-    [self show:StageWelcome title:@"Turn this Mac into a Carrel"
+    [self show:StageWelcome title:@"Turn this Mac into a Haint Blue"
           body:[NSString stringWithFormat:
-                @"Carrel is a writing machine: it opens Google Docs and Microsoft Word, and nothing else. "
+                @"Haint Blue is a writing machine: it opens Google Docs and Microsoft Word, and nothing else. "
                 @"No browser, no apps, no notifications.\n\n"
                 @"Installing replaces macOS on this Mac. It takes about 30 minutes:\n"
-                @"  1.  This app checks the Mac and downloads Carrel %@ (1.3 GB).\n"
+                @"  1.  This app checks the Mac and downloads Haint Blue %@ (1.3 GB).\n"
                 @"  2.  It makes room for the installer and asks you to restart.\n"
-                @"  3.  The installer erases the Mac and sets up Carrel, with no internet needed.\n\n"
+                @"  3.  The installer erases the Mac and sets up Haint Blue, with no internet needed.\n\n"
                 @"Keep the Mac plugged in.", self.version]
        primary:@"Continue" secondary:@"Quit"];
 }
@@ -155,13 +155,13 @@ typedef NS_ENUM(NSInteger, Stage) { StageWelcome, StageChecking, StageProblem, S
 - (void)screenshots {
     [self welcome]; [self shot:@"1-welcome"];
     self.check = @{@"supported": @"yes", @"filevault": @"on", @"free_gb": @"50"}; [self judge]; [self shot:@"2-filevault"];
-    self.check = @{@"supported": @"no", @"reason": @"Apple silicon Macs (M1 and later) can't run Carrel."}; [self judge]; [self shot:@"3-unsupported"];
+    self.check = @{@"supported": @"no", @"reason": @"Apple silicon Macs (M1 and later) can't run Haint Blue."}; [self judge]; [self shot:@"3-unsupported"];
     self.check = @{@"supported": @"yes", @"filevault": @"off", @"free_gb": @"50", @"power": @"battery"}; [self judge]; [self shot:@"4-warning"];
-    [self show:StageDownloading title:@"Downloading Carrel…" body:@"" primary:nil secondary:@"Cancel"];
+    [self show:StageDownloading title:@"Downloading Haint Blue…" body:@"" primary:nil secondary:@"Cancel"];
     [self URLSession:self.session downloadTask:self.task didWriteData:0 totalBytesWritten:600000000 totalBytesExpectedToWrite:1400000000];
     [self shot:@"5-downloading"];
     [self show:StagePreparing title:@"Making room for the installer…"
-          body:@"Type this Mac's password when asked.\n\nThis shrinks macOS a little and copies the Carrel installer "
+          body:@"Type this Mac's password when asked.\n\nThis shrinks macOS a little and copies the Haint Blue installer "
                @"into the space. It takes a few minutes; your files aren't touched." primary:nil secondary:nil];
     [self shot:@"6-preparing"];
     [self done]; [self shot:@"7-done"];
@@ -179,8 +179,8 @@ typedef NS_ENUM(NSInteger, Stage) { StageWelcome, StageChecking, StageProblem, S
         return;
     }
     if ([c[@"supported"] isEqual:@"no"]) {
-        [self show:StageProblem title:@"Carrel can't run on this Mac"
-              body:[NSString stringWithFormat:@"%@\n\nCarrel runs on Intel MacBook Airs from 2011–2017 and MacBook Pros "
+        [self show:StageProblem title:@"Haint Blue can't run on this Mac"
+              body:[NSString stringWithFormat:@"%@\n\nHaint Blue runs on Intel MacBook Airs from 2011–2017 and MacBook Pros "
                     @"without Touch Bar from 2012–2015. Nothing on this Mac was changed.", c[@"reason"]]
            primary:nil secondary:@"Quit"];
         return;
@@ -206,9 +206,9 @@ typedef NS_ENUM(NSInteger, Stage) { StageWelcome, StageChecking, StageProblem, S
     if ([c[@"power"] isEqual:@"battery"]) [notes appendString:@"Plug in your charger before you go on.\n\n"];
     [self show:StageWarning title:@"Everything on this Mac will be erased"
           body:[NSString stringWithFormat:@"%@"
-                @"Installing Carrel replaces macOS. Your files, photos, apps and accounts on this Mac will be gone, "
+                @"Installing Haint Blue replaces macOS. Your files, photos, apps and accounts on this Mac will be gone, "
                 @"so copy anything you want to keep to another computer, a drive, or iCloud first.\n\n"
-                @"Next, this app downloads Carrel and makes room for the installer (your files are untouched by this). "
+                @"Next, this app downloads Haint Blue and makes room for the installer (your files are untouched by this). "
                 @"The erasing happens after the restart, once you confirm on the installer's screen.", notes]
        primary:@"Download and Make Room" secondary:@"Cancel"];
 }
@@ -220,7 +220,7 @@ typedef NS_ENUM(NSInteger, Stage) { StageWelcome, StageChecking, StageProblem, S
 - (void)startDownload {
     self.isoPath = [[self cacheDir] stringByAppendingPathComponent:
                     [NSString stringWithFormat:@"carrel-os-%@.iso", self.version]];
-    [self show:StageDownloading title:@"Downloading Carrel…" body:@"Starting the download." primary:nil secondary:@"Cancel"];
+    [self show:StageDownloading title:@"Downloading Haint Blue…" body:@"Starting the download." primary:nil secondary:@"Cancel"];
     self.bar.doubleValue = 0;
     if ([[NSFileManager defaultManager] fileExistsAtPath:self.isoPath]) { [self verify]; return; }
     NSURL *url = [NSURL URLWithString:[NSString stringWithFormat:@"%@/v%@/carrel-os-%@.iso", kRepo, self.version, self.version]];
@@ -297,7 +297,7 @@ typedef NS_ENUM(NSInteger, Stage) { StageWelcome, StageChecking, StageProblem, S
 
 - (void)prepare {
     [self show:StagePreparing title:@"Making room for the installer…"
-          body:@"Type this Mac's password when asked.\n\nThis shrinks macOS a little and copies the Carrel installer "
+          body:@"Type this Mac's password when asked.\n\nThis shrinks macOS a little and copies the Haint Blue installer "
                @"into the space. It takes a few minutes; your files aren't touched."
        primary:nil secondary:nil];
     NSString *cmd = [NSString stringWithFormat:@"/bin/bash %@ prepare %@ %@ 2>&1",
@@ -306,7 +306,7 @@ typedef NS_ENUM(NSInteger, Stage) { StageWelcome, StageChecking, StageProblem, S
         // Making room can take a while (macOS checks the drive), so no 2-minute AppleScript timeout;
         // and keep the helper's line breaks as they are.
         @"with timeout of 7200 seconds\n"
-        @"do shell script \"%@\" with prompt \"Install Carrel needs your password to make room for the installer.\" with administrator privileges without altering line endings\n"
+        @"do shell script \"%@\" with prompt \"Install Haint Blue needs your password to make room for the installer.\" with administrator privileges without altering line endings\n"
         @"end timeout",
         [[cmd stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"] stringByReplacingOccurrencesOfString:@"\"" withString:@"\\\""]];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
@@ -314,8 +314,8 @@ typedef NS_ENUM(NSInteger, Stage) { StageWelcome, StageChecking, StageProblem, S
         NSString *out = [self run:@"/usr/bin/osascript" args:@[@"-e", script] status:&status];
         dispatch_async(dispatch_get_main_queue(), ^{
             NSString *text = [out stringByReplacingOccurrencesOfString:@"\r" withString:@"\n"];
-            // Keep what happened, for support: ~/Library/Logs/Install Carrel.log
-            NSString *logPath = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Logs/Install Carrel.log"];
+            // Keep what happened, for support: ~/Library/Logs/Install Haint Blue.log
+            NSString *logPath = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Logs/Install Haint Blue.log"];
             [[NSString stringWithFormat:@"%@\n%@\n(exit %d)\n", [NSDate date], text, status]
                 writeToFile:logPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
             NSArray *lines = [[text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]
@@ -337,8 +337,8 @@ typedef NS_ENUM(NSInteger, Stage) { StageWelcome, StageChecking, StageProblem, S
           body:@"  1.  Click Restart Now (save anything open first).\n"
                @"  2.  Right away, press and hold the Option (⌥) key until icons for the startup disks appear.\n"
                @"  3.  Click the one named EFI Boot, then the arrow under it.\n"
-               @"  4.  Press Enter on \"Erase this Mac and install Carrel\", then press E on the next screen to confirm.\n\n"
-               @"Carrel installs by itself (10–20 minutes) and restarts into its welcome screen. "
+               @"  4.  Press Enter on \"Erase this Mac and install Haint Blue\", then press E on the next screen to confirm.\n\n"
+               @"Haint Blue installs by itself (10–20 minutes) and restarts into its welcome screen. "
                @"Changed your mind? Just restart normally: macOS is still here until step 4."
        primary:@"Restart Now" secondary:@"Later"];
 }
@@ -416,7 +416,7 @@ int main(int argc, const char *argv[]) {
         NSMenuItem *appItem = [[NSMenuItem alloc] init];
         [bar addItem:appItem];
         NSMenu *appMenu = [[NSMenu alloc] init];
-        [appMenu addItemWithTitle:@"Quit Install Carrel" action:@selector(terminate:) keyEquivalent:@"q"];
+        [appMenu addItemWithTitle:@"Quit Install Haint Blue" action:@selector(terminate:) keyEquivalent:@"q"];
         appItem.submenu = appMenu;
         app.mainMenu = bar;
         AppDelegate *d = [[AppDelegate alloc] init];

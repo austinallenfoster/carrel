@@ -1,5 +1,5 @@
 #!/bin/bash
-# Checks that don't need a Carrel machine: script syntax and lint, Python
+# Checks that don't need a Haint Blue machine: script syntax and lint, Python
 # compile, the screen config as sway itself reads it, the service files as
 # systemd reads them, the settings writer, and the package build.
 # Needs: shellcheck, python3, sway, systemd (systemd-analyze), dpkg-deb.
@@ -32,7 +32,7 @@ if [[ -f /usr/include/png.h ]]; then   # the install screen draws (built as tool
     check "${TMPDIR:-/tmp}/carrel-screen" render iso/carrel-ui/theme "${TMPDIR:-/tmp}/screen.ppm" 1440 900 $c
   done
 fi
-for f in logo track fill quill msg-question msg-cancelled msg-footer msg-start msg-erase msg-system msg-boot msg-apps msg-wifi msg-finish msg-done; do
+for f in logo track fill ghost msg-question msg-cancelled msg-footer msg-start msg-erase msg-system msg-boot msg-apps msg-wifi msg-finish msg-done; do
   check test -s "iso/carrel-ui/theme/$f.png"
 done
 
@@ -95,7 +95,7 @@ check grep -q 'carrel-session' "$TMP/root/var/lib/carrel/greetd.toml"
 
 step "Settings writer with a 1.5 settings file the keyholder edited (kept on update)"
 mkdir -p "$TMP/old/etc/carrel"
-git show b2e7ed0:package/etc/carrel/carrel.conf > "$TMP/old/etc/carrel/carrel.conf"   # Carrel 1.5's
+git show b2e7ed0:package/etc/carrel/carrel.conf > "$TMP/old/etc/carrel/carrel.conf"   # Haint Blue 1.5's
 echo 'ALLOWED_SITES="$ALLOWED_SITES example.org"' >> "$TMP/old/etc/carrel/carrel.conf"
 sed -e "s#/etc/#$TMP/old/etc/#g; s#/var/lib/carrel#$TMP/old/var/lib/carrel#g" "$P/usr/lib/carrel/carrel-apply" > "$TMP/apply-old"
 check bash "$TMP/apply-old"
@@ -137,7 +137,7 @@ deb="dist/carrel_$(cat VERSION)_all.deb"
 check test -f "$deb"
 check sh -c "dpkg-deb -c '$deb' | grep './usr/sbin/carrel' >/dev/null"
 check sh -c "dpkg-deb -f '$deb' Version | grep -qx '$(cat VERSION)'"
-# Everything Carrel runs must be executable in the package (systemd refuses the rest).
+# Everything Haint Blue runs must be executable in the package (systemd refuses the rest).
 check sh -c "dpkg-deb -c '$deb' | grep -E '\./usr/lib/carrel/(installer-cleanup|carrel-apply|bin/carrel-start)\$' | grep -c '^-rwxr-xr-x' | grep -qx 3"
 
 echo

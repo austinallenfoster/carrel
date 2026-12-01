@@ -1,6 +1,6 @@
 #!/bin/sh
-# Carrel's own boot entry, "Start Carrel": the newest kernel, quietly, with the paper
-# startup screen. (Debian's "Debian GNU/Linux" entries are turned off by Carrel's install
+# Haint Blue's own boot entry, "Start Haint Blue": the newest kernel, quietly, with the paper
+# startup screen. (Debian's "Debian GNU/Linux" entries are turned off by Haint Blue's install
 # once this one works.) Never needs the boot password, even once the keyholder has locked
 # the boot menu.
 set -e
@@ -12,7 +12,7 @@ INITRD=/boot/initrd.img-$VERSION
 [ -f "$INITRD" ] || exit 0
 ROOT_UUID=$(grub-probe --target=fs_uuid /)
 BOOT_DEVICE=$(grub-probe --target=device /boot)
-echo "menuentry 'Start Carrel' --class carrel --unrestricted {"
+echo "menuentry 'Start Haint Blue' --class carrel --unrestricted {"
 # The splash without the Esc line while the Mac starts (the startup screen takes over
 # from this same picture).
 echo "	if [ \"\$carrel_screen\" = 1 ]; then background_image -m normal \$prefix/carrel/menu.png; fi"

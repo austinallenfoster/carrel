@@ -1,9 +1,9 @@
 #!/bin/sh
-# Carrel: before removal, stop Carrel's own services from starting at boot.
+# Haint Blue: before removal, stop Haint Blue's own services from starting at boot.
 set -e
 if [ "$1" = remove ]; then
   systemctl disable carrel-panel.service carrel-paper-default.service carrel-installer-cleanup.service carrel-boot-screen.service >/dev/null 2>&1 || true
-  # Debian's own boot entries back (Carrel's go with the package).
+  # Debian's own boot entries back (Haint Blue's go with the package).
   chmod +x /etc/grub.d/10_linux /etc/grub.d/30_uefi-firmware 2>/dev/null || true
 fi
 exit 0

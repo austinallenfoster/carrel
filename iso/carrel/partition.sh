@@ -1,10 +1,10 @@
 #!/bin/sh
-# Carrel installer: decides which disk gets erased, just before partitioning.
+# Haint Blue installer: decides which disk gets erased, just before partitioning.
 #   carrel/mode=usb  (USB stick)   the Mac's internal disk, whole. Never the stick itself, nor
 #                                  anything plugged in by USB. More than one candidate: ask.
 #   carrel/mode=app  (Mac app)     the disk holding the installer's own partition (CARRELINST):
-#                                  everything on it is removed except that partition, and Carrel
-#                                  goes in the freed space. Carrel deletes CARRELINST on first start.
+#                                  everything on it is removed except that partition, and Haint Blue
+#                                  goes in the freed space. Haint Blue deletes CARRELINST on first start.
 . /usr/share/debconf/confmodule
 . /cdrom/carrel/ui/ui.sh
 log() { logger -t carrel "$*"; echo "carrel: $*" > /dev/ttyS0 2>/dev/null || true; }

@@ -1,5 +1,5 @@
 [Unit]
-Description=Carrel: start in paper mode (if PAPER_AT_STARTUP=1)
+Description=Haint Blue: start in paper mode (if PAPER_AT_STARTUP=1)
 Before=greetd.service carrel-panel.service
 
 [Service]

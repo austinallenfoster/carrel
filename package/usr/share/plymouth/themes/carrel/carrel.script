@@ -1,5 +1,5 @@
-# Carrel startup screen: paper, and the pixel-script logo in the middle, unscaled: the same
-# page the power-on screen (the boot menu's splash) and the Carrel screen show, at the same
+# Haint Blue startup screen: paper, and the pixel-script logo in the middle, unscaled: the same
+# page the power-on screen (the boot menu's splash) and the Haint Blue screen show, at the same
 # spot, so from the Apple logo on nothing moves. Also shown when shutting down.
 Window.SetBackgroundTopColor(0.965, 0.957, 0.937);
 Window.SetBackgroundBottomColor(0.965, 0.957, 0.937);

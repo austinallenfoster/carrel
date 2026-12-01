@@ -2870,7 +2870,7 @@ Dec  1 02:52:48 usermod[308]: add 'keeper' to shadow group 'sudo'
 Dec  1 02:52:48 finish-install: info: Running /usr/lib/finish-install.d/07brltty
 Dec  1 02:52:48 finish-install: info: Running /usr/lib/finish-install.d/07preseed
 Dec  1 02:52:48 preseed: running preseed command preseed/late_command: sh /cdrom/carrel/late.sh
-Dec  1 02:52:49 carrel: installing Carrel into the new system
+Dec  1 02:52:49 carrel: installing Haint Blue into the new system
 Dec  1 02:52:51 /bin/in-target: warning: /target/etc/mtab won't be updated since it is a symlink.
 Dec  1 02:53:28 addgroup[4680]: Selecting GID from range 100 to 999 ...
 Dec  1 02:53:28 groupadd[4683]: group added to /etc/group: name=_greetd, GID=102
@@ -2891,7 +2891,7 @@ Dec  1 02:53:58 useradd[11454]: new user: name=writer, UID=1001, GID=1001, home=
 Dec  1 02:53:58 passwd[11459]: password for 'writer' changed by 'root'
 Dec  1 02:53:58 usermod[11464]: add 'writer' to group 'video'
 Dec  1 02:53:58 usermod[11464]: add 'writer' to shadow group 'video'
-Dec  1 02:54:09 carrel: Carrel installed
+Dec  1 02:54:09 carrel: Haint Blue installed
 Dec  1 02:54:09 finish-install: info: Running /usr/lib/finish-install.d/07rootskel
 Dec  1 02:54:09 finish-install: info: Running /usr/lib/finish-install.d/07speakup
 Dec  1 02:54:09 finish-install: info: Running /usr/lib/finish-install.d/08hw-detect

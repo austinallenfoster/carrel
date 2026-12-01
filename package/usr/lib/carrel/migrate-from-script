@@ -1,6 +1,6 @@
 #!/bin/bash
-# Hands over from the script-based install (Carrel 1.4 and earlier, which kept its
-# files under "writerdeck" names) to the Carrel package. Run by the package's
+# Hands over from the script-based install (Haint Blue 1.4 and earlier, which kept its
+# files under "writerdeck" names) to the Haint Blue package. Run by the package's
 # install step. Keeps: Google sign-in and Wi-Fi networks (never touched here),
 # the keyholder's boot password and admin password, the admin account record,
 # the lock date and the paper-mode choice. Removes the old copies of everything
@@ -15,7 +15,7 @@ STATE=/var/lib/carrel
 if [[ ! -d $OLD_CONF && ! -d $OLD_LIB && ! -e /usr/local/sbin/carrel && ! -e /usr/local/bin/writerdeck-session ]]; then
   exit 0
 fi
-echo "Carrel: moving the earlier install over to the Carrel package (sign-in, Wi-Fi and the lock stay as they are)"
+echo "Haint Blue: moving the earlier install over to the Haint Blue package (sign-in, Wi-Fi and the lock stay as they are)"
 mkdir -p "$STATE"
 
 # --- keep -------------------------------------------------------------------------
@@ -54,4 +54,4 @@ done
 rm -rf /usr/share/plymouth/themes/writerdeck /usr/local/share/fonts/carrel "$OLD_LIB" "$OLD_STATE" "$OLD_CONF"
 if command -v fc-cache >/dev/null; then fc-cache -f >/dev/null 2>&1 || true; fi
 systemctl daemon-reload || true
-echo "Carrel: earlier install handed over"
+echo "Haint Blue: earlier install handed over"

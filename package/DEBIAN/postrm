@@ -1,6 +1,6 @@
 #!/bin/sh
-# Carrel: after removal, take away the files carrel-apply wrote, so the browser and
-# network go back to normal. Purge also clears Carrel's saved state.
+# Haint Blue: after removal, take away the files carrel-apply wrote, so the browser and
+# network go back to normal. Purge also clears Haint Blue's saved state.
 set -e
 case "$1" in
   remove|purge)

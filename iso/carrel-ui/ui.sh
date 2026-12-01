@@ -1,4 +1,4 @@
-# Carrel's install screen: paper, the logo, and a quill-tipped progress bar, drawn by
+# Haint Blue's install screen: paper, the logo, and a progress bar with the ghost at its tip, drawn by
 # carrel-screen (src/carrel-screen.c) on its own console (tty5) over the Debian installer,
 # whose own screens keep running, untouched, on tty1. Sourced by the installer steps
 # (confirm.sh, partition.sh, late.sh) and the progress watcher (watch.sh).

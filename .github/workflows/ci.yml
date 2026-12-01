@@ -1,7 +1,7 @@
-name: Carrel CI
+name: Haint Blue CI
 # Every push: static checks and a package build, then real Debian 13 virtual machines
 # install it (fresh, and updating from the 1.4 script version) and check it boots into
-# Carrel. Results and startup screenshots go to the ci-results branch.
+# Haint Blue. Results and startup screenshots go to the ci-results branch.
 # When the tests pass, the version in VERSION is published: from main or package as a release,
 # from a test/... branch as a pre-release (for trying on a real Mac; never marked "latest").
 on:
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0   # the settings test reads Carrel 1.5's settings file from history
+          fetch-depth: 0   # the settings test reads the 1.5 settings file from history
       - name: Tools
         run: tests/ci-apt.sh shellcheck sway libpng-dev fontconfig grub-common
       - name: Static checks and package build
@@ -97,7 +97,7 @@ jobs:
             dist/carrel-mac-payload-*.tar.gz
 
   macapp:
-    # The Mac app (Install-Carrel-<version>.dmg), built and self-tested on a Mac.
+    # The Mac app (Install-Haint-Blue-<version>.dmg), built and self-tested on a Mac.
     needs: iso
     runs-on: macos-15-intel
     timeout-minutes: 30
@@ -112,7 +112,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: macapp
-          path: dist/Install-Carrel-*.dmg
+          path: dist/Install-Haint-Blue-*.dmg
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -222,28 +222,28 @@ jobs:
           v=$(cat VERSION)
           test -f "dist/carrel_${v}_all.deb"
           grep -qx "CARREL_VERSION=\"$v\"" carrel-setup.sh
-          ( cd dist && sha256sum "carrel_${v}_all.deb" "carrel-os-${v}.iso" "carrel-mac-payload-${v}.tar.gz" "Install-Carrel-${v}.dmg" ) > SHA256SUMS
+          ( cd dist && sha256sum "carrel_${v}_all.deb" "carrel-os-${v}.iso" "carrel-mac-payload-${v}.tar.gz" "Install-Haint-Blue-${v}.dmg" ) > SHA256SUMS
           sha256sum carrel-setup.sh >> SHA256SUMS
-          files=("dist/carrel_${v}_all.deb" carrel-setup.sh SHA256SUMS "dist/carrel-os-${v}.iso" "dist/carrel-mac-payload-${v}.tar.gz" "dist/Install-Carrel-${v}.dmg")
+          files=("dist/carrel_${v}_all.deb" carrel-setup.sh SHA256SUMS "dist/carrel-os-${v}.iso" "dist/carrel-mac-payload-${v}.tar.gz" "dist/Install-Haint-Blue-${v}.dmg")
           case "$GITHUB_REF_NAME" in main|package) final=1 ;; *) final=0 ;; esac
           state=$(gh release view "v$v" --json isPrerelease --jq '.isPrerelease' 2>/dev/null || echo none)
-          if [ "$state" = false ]; then echo "Carrel $v is already released"; exit 0; fi
+          if [ "$state" = false ]; then echo "Haint Blue $v is already released"; exit 0; fi
           if [ "$state" = none ]; then
             if [ "$final" = 1 ]; then
-              gh release create "v$v" "${files[@]}" --target "$GITHUB_SHA" --title "Carrel $v" \
-                --notes "Carrel $v. Install or update with carrel-setup.sh (see the README)."
+              gh release create "v$v" "${files[@]}" --target "$GITHUB_SHA" --title "Haint Blue $v" \
+                --notes "Haint Blue $v. Install or update with carrel-setup.sh (see the README)."
             else
-              gh release create "v$v" "${files[@]}" --target "$GITHUB_SHA" --prerelease --title "Carrel $v (test)" \
-                --notes "Test build of Carrel $v from $GITHUB_REF_NAME. Not for everyday use yet."
+              gh release create "v$v" "${files[@]}" --target "$GITHUB_SHA" --prerelease --title "Haint Blue $v (test)" \
+                --notes "Test build of Haint Blue $v from $GITHUB_REF_NAME. Not for everyday use yet."
             fi
             exit 0
           fi
           # A pre-release already: refresh its files to this build; from main or package, make it final.
           gh release upload "v$v" "${files[@]}" --clobber
           if [ "$final" = 1 ]; then
-            gh release edit "v$v" --prerelease=false --latest --title "Carrel $v" \
-              --notes "Carrel $v. Install or update with carrel-setup.sh (see the README)."
+            gh release edit "v$v" --prerelease=false --latest --title "Haint Blue $v" \
+              --notes "Haint Blue $v. Install or update with carrel-setup.sh (see the README)."
           else
-            gh release edit "v$v" --title "Carrel $v (test)" \
-              --notes "Test build of Carrel $v from $GITHUB_REF_NAME ($GITHUB_SHA). Not for everyday use yet."
+            gh release edit "v$v" --title "Haint Blue $v (test)" \
+              --notes "Test build of Haint Blue $v from $GITHUB_REF_NAME ($GITHUB_SHA). Not for everyday use yet."
           fi

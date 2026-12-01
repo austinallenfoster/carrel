@@ -1,5 +1,5 @@
 #!/bin/sh
-# Carrel's install screen, the progress bar: follows the installer's own log (and Carrel's
+# Haint Blue's install screen, the progress bar: follows the installer's own log (and Haint Blue's
 # install log once that starts) and tells the screen which step it's on and how far along.
 # The bar only moves forward, creeps along inside a long step so it never looks frozen, and
 # the screen comes off if nothing at all happens for 15 minutes (the installer may be
@@ -22,9 +22,9 @@ while :; do
   at=-1
   if grep -q 'finish-install.d/94save-logs' "$syslog"; then
     step="done"; lo=1000; hi=1000
-  elif grep -q 'carrel: Carrel installed' "$syslog"; then
+  elif grep -q 'carrel: Haint Blue installed' "$syslog"; then
     step=finish; lo=960; hi=990
-  elif grep -q 'carrel: installing Carrel into the new system' "$syslog"; then
+  elif grep -q 'carrel: installing Haint Blue into the new system' "$syslog"; then
     step=apps; lo=380; hi=920
     n=$(sed -n 's/.* \([0-9][0-9]*\) newly installed.*/\1/p' "$ilog" 2>/dev/null | tail -n 1)
     if [ -n "$n" ] && [ "$n" -gt 0 ]; then

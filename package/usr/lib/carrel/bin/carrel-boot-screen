@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Carrel's boot menu screens, made at this Mac's own screen size so that the boot menu,
-the startup splash (Plymouth) and the Carrel screen all show the logo unscaled, at the
+"""Haint Blue's boot menu screens, made at this Mac's own screen size so that the boot menu,
+the startup splash (Plymouth) and the Haint Blue screen all show the logo unscaled, at the
 same spot: from the Apple logo on, one paper page that never jumps.
 
 Writes /boot/grub/carrel/: splash.png (the logo and "Press Esc for maintenance", shown
@@ -116,7 +116,7 @@ def make(size, out):
     mw = min(560, w - 80)
     top = ly + logo[1] + 28
     with open(os.path.join(out, "theme.txt"), "w") as f:
-        f.write(f"""# Carrel boot menu (made by carrel-boot-screen for a {w}x{h} screen). Shown only when
+        f.write(f"""# Haint Blue boot menu (made by carrel-boot-screen for a {w}x{h} screen). Shown only when
 # Esc is pressed at power-on.
 title-text: ""
 desktop-image: "menu.png"
@@ -183,7 +183,7 @@ def main(args):
     os.makedirs(os.path.dirname(SIZE_FILE), exist_ok=True)
     with open(SIZE_FILE, "w") as f:
         f.write(text + "\n")
-    print(f"Carrel: boot screens made for {text}")
+    print(f"Haint Blue: boot screens made for {text}")
     if "--if-changed" in args:
         update_grub()
     return 0
