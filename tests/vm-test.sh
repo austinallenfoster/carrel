@@ -228,6 +228,11 @@ check_ui_update() {
     pass "Update ran from the panel and finished"; else flunk "Update from the panel didn't finish (see update-status.json)"; fi
 }
 
+check_passkeys() {
+  if vm "id -nG writer" | tr ' ' '\n' | grep -qx bluetooth; then pass "Browser can use Bluetooth (phone passkeys)"; else flunk "writer not in the bluetooth group"; fi
+  if vm "grep -q '\"gds.google.com\"' /etc/chromium/policies/managed/carrel.json"; then pass "Google's passkey pages allowed"; else flunk "gds.google.com not allowed"; fi
+}
+
 check_running() {
   log "Checking the running machine"
   # The top bar is dark (#1c1b19); look at the screen's top-left corner.
@@ -307,6 +312,7 @@ laptop_network
 reboot_and_film "pkg"
 first_start
 check_running
+check_passkeys
 check_switching
 [[ $SCENARIO == migrate ]] && check_migration
 if [[ $SCENARIO == fresh ]]; then
