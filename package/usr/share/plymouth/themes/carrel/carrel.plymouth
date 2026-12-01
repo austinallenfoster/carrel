@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=Carrel
-Description=Carrel: a quiet white boot screen
+Description=Carrel: a quiet paper boot screen
 ModuleName=script
 
 [script]

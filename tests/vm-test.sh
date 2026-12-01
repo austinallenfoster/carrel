@@ -260,6 +260,16 @@ check_running() {
   vm "ps -u writer -o pid,args" > "$OUT/writer-processes.txt" 2>&1 || true
   if grep -q '"app_id": "chrome-docs.google.com' <<<"$tree"; then pass "Docs window on screen"; else flunk "No Docs window in the screen tree"; fi
   if grep -q '"mode": "dock"' "$OUT/sway-bar.json" && vm "pgrep -u writer -x swaybar >/dev/null"; then pass "Top bar showing"; else flunk "Top bar not showing (see sway-bar.json)"; fi
+  # The bar's contents: the app icons (Docs bright), Wi-Fi, the time; nothing else in words.
+  vm "sudo -u writer env SWAYSOCK=$sock python3 -I /usr/lib/carrel/bin/carrel-status --once" > "$OUT/bar-line.json" 2>&1 || true
+  if python3 - "$OUT/bar-line.json" <<'PY'
+import json, sys
+b = {x["name"]: x for x in json.load(open(sys.argv[1]))}
+assert b["app:docs"]["color"] == "#ffffff" and b["app:word"]["color"] == "#8a857b", "app icons"
+assert "wifi" in b and "clock" in b and "quill" in b, "wifi/clock/quill"
+assert not {"shortcuts", "paper"} & set(b), "old blocks still there"
+PY
+  then pass "Top bar: app icons (Docs bright), Wi-Fi and the time"; else flunk "Top bar contents wrong (see bar-line.json)"; fi
   if vm "sudo test -d /home/writer/.config/chromium/Default/Extensions/ehcgponipmpiacffpejjhfacobbbnkoi"; then pass "Paper-mode add-on installed in the browser"; else flunk "Paper-mode add-on not installed in the browser"; fi
   # sway shows its red "errors in your config file" bar with swaynag; there's no battery here to cause the other one.
   if vm "pgrep -u writer -x swaynag >/dev/null"; then flunk "sway is showing an error bar (config errors?)"; else pass "No sway error bar"; fi
@@ -270,6 +280,9 @@ check_running() {
   if vm "getent ahostsv4 lh3.googleusercontent.com" 2>/dev/null | grep -q '^0\.0\.0\.0'; then pass "Internet pictures blocked"; else flunk "Picture block not active"; fi
   if vm "grep -q 'Theme=carrel' /etc/plymouth/plymouthd.conf && grep -qw splash /proc/cmdline"; then pass "Boot screen set up"; else flunk "Boot screen not set up"; fi
   if vm "sudo grep -q \"Carrel maintenance (keyholder only)\" /boot/grub/grub.cfg"; then pass "Maintenance entry in boot menu"; else flunk "Maintenance entry missing"; fi
+  if vm "sudo grep -q \"menuentry 'Start Carrel'\" /boot/grub/grub.cfg && ! sudo grep -q \"menuentry 'Debian GNU/Linux\" /boot/grub/grub.cfg"; then pass "Boot menu: 'Start Carrel' (no Debian entries)"; else flunk "Boot menu entries wrong"; fi
+  if vm "sudo grep -q 'carrel/splash.png' /boot/grub/grub.cfg && test -s /boot/grub/carrel/splash.png && grep -q x /var/lib/carrel/screen-size"; then pass "Paper power-on screen set up ($(vm cat /var/lib/carrel/screen-size 2>/dev/null))"; else flunk "Power-on screen not set up"; fi
+  if vm "grep -qw 'vt.default_red=29,58,47,138,233,90,90,246,201,120,47,138,90,90,90,255' /proc/cmdline"; then pass "Paper-and-ink text console"; else flunk "Console palette not on the kernel command line"; fi
   if vm "apt-mark showhold | grep -qx linux-image-amd64"; then pass "Kernel updates held"; else flunk "Kernel updates not held"; fi
   if vm "id -nG writer | tr ' ' '\n' | grep -qx sudo"; then flunk "writer is an admin"; else pass "writer has no admin rights"; fi
   if vm "sudo carrel version" | grep -qx "$(cat VERSION)"; then pass "carrel version reports $(cat VERSION)"; else flunk "carrel version wrong: $(vm sudo carrel version 2>&1)"; fi

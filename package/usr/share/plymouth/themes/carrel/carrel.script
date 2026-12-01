@@ -1,29 +1,18 @@
-# Carrel boot screen: white page, pixel-script logo that fades in.
-Window.SetBackgroundTopColor(1, 1, 1);
-Window.SetBackgroundBottomColor(1, 1, 1);
+# Carrel startup screen: paper, and the pixel-script logo in the middle, unscaled: the same
+# page the power-on screen (the boot menu's splash) and the Carrel screen show, at the same
+# spot, so from the Apple logo on nothing moves. Also shown when shutting down.
+Window.SetBackgroundTopColor(0.965, 0.957, 0.937);
+Window.SetBackgroundBottomColor(0.965, 0.957, 0.937);
 
 logo.image = Image("logo.png");
-# Shrink the logo if a screen is ever too narrow for it.
+# Shrink the logo only if a screen is ever too narrow for it.
 max_width = Window.GetWidth() * 0.9;
 if (logo.image.GetWidth() > max_width)
   logo.image = logo.image.Scale(max_width, logo.image.GetHeight() * max_width / logo.image.GetWidth());
 
 logo.sprite = Sprite(logo.image);
-logo.sprite.SetX(Window.GetX() + (Window.GetWidth() - logo.image.GetWidth()) / 2);
-logo.sprite.SetY(Window.GetY() + (Window.GetHeight() - logo.image.GetHeight()) / 2);
-logo.sprite.SetOpacity(0);
-
-fade = 0;
-fun refresh_callback ()
-{
-  if (fade < 1)
-  {
-    fade = fade + 0.03;
-    if (fade > 1) fade = 1;
-    logo.sprite.SetOpacity(fade);
-  }
-}
-Plymouth.SetRefreshFunction(refresh_callback);
+logo.sprite.SetX(Window.GetX() + Math.Int((Window.GetWidth() - logo.image.GetWidth()) / 2));
+logo.sprite.SetY(Window.GetY() + Math.Int((Window.GetHeight() - logo.image.GetHeight()) / 2));
 
 # Keep any boot messages and prompts off the screen (they're still logged).
 fun message_callback (text) { }

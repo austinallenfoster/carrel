@@ -18,7 +18,7 @@ find "$ROOT" -type d -exec chmod 0755 {} +
 find "$ROOT" -type f -exec chmod 0644 {} +
 chmod 0755 "$ROOT"/DEBIAN/{postinst,prerm,postrm} "$ROOT"/usr/sbin/carrel \
   "$ROOT"/usr/lib/carrel/bin/* "$ROOT"/usr/lib/carrel/{carrel-apply,migrate-from-script,panel-server.py,installer-cleanup} \
-  "$ROOT"/usr/lib/systemd/system-sleep/carrel-wifi "$ROOT"/etc/grub.d/42_carrel_maintenance
+  "$ROOT"/usr/lib/systemd/system-sleep/carrel-wifi "$ROOT"/etc/grub.d/*
 
 # Files under /etc are the keyholder's to edit: dpkg keeps their changes on update.
 (cd "$ROOT" && find etc -type f | sed 's#^#/#' | sort) > "$ROOT/DEBIAN/conffiles"

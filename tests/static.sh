@@ -14,7 +14,7 @@ step "Shell scripts (bash -n, shellcheck)"
 shell_files=(carrel-setup.sh tools/build-deb.sh tests/*.sh "$P"/usr/sbin/carrel "$P"/usr/lib/carrel/carrel-apply
   "$P"/usr/lib/carrel/migrate-from-script "$P"/usr/lib/carrel/installer-cleanup tools/build-iso.sh tools/build-sources.sh tools/build-macapp.sh macapp/carrel-mac-helper "$P"/DEBIAN/postinst "$P"/DEBIAN/prerm "$P"/DEBIAN/postrm
   "$P"/usr/lib/carrel/apps.sh "$P"/usr/lib/carrel/bin/carrel-{session,start,switch,app,panel,watch,paper} "$P"/usr/lib/systemd/system-sleep/carrel-wifi
-  "$P"/etc/grub.d/42_carrel_maintenance)
+  "$P"/etc/grub.d/{06_carrel_screen,09_carrel,42_carrel_maintenance})
 for f in "${shell_files[@]}"; do
   case $(head -n 1 "$f") in *bash*) check bash -n "$f" ;; *) check sh -n "$f" ;; esac
 done
@@ -37,8 +37,24 @@ for f in logo track fill quill msg-question msg-cancelled msg-footer msg-start m
 done
 
 step "Python"
-for f in "$P"/usr/lib/carrel/panel-server.py "$P"/usr/lib/carrel/bin/carrel-{status,portal,panel-window,touchpad}; do
+for f in "$P"/usr/lib/carrel/panel-server.py "$P"/usr/lib/carrel/bin/carrel-{status,portal,panel-window,touchpad,boot-screen}; do
   check python3 -c "import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])" "$f"
+done
+step "Top bar (one line, in a scratch setting: Docs, Word, Wi-Fi, a battery, the time)"
+mkdir -p "${TMPDIR:-/tmp}/carrel-bat/BAT0"; echo 63 > "${TMPDIR:-/tmp}/carrel-bat/BAT0/capacity"; echo Discharging > "${TMPDIR:-/tmp}/carrel-bat/BAT0/status"
+check sh -c "CARREL_CONF='$P/etc/carrel/carrel.conf' CARREL_APPS_DIR='$P/usr/lib/carrel/apps' CARREL_POWER='${TMPDIR:-/tmp}/carrel-bat' \
+  timeout 30 python3 '$P/usr/lib/carrel/bin/carrel-status' --once | python3 -c '
+import json, sys
+b = {x[\"name\"]: x for x in json.load(sys.stdin)}
+assert {\"quill\", \"app:docs\", \"app:word\", \"wifi\", \"battery\", \"clock\"} <= set(b), sorted(b)
+assert chr(0xE010 + round(63 * 13 / 100)) in b[\"battery\"][\"full_text\"]
+'"
+check fc-scan --format '%{charset}\n' "$P/usr/share/fonts/truetype/carrel/carrel-icons.ttf"
+step "Power-on screens (carrel-boot-screen, at the 11\" and 13\" Airs' sizes)"
+for size in 1366x768 1440x900; do
+  check env CARREL_BOOT_PARTS="$P/usr/share/carrel/boot" python3 "$P/usr/lib/carrel/bin/carrel-boot-screen" --size "$size" --out "${TMPDIR:-/tmp}/carrel-boot-$size"
+  check test -s "${TMPDIR:-/tmp}/carrel-boot-$size/splash.png"
+  check grep -q "boot_menu" "${TMPDIR:-/tmp}/carrel-boot-$size/theme.txt"
 done
 
 TMP=$(mktemp -d)

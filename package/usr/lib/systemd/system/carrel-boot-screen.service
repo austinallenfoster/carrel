@@ -1,0 +1,12 @@
+[Unit]
+Description=Carrel: fit the power-on screen to this Mac's screen (only when its size changed)
+After=local-fs.target systemd-udev-settle.service
+# After the installer partition is gone: both may update the boot menu.
+After=carrel-installer-cleanup.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/carrel/bin/carrel-boot-screen --if-changed
+
+[Install]
+WantedBy=multi-user.target
