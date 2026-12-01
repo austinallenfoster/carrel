@@ -1,0 +1,295 @@
+/*
+ * carrel-screen: Carrel's install screen. Paper, the logo, a step message and a progress bar
+ * with the quill at its tip, drawn straight onto the frame buffer (/dev/fb0) on a console of
+ * its own (tty5), over the Debian installer. The installer keeps running on tty1, untouched:
+ * when this exits, the console switches back and the installer's screen is there as it was.
+ *
+ *   carrel-screen run IMGDIR CMDFILE KEYFILE   draw; follow commands appended to CMDFILE;
+ *                                              append each key pressed to KEYFILE
+ *   carrel-screen restore                      tty5 back to text and the console back to tty1
+ *                                              (safe to run any time, even after a crash)
+ *   carrel-screen render IMGDIR OUT.ppm W H COMMAND...
+ *                                              draw into a picture instead (tests, previews)
+ *
+ * Commands, one per line:  q  the erase question     c  "nothing was changed"
+ *                          s:NAME  a step's message (msg-NAME.png)
+ *                          p:N  progress, 0-100 (the bar eases toward it)     quit
+ * Pictures: the PNGs in IMGDIR (tools/logo/make-install-theme.py). Built statically (with libpng
+ * and zlib) by tools/build-iso.sh. MIT licensed, like the rest of Carrel.
+ */
+#include <errno.h>
+#include <png.h>
+#include <fcntl.h>
+#include <linux/fb.h>
+#include <linux/kd.h>
+#include <linux/vt.h>
+#include <poll.h>
+#include <signal.h>
+#include <stdarg.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/ioctl.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <termios.h>
+#include <time.h>
+#include <unistd.h>
+
+#define OWN_VT 5
+#define HOME_VT 1
+#define PAPER 0xF6F4EFu
+
+typedef struct { uint32_t w, h; uint8_t *px; } img_t;
+
+static int fb = -1, tty = -1;
+static uint8_t *fbmem;
+static size_t fblen;
+static struct fb_var_screeninfo vi;
+static struct fb_fix_screeninfo fi;
+static uint32_t *buf;          /* back buffer, 0xRRGGBB */
+static int W, H, S = 1;        /* screen size, picture scale */
+static struct termios saved_tio;
+static int have_tio;
+static volatile sig_atomic_t stop;
+static const char *imgdir;
+
+static void die(const char *fmt, ...) {
+  va_list ap; va_start(ap, fmt);
+  fprintf(stderr, "carrel-screen: "); vfprintf(stderr, fmt, ap); fprintf(stderr, "\n");
+  va_end(ap); exit(1);
+}
+
+static void restore(void) {
+  int t = tty >= 0 ? tty : open("/dev/tty" "5", O_RDWR | O_NOCTTY);
+  if (t >= 0) {
+    ioctl(t, KDSETMODE, KD_TEXT);
+    if (have_tio) tcsetattr(t, TCSANOW, &saved_tio);
+  }
+  int c = open("/dev/tty0", O_RDWR | O_NOCTTY);
+  if (c < 0) c = t;
+  if (c >= 0) { ioctl(c, VT_ACTIVATE, HOME_VT); ioctl(c, VT_WAITACTIVE, HOME_VT); }
+}
+
+static void on_signal(int s) { (void)s; stop = 1; }
+
+static img_t load(const char *name) {
+  img_t im = {0, 0, NULL};
+  char path[512];
+  snprintf(path, sizeof path, "%s/%s.png", imgdir, name);
+  png_image pi; memset(&pi, 0, sizeof pi); pi.version = PNG_IMAGE_VERSION;
+  if (!png_image_begin_read_from_file(&pi, path)) return im;
+  pi.format = PNG_FORMAT_RGBA;
+  if (pi.width < 8192 && pi.height < 8192 && (im.px = malloc(PNG_IMAGE_SIZE(pi))) &&
+      png_image_finish_read(&pi, NULL, im.px, 0, NULL)) {
+    im.w = pi.width; im.h = pi.height;
+  } else {
+    free(im.px); im.px = NULL; png_image_free(&pi);
+  }
+  return im;
+}
+
+static void fill(int x, int y, int w, int h, uint32_t c) {
+  for (int j = y < 0 ? 0 : y; j < y + h && j < H; j++)
+    for (int i = x < 0 ? 0 : x; i < x + w && i < W; i++) buf[j * W + i] = c;
+}
+
+/* Draw a picture with its top-left at x,y, scaled by S, optionally stretched to width sw. */
+static void blit(const img_t *im, int x, int y, int sw) {
+  if (!im->px) return;
+  int dw = sw > 0 ? sw : (int)im->w * S, dh = (int)im->h * S;
+  for (int j = 0; j < dh; j++) {
+    int yy = y + j; if (yy < 0 || yy >= H) continue;
+    const uint8_t *row = im->px + (size_t)(j / S) * im->w * 4;
+    for (int i = 0; i < dw; i++) {
+      int xx = x + i; if (xx < 0 || xx >= W) continue;
+      const uint8_t *p = row + (size_t)(sw > 0 ? (uint64_t)i * im->w / dw : (unsigned)(i / S)) * 4;
+      unsigned a = p[3];
+      if (!a) continue;
+      uint32_t d = buf[yy * W + xx];
+      unsigned r = (p[0] * a + ((d >> 16) & 255) * (255 - a)) / 255;
+      unsigned g = (p[1] * a + ((d >> 8) & 255) * (255 - a)) / 255;
+      unsigned b = (p[2] * a + (d & 255) * (255 - a)) / 255;
+      buf[yy * W + xx] = r << 16 | g << 8 | b;
+    }
+  }
+}
+
+static inline uint32_t chan(unsigned v, const struct fb_bitfield *f) {
+  return f->length ? (uint32_t)(v >> (8 - f->length)) << f->offset : 0;
+}
+
+static void flush(int y0, int y1) {
+  if (!fbmem) return;
+  if (y0 < 0) y0 = 0;
+  if (y1 > H) y1 = H;
+  int bpp = vi.bits_per_pixel / 8;
+  for (int y = y0; y < y1; y++) {
+    uint8_t *dst = fbmem + (size_t)(y + vi.yoffset) * fi.line_length + (size_t)vi.xoffset * bpp;
+    for (int x = 0; x < W; x++) {
+      uint32_t c = buf[y * W + x];
+      uint32_t v = chan(c >> 16 & 255, &vi.red) | chan(c >> 8 & 255, &vi.green) | chan(c & 255, &vi.blue);
+      if (bpp == 4) ((uint32_t *)dst)[x] = v;
+      else if (bpp == 2) ((uint16_t *)dst)[x] = (uint16_t)v;
+      else if (bpp == 3) { dst[x * 3] = v; dst[x * 3 + 1] = v >> 8; dst[x * 3 + 2] = v >> 16; }
+    }
+  }
+  msync(fbmem, fblen, MS_ASYNC);
+}
+
+/* --- the screen ------------------------------------------------------------------------ */
+static img_t logo, track, fillimg, quill, footer, msg, big;
+static char mode = 'p';                 /* p: progress, q/c: a big message */
+static double shown = 0, target = 0;
+static int bx, by, bw, bh;
+
+static void set_msg(const char *name) {
+  char n[80]; snprintf(n, sizeof n, "msg-%s", name);
+  img_t m = load(n);
+  if (!m.px) return;
+  free(msg.px); msg = m;
+}
+
+static void draw_bar(void) {
+  int top = by - (int)quill.h * S - 2, bottom = by + bh + 2;
+  fill(0, top, W, bottom - top, PAPER);
+  blit(&track, bx, by, 0);
+  int fw = (int)(bw * shown); if (fw < 2 * S) fw = 2 * S;
+  blit(&fillimg, bx, by, fw);
+  blit(&quill, bx + fw - 3 * S, by + bh / 2 - (int)quill.h * S + 2 * S, 0);
+  flush(top, bottom);
+}
+
+static void draw_all(void) {
+  fill(0, 0, W, H, PAPER);
+  blit(&logo, (W - (int)logo.w * S) / 2, (int)(H * 0.28) - (int)logo.h * S / 2, 0);
+  if (mode == 'p') {
+    blit(&msg, (W - (int)msg.w * S) / 2, by - ((int)quill.h + 16 + (int)msg.h) * S, 0);
+    blit(&footer, (W - (int)footer.w * S) / 2, (int)(H * 0.86), 0);
+    flush(0, H);
+    draw_bar();
+  } else {
+    blit(&big, (W - (int)big.w * S) / 2, (int)(H * 0.50), 0);
+    flush(0, H);
+  }
+}
+
+static void command(char *line) {
+  if (!strcmp(line, "quit")) { stop = 1; return; }
+  if (!strcmp(line, "q") || !strcmp(line, "c")) {
+    free(big.px); big = load(line[0] == 'q' ? "msg-question" : "msg-cancelled");
+    mode = line[0]; draw_all(); return;
+  }
+  if (!strncmp(line, "s:", 2)) {
+    set_msg(line + 2); mode = 'p'; draw_all(); return;
+  }
+  if (!strncmp(line, "p:", 2)) {
+    int p = atoi(line + 2);
+    if (p < 0) p = 0;
+    if (p > 100) p = 100;
+    if (p / 100.0 > target) target = p / 100.0;
+  }
+}
+
+static int run(const char *cmdfile, const char *keyfile) {
+  if ((fb = open("/dev/fb0", O_RDWR)) < 0) die("no /dev/fb0: %s", strerror(errno));
+  if (ioctl(fb, FBIOGET_VSCREENINFO, &vi) || ioctl(fb, FBIOGET_FSCREENINFO, &fi)) die("can't read the frame buffer's layout");
+  if (vi.bits_per_pixel != 32 && vi.bits_per_pixel != 24 && vi.bits_per_pixel != 16)
+    die("unsupported %u bits per pixel", vi.bits_per_pixel);
+  W = vi.xres; H = vi.yres;
+  fblen = (size_t)fi.line_length * (vi.yres + vi.yoffset);
+  if (fblen > fi.smem_len && fi.smem_len) fblen = fi.smem_len;
+  fbmem = mmap(NULL, fblen, PROT_READ | PROT_WRITE, MAP_SHARED, fb, 0);
+  if (fbmem == MAP_FAILED) die("can't map the frame buffer: %s", strerror(errno));
+  if (!(buf = malloc((size_t)W * H * 4))) die("out of memory");
+  S = W >= 2300 ? 2 : 1;
+
+  logo = load("logo"); track = load("track"); fillimg = load("fill"); quill = load("quill");
+  footer = load("msg-footer"); set_msg("start");
+  if (!logo.px || !track.px || !fillimg.px || !quill.px) die("pictures missing in %s", imgdir);
+  bw = (int)track.w * S; bh = (int)track.h * S;
+  bx = (W - bw) / 2; by = (int)(H * 0.62);
+
+  if ((tty = open("/dev/tty" "5", O_RDWR | O_NOCTTY)) < 0) die("no tty5: %s", strerror(errno));
+  struct sigaction sa; memset(&sa, 0, sizeof sa); sa.sa_handler = on_signal;
+  sigaction(SIGTERM, &sa, NULL); sigaction(SIGINT, &sa, NULL); sigaction(SIGHUP, &sa, NULL);
+  if (tcgetattr(tty, &saved_tio) == 0) {
+    have_tio = 1;
+    struct termios t = saved_tio;
+    t.c_lflag &= ~(ICANON | ECHO | ISIG); t.c_iflag &= ~(ICRNL | IXON);
+    t.c_cc[VMIN] = 0; t.c_cc[VTIME] = 0;
+    tcsetattr(tty, TCSANOW, &t);
+  }
+  if (ioctl(tty, VT_ACTIVATE, OWN_VT) || ioctl(tty, VT_WAITACTIVE, OWN_VT)) { restore(); die("can't switch to tty5: %s", strerror(errno)); }
+  ioctl(tty, KDSETMODE, KD_GRAPHICS);
+  tcflush(tty, TCIFLUSH);
+  draw_all();
+  printf("carrel-screen: ready %dx%d, %u bits per pixel, scale %d\n", W, H, vi.bits_per_pixel, S);
+  fflush(stdout);
+
+  off_t done = 0;
+  char line[256]; size_t ll = 0;
+  int kf = open(keyfile, O_WRONLY | O_CREAT | O_APPEND, 0644);
+  while (!stop) {
+    struct pollfd pf = { tty, POLLIN, 0 };
+    poll(&pf, 1, 33);
+    if (pf.revents & POLLIN) {
+      char k[16]; ssize_t n = read(tty, k, sizeof k);
+      for (ssize_t i = 0; i < n; i++)
+        if (kf >= 0 && ((k[i] >= 'a' && k[i] <= 'z') || (k[i] >= 'A' && k[i] <= 'Z'))) {
+          char out[2] = { k[i], '\n' }; if (write(kf, out, 2) < 0) {}
+        }
+    }
+    struct stat st;
+    if (stat(cmdfile, &st) == 0 && st.st_size > done) {
+      int cf = open(cmdfile, O_RDONLY);
+      if (cf >= 0) {
+        lseek(cf, done, SEEK_SET);
+        char b[1024]; ssize_t n;
+        while ((n = read(cf, b, sizeof b)) > 0) {
+          done += n;
+          for (ssize_t i = 0; i < n; i++) {
+            if (b[i] == '\n') { line[ll] = 0; command(line); ll = 0; }
+            else if (ll < sizeof line - 1) line[ll++] = b[i];
+          }
+        }
+        close(cf);
+      }
+    }
+    if (mode == 'p' && shown < target) {
+      shown += (target - shown) * 0.06 + 0.0005;
+      if (shown > target) shown = target;
+      draw_bar();
+    }
+  }
+  restore();
+  printf("carrel-screen: done\n");
+  return 0;
+}
+
+static int render(const char *out, int w, int h, char **cmds, int n) {
+  W = w; H = h; S = W >= 2300 ? 2 : 1;
+  if (!(buf = malloc((size_t)W * H * 4))) die("out of memory");
+  logo = load("logo"); track = load("track"); fillimg = load("fill"); quill = load("quill");
+  footer = load("msg-footer"); set_msg("start");
+  if (!logo.px || !track.px || !fillimg.px || !quill.px) die("pictures missing in %s", imgdir);
+  bw = (int)track.w * S; bh = (int)track.h * S;
+  bx = (W - bw) / 2; by = (int)(H * 0.62);
+  draw_all();
+  for (int i = 0; i < n; i++) { command(cmds[i]); shown = target; if (mode == 'p') draw_bar(); }
+  FILE *f = fopen(out, "wb");
+  if (!f) die("can't write %s", out);
+  fprintf(f, "P6\n%d %d\n255\n", W, H);
+  for (int i = 0; i < W * H; i++) { fputc(buf[i] >> 16 & 255, f); fputc(buf[i] >> 8 & 255, f); fputc(buf[i] & 255, f); }
+  fclose(f);
+  return 0;
+}
+
+int main(int argc, char **argv) {
+  if (argc >= 6 && !strcmp(argv[1], "render")) { imgdir = argv[2]; return render(argv[3], atoi(argv[4]), atoi(argv[5]), argv + 6, argc - 6); }
+  if (argc == 2 && !strcmp(argv[1], "restore")) { restore(); return 0; }
+  if (argc == 5 && !strcmp(argv[1], "run")) { imgdir = argv[2]; return run(argv[3], argv[4]); }
+  fprintf(stderr, "usage: carrel-screen run IMGDIR CMDFILE KEYFILE | restore | render IMGDIR OUT.ppm W H COMMAND...\n");
+  return 2;
+}
