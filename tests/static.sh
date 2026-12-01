@@ -50,6 +50,7 @@ assert {\"quill\", \"app:docs\", \"app:word\", \"wifi\", \"battery\", \"clock\"}
 assert chr(0xE010 + round(63 * 13 / 100)) in b[\"battery\"][\"full_text\"]
 '"
 check fc-scan --format '%{charset}\n' "$P/usr/share/fonts/truetype/carrel/carrel-icons.ttf"
+check sh -n "$P/etc/default/grub.d/carrel.cfg"   # grub-mkconfig sources it as shell
 if command -v grub-script-check >/dev/null; then   # GRUB's own script language (no && or ||)
   sed -n "/^cat <<'GRUB'/,/^GRUB\$/p" "$P/etc/grub.d/06_carrel_screen" | sed '1d;$d' > "${TMPDIR:-/tmp}/carrel-06.cfg"
   check grub-script-check "${TMPDIR:-/tmp}/carrel-06.cfg"
