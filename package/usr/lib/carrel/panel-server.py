@@ -267,7 +267,7 @@ def start_update():
             os.remove(f)
         except OSError:
             pass
-    job = (f"systemd-inhibit --what=sleep:idle:handle-lid-switch --who=Haint Blue --why='Installing an update' "
+    job = (f"systemd-inhibit --what=sleep:idle:handle-lid-switch --who='Haint Blue' --why='Installing an update' "
            f"{CARREL} update --yes >> {UPDATE_LOG} 2>&1; echo $? > {UPDATE_RESULT}")
     rc, _, err = run(["systemd-run", f"--unit={UPDATE_UNIT}", "--description=Haint Blue update", "--collect",
                       "--quiet", "/bin/sh", "-c", job], timeout=20)
