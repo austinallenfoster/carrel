@@ -1,5 +1,5 @@
 #!/bin/bash
-# Install Carrel (Mac app) helper. Runs on macOS 10.13 and later; plain bash 3.2.
+# Install Haint Blue (Mac app) helper. Runs on macOS 10.13 and later; plain bash 3.2.
 #
 #   carrel-mac-helper check
 #       Looks at this Mac and prints key=value lines (nothing is changed):
@@ -12,8 +12,8 @@
 #       CARRELINST in the freed space, and copies the boot files and the image onto it
 #       (the image as carrel-os.iso). Prints progress lines; "ok" at the end, or "error: ...".
 #
-# After that, restart holding Option and pick "EFI Boot": the Carrel installer replaces
-# macOS and keeps CARRELINST until Carrel's first start, which removes it.
+# After that, restart holding Option and pick "EFI Boot": the Haint Blue installer replaces
+# macOS and keeps CARRELINST until Haint Blue's first start, which removes it.
 set -u -o pipefail
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 INST_GB=4
@@ -32,16 +32,16 @@ model() { sysctl -n hw.model 2>/dev/null; }
 supported() {   # prints "yes|untested|no<TAB>reason"
   local m arch; m=$(model); arch=$(uname -m)
   if [ "$arch" = arm64 ] || sysctl -n hw.optional.arm64 2>/dev/null | grep -q 1; then
-    printf 'no\tApple silicon Macs (M1 and later) can'"'"'t run Carrel.'; return
+    printf 'no\tApple silicon Macs (M1 and later) can'"'"'t run Haint Blue.'; return
   fi
   case $m in
     MacBookAir[4-7],*) printf 'yes\tMacBook Air (2011-2017).' ;;
     MacBookPro9,*|MacBookPro10,*|MacBookPro11,*|MacBookPro12,*) printf 'yes\tMacBook Pro without Touch Bar (2012-2015).' ;;
     MacBookPro13,*|MacBookPro14,*|MacBook8,*|MacBook9,*|MacBook10,*)
-      printf 'no\tThis Mac (2016-2017 MacBook Pro or 12" MacBook) has a Wi-Fi chip and keyboard Carrel doesn'"'"'t support yet.' ;;
+      printf 'no\tThis Mac (2016-2017 MacBook Pro or 12" MacBook) has a Wi-Fi chip and keyboard Haint Blue doesn'"'"'t support yet.' ;;
     MacBookAir[8-9],*|MacBookAir10,*|MacBookPro1[5-8],*|MacBookPro16,*)
-      printf 'no\tMacs with Apple'"'"'s T2 security chip (2018 and later) can'"'"'t run Carrel.' ;;
-    *) printf 'untested\tCarrel hasn'"'"'t been tested on this Mac (%s). It may work.' "$m" ;;
+      printf 'no\tMacs with Apple'"'"'s T2 security chip (2018 and later) can'"'"'t run Haint Blue.' ;;
+    *) printf 'untested\tHaint Blue hasn'"'"'t been tested on this Mac (%s). It may work.' "$m" ;;
   esac
 }
 
@@ -113,7 +113,7 @@ cmd_prepare() {
   fi
   [ -n "$mnt" ] && [ -d "$mnt" ] || err "couldn't open the installer partition"
 
-  say "step: Copying the Carrel installer"
+  say "step: Copying the Haint Blue installer"
   rm -rf "${mnt:?}/EFI" "${mnt:?}/boot" "${mnt:?}/install" "${mnt:?}/carrel-os.iso" 2>/dev/null
   cp -R "$payload/EFI" "$payload/boot" "$payload/install" "$mnt/" || err "copying the boot files failed"
   [ -f "$payload/README.txt" ] && cp "$payload/README.txt" "$mnt/"

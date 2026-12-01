@@ -1,5 +1,5 @@
 [Unit]
-Description=Carrel: remove the installer partition left by the Mac app, and use its space
+Description=Haint Blue: remove the installer partition left by the Mac app, and use its space
 After=local-fs.target systemd-udev-settle.service systemd-udev-trigger.service
 
 [Service]

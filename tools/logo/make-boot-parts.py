@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The pieces of Carrel's startup screens that carrel-boot-screen puts together on each Mac,
+"""The pieces of Haint Blue's startup screens that carrel-boot-screen puts together on each Mac,
 at that Mac's own screen size: the logo (the boot screen's, unscaled, so the boot menu,
-the startup splash and the Carrel screen all show it at the same spot and size), the
+the startup splash and the Haint Blue screen all show it at the same spot and size), the
 "Press Esc for maintenance" line, and the boot menu's highlight. Into
 package/usr/share/carrel/boot/. Run from the repository root.
 

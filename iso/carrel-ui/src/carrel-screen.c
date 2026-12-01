@@ -1,6 +1,6 @@
 /*
- * carrel-screen: Carrel's install screen. Paper, the logo, a step message and a progress bar
- * with the quill at its tip, drawn straight onto the frame buffer (/dev/fb0) on a console of
+ * carrel-screen: Haint Blue's install screen. Paper, the logo, a step message and a progress bar
+ * with the ghost at its tip, drawn straight onto the frame buffer (/dev/fb0) on a console of
  * its own (tty5), over the Debian installer. The installer keeps running on tty1, untouched:
  * when this exits, the console switches back and the installer's screen is there as it was.
  *
@@ -15,7 +15,7 @@
  *                          s:NAME  a step's message (msg-NAME.png)
  *                          p:N  progress, 0-100 (the bar eases toward it)     quit
  * Pictures: the PNGs in IMGDIR (tools/logo/make-install-theme.py). Built statically (with libpng
- * and zlib) by tools/build-iso.sh. MIT licensed, like the rest of Carrel.
+ * and zlib) by tools/build-iso.sh. MIT licensed, like the rest of Haint Blue.
  */
 #include <errno.h>
 #include <png.h>
@@ -139,7 +139,7 @@ static void flush(int y0, int y1) {
 }
 
 /* --- the screen ------------------------------------------------------------------------ */
-static img_t logo, track, fillimg, quill, footer, msg, big;
+static img_t logo, track, fillimg, ghost, footer, msg, big;
 static char mode = 'p';                 /* p: progress, q/c: a big message */
 static double shown = 0, target = 0;
 static int bx, by, bw, bh;
@@ -152,12 +152,13 @@ static void set_msg(const char *name) {
 }
 
 static void draw_bar(void) {
-  int top = by - (int)quill.h * S - 2, bottom = by + bh + 2;
+  int top = by + bh - (int)ghost.h * S - 2, bottom = by + bh + 2;
   fill(0, top, W, bottom - top, PAPER);
   blit(&track, bx, by, 0);
   int fw = (int)(bw * shown); if (fw < 2 * S) fw = 2 * S;
   blit(&fillimg, bx, by, fw);
-  blit(&quill, bx + fw - 3 * S, by + bh / 2 - (int)quill.h * S + 2 * S, 0);
+  /* the ghost rides the tip, its hem trailing back along the filled part */
+  blit(&ghost, bx + fw - 2 * S, by + bh - (int)ghost.h * S, 0);
   flush(top, bottom);
 }
 
@@ -165,7 +166,7 @@ static void draw_all(void) {
   fill(0, 0, W, H, PAPER);
   blit(&logo, (W - (int)logo.w * S) / 2, (int)(H * 0.28) - (int)logo.h * S / 2, 0);
   if (mode == 'p') {
-    blit(&msg, (W - (int)msg.w * S) / 2, by - ((int)quill.h + 16 + (int)msg.h) * S, 0);
+    blit(&msg, (W - (int)msg.w * S) / 2, by + bh - ((int)ghost.h + 18 + (int)msg.h) * S, 0);
     blit(&footer, (W - (int)footer.w * S) / 2, (int)(H * 0.86), 0);
     flush(0, H);
     draw_bar();
@@ -205,9 +206,9 @@ static int run(const char *cmdfile, const char *keyfile) {
   if (!(buf = malloc((size_t)W * H * 4))) die("out of memory");
   S = W >= 2300 ? 2 : 1;
 
-  logo = load("logo"); track = load("track"); fillimg = load("fill"); quill = load("quill");
+  logo = load("logo"); track = load("track"); fillimg = load("fill"); ghost = load("ghost");
   footer = load("msg-footer"); set_msg("start");
-  if (!logo.px || !track.px || !fillimg.px || !quill.px) die("pictures missing in %s", imgdir);
+  if (!logo.px || !track.px || !fillimg.px || !ghost.px) die("pictures missing in %s", imgdir);
   bw = (int)track.w * S; bh = (int)track.h * S;
   bx = (W - bw) / 2; by = (int)(H * 0.62);
 
@@ -271,9 +272,9 @@ static int run(const char *cmdfile, const char *keyfile) {
 static int render(const char *out, int w, int h, char **cmds, int n) {
   W = w; H = h; S = W >= 2300 ? 2 : 1;
   if (!(buf = malloc((size_t)W * H * 4))) die("out of memory");
-  logo = load("logo"); track = load("track"); fillimg = load("fill"); quill = load("quill");
+  logo = load("logo"); track = load("track"); fillimg = load("fill"); ghost = load("ghost");
   footer = load("msg-footer"); set_msg("start");
-  if (!logo.px || !track.px || !fillimg.px || !quill.px) die("pictures missing in %s", imgdir);
+  if (!logo.px || !track.px || !fillimg.px || !ghost.px) die("pictures missing in %s", imgdir);
   bw = (int)track.w * S; bh = (int)track.h * S;
   bx = (W - bw) / 2; by = (int)(H * 0.62);
   draw_all();

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Applies the trackpad settings from the panel (scrolling speed and direction, tap to
-click, pointer speed) to the Carrel screen. Run by carrel-watch at start and whenever
+click, pointer speed) to the Haint Blue screen. Run by carrel-watch at start and whenever
 the settings change. No settings saved yet: natural scrolling on a Mac, traditional
 on a PC, normal speeds."""
 import json

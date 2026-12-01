@@ -2,7 +2,7 @@
 # Writes the files that depend on /etc/carrel/carrel.conf:
 #   * the browser lock (Chromium policy)
 #   * the internet-picture block (NetworkManager's local name server)
-#   * the keyboard setting for the Carrel screen
+#   * the keyboard setting for the Haint Blue screen
 #   * the auto-login that starts the writing apps
 #   * the app switcher's keys and window places
 # Run by the package on install/upgrade and by `sudo carrel apply`.
@@ -94,7 +94,7 @@ rm -f "$tmp"
 # NetworkManager runs a small local name server; it answers "nowhere" for picture servers.
 if [[ $BLOCK_WEB_PICTURES == 1 ]]; then
   # rc-manager=file: NetworkManager points the system at its own name server directly.
-  printf '# Managed by Carrel (carrel-apply).\n[main]\ndns=dnsmasq\nrc-manager=file\n' > /etc/NetworkManager/conf.d/10-carrel-dns.conf
+  printf '# Managed by Haint Blue (carrel-apply).\n[main]\ndns=dnsmasq\nrc-manager=file\n' > /etc/NetworkManager/conf.d/10-carrel-dns.conf
   # If systemd-resolved runs the name lookups instead (some Debian images), it would
   # route around the block: hand lookups to NetworkManager from the next start.
   if [[ -L /etc/resolv.conf ]] && readlink /etc/resolv.conf | grep -q systemd; then
@@ -102,7 +102,7 @@ if [[ $BLOCK_WEB_PICTURES == 1 ]]; then
     systemctl disable systemd-resolved.service >/dev/null 2>&1 || true
   fi
   {
-    echo "# Managed by Carrel (carrel-apply): no pictures from the internet."
+    echo "# Managed by Haint Blue (carrel-apply): no pictures from the internet."
     for host in $PICTURE_HOSTS; do
       echo "address=/$host/0.0.0.0"
       echo "address=/$host/::"
@@ -117,7 +117,7 @@ fi
 opts="srvrkeys:none"
 [[ $MAC_SHORTCUTS == 1 ]] && opts="altwin:ctrl_win,srvrkeys:none"
 cat > "$STATE/sway-keyboard.conf" <<EOF
-# Managed by Carrel (carrel-apply), from MAC_SHORTCUTS in $CONF.
+# Managed by Haint Blue (carrel-apply), from MAC_SHORTCUTS in $CONF.
 input type:keyboard {
     xkb_layout us
     xkb_options $opts
@@ -141,7 +141,7 @@ fi
 next_key="Ctrl+Tab"
 [[ $MAC_SHORTCUTS == 1 ]] || next_key="Mod1+Tab"
 {
-  echo "# Managed by Carrel (carrel-apply), from APPS in $CONF."
+  echo "# Managed by Haint Blue (carrel-apply), from APPS in $CONF."
   for app in "${apps[@]}"; do
     echo "assign [app_id=\"$(carrel_app_window "$app")\"] workspace $app"
   done
@@ -152,7 +152,7 @@ next_key="Ctrl+Tab"
 
 # --- auto-login into the writing apps ------------------------------------------------
 cat > "$STATE/greetd.toml" <<EOF
-# Managed by Carrel (carrel-apply). Boots straight into the writing apps as '$WRITER_USER'.
+# Managed by Haint Blue (carrel-apply). Boots straight into the writing apps as '$WRITER_USER'.
 [terminal]
 vt = 1
 

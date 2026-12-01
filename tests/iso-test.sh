@@ -1,12 +1,12 @@
 #!/bin/bash
-# Installs Carrel from the installer image into a UEFI virtual machine with NO network at all,
+# Installs Haint Blue from the installer image into a UEFI virtual machine with NO network at all,
 # pressing keys the way a person would, then checks the result from outside and boots it.
 #
 #   tests/iso-test.sh usb   the image as a USB stick; the "Mac" has an old macOS layout
 #                           (EFI + APFS partitions) that must be erased completely
 #   tests/iso-test.sh app   the Mac app's layout: macOS partitions plus the installer's own
 #                           partition (CARRELINST, FAT) at the end of the disk, holding the
-#                           payload files and carrel-os.iso. Carrel replaces macOS, keeps
+#                           payload files and carrel-os.iso. Haint Blue replaces macOS, keeps
 #                           CARRELINST through the install, and removes it on first start.
 #
 # The internal disk is SATA (/dev/sda, like a MacBook's) and the stick is USB. Results,
@@ -100,13 +100,13 @@ else
   boot install
 fi
 sleep 25; shot "1-boot-menu"
-key ret                                     # "Erase this Mac and install Carrel"
+key ret                                     # "Erase this Mac and install Haint Blue"
 sleep 100; shot "2-erase-question"
 if grep -aq 'carrel: install screen on' "$OUT/serial-install.log"; then
-  pass "Carrel's install screen came up (the erase question on paper)"
-  key e                                     # "Press E to erase this Mac and install Carrel"
+  pass "Haint Blue's install screen came up (the erase question on paper)"
+  key e                                     # "Press E to erase this Mac and install Haint Blue"
 else
-  flunk "Carrel's install screen didn't come up: $(grep -a 'carrel: install screen' "$OUT/serial-install.log" | tr -d '\r' | tail -n 1)"
+  flunk "Haint Blue's install screen didn't come up: $(grep -a 'carrel: install screen' "$OUT/serial-install.log" | tr -d '\r' | tail -n 1)"
   key down; key ret                         # the installer's own question: pick "Erase…"
 fi
 sleep 20; shot "3-installing"
@@ -127,7 +127,7 @@ cat "$OUT/partitions-installed.txt" >> "$OUT/log.txt"
 root_line=$(grep -i 'type=0FC63DAF-8483-4772-8E79-3D69D8477DE4' "$OUT/partitions-installed.txt" | head -n 1)
 esp_lines=$(grep -ic 'type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B' "$OUT/partitions-installed.txt")
 if grep -qi '7C3457EF-0000-11AA-AA11-00306543ECAC' "$OUT/partitions-installed.txt"; then flunk "macOS partition still there"; else pass "macOS partitions gone"; fi
-if [[ -n $root_line && $esp_lines == 1 ]]; then pass "New layout: one EFI partition and Carrel's system partition"; else flunk "Unexpected layout (see partitions-installed.txt)"; fi
+if [[ -n $root_line && $esp_lines == 1 ]]; then pass "New layout: one EFI partition and Haint Blue's system partition"; else flunk "Unexpected layout (see partitions-installed.txt)"; fi
 if [[ $SCENARIO == app ]]; then
   if grep -q 'name="CARRELINST"' "$OUT/partitions-installed.txt"; then pass "Installer partition kept through the install"; else flunk "Installer partition lost during the install"; fi
 fi
@@ -144,7 +144,7 @@ if [[ -n $rs && -n $rz ]]; then
   done
   grep -E 'carrel|partman-auto|iso-scan' "$OUT/installer-syslog.txt" | grep -v 'kernel:' | tail -n 60 > "$OUT/installer-carrel-lines.txt" || true
   status=$(df_ "cat /var/lib/dpkg/status")
-  if grep -A2 -x 'Package: carrel' <<<"$status" | grep -q 'install ok installed'; then pass "Carrel $(grep -A8 -x 'Package: carrel' <<<"$status" | sed -n 's/^Version: //p') installed"; else flunk "Carrel not installed (see carrel-install.log)"; fi
+  if grep -A2 -x 'Package: carrel' <<<"$status" | grep -q 'install ok installed'; then pass "Haint Blue $(grep -A8 -x 'Package: carrel' <<<"$status" | sed -n 's/^Version: //p') installed"; else flunk "Haint Blue not installed (see carrel-install.log)"; fi
   kver=$(df_ "ls /lib/modules" | grep -o '[0-9][^ ]*-amd64' | head -n 1)
   df_ "ls -l /lib/modules/$kver/updates/dkms" > "$OUT/dkms-modules.txt" 2>&1
   if grep -q 'wl\.ko' "$OUT/dkms-modules.txt"; then pass "Broadcom Wi-Fi driver built for kernel $kver"; else flunk "No Wi-Fi driver (wl.ko) for kernel $kver"; fi
@@ -156,7 +156,7 @@ if [[ -n $rs && -n $rz ]]; then
     pass "Open-source notices and Broadcom's license on the machine"; else flunk "Notices missing"; fi
   rm -f "$WORK/root.img"
 else
-  flunk "No Carrel system partition to look at"
+  flunk "No Haint Blue system partition to look at"
 fi
 
 # --- first start -----------------------------------------------------------------------------
@@ -178,7 +178,7 @@ sleep 80; shot "6-first-start-later"
 sleep 150                                   # the system log reaches the disk every 5 minutes
 mon quit; sleep 3
 sfdisk -d "$DISK" > "$OUT/partitions-after-first-start.txt" 2>&1
-# The first start's log, from the disk: Carrel's services, and anything that failed.
+# The first start's log, from the disk: Haint Blue's services, and anything that failed.
 line=$(grep -i 'type=0FC63DAF-8483-4772-8E79-3D69D8477DE4' "$OUT/partitions-after-first-start.txt" | head -n 1)
 s0=$(sed -n 's/.*start= *\([0-9]*\).*/\1/p' <<<"$line"); z0=$(sed -n 's/.*size= *\([0-9]*\).*/\1/p' <<<"$line")
 if [[ -n $s0 && -n $z0 ]]; then
@@ -197,14 +197,14 @@ if [[ $SCENARIO == app ]]; then
   last_sector=$(( $(stat -c %s "$DISK") / 512 - 34 ))
   line=$(grep -i 'type=0FC63DAF-8483-4772-8E79-3D69D8477DE4' "$OUT/partitions-after-first-start.txt" | head -n 1)
   s=$(sed -n 's/.*start= *\([0-9]*\).*/\1/p' <<<"$line"); z=$(sed -n 's/.*size= *\([0-9]*\).*/\1/p' <<<"$line")
-  if [[ -n $s && -n $z ]] && (( s + z > last_sector - 4096 )); then pass "Carrel's partition grew to the end of the disk"; else flunk "Carrel's partition didn't grow (see partitions-after-first-start.txt)"; fi
+  if [[ -n $s && -n $z ]] && (( s + z > last_sector - 4096 )); then pass "Haint Blue's partition grew to the end of the disk"; else flunk "Haint Blue's partition didn't grow (see partitions-after-first-start.txt)"; fi
 fi
 # The first-start screen: the panel (light) over the paper logo screen, with the dark top bar.
 # The dark top bar across the top: mostly #1C1B19 along a row through it.
 bar=$(convert "$OUT/6-first-start-later.png" -crop 1280x1+0+4 -depth 8 txt:- 2>/dev/null | grep -c '#1C1B19')
-if (( ${bar:-0} > 800 )); then pass "Carrel's screen came up on first start"; else flunk "Carrel's screen not up on first start ($bar bar pixels)"; fi
+if (( ${bar:-0} > 800 )); then pass "Haint Blue's screen came up on first start"; else flunk "Haint Blue's screen not up on first start ($bar bar pixels)"; fi
 if grep -q 'carrel-installer-cleanup.service: Failed\|Failed to start carrel' "$OUT/journal-first-start.txt" 2>/dev/null; then
-  flunk "A Carrel service failed on first start (see journal-first-start.txt)"; else pass "No Carrel service failed on first start"; fi
+  flunk "A Haint Blue service failed on first start (see journal-first-start.txt)"; else pass "No Haint Blue service failed on first start"; fi
 
 # --- the boot menu: Esc at the power-on screen ------------------------------------------
 if [[ $SCENARIO == usb ]]; then
@@ -219,11 +219,11 @@ if [[ $SCENARIO == usb ]]; then
     key esc; sleep 3; shot "7-boot-menu"
     # The chosen line's highlight (a slightly darker paper band) is there.
     hl=$(convert "$OUT/7-boot-menu.png" -depth 8 txt:- 2>/dev/null | grep -c '#E7E3DA' || true)
-    if (( ${hl:-0} > 1000 )); then pass "Esc at power-on shows Carrel's boot menu"; else flunk "No boot menu after Esc (see 7-boot-menu.png)"; fi
-    key ret                                 # "Start Carrel"
+    if (( ${hl:-0} > 1000 )); then pass "Esc at power-on shows Haint Blue's boot menu"; else flunk "No boot menu after Esc (see 7-boot-menu.png)"; fi
+    key ret                                 # "Start Haint Blue"
     sleep 90; shot "8-started-from-menu"
     bar=$(convert "$OUT/8-started-from-menu.png" -crop 1280x1+0+4 -depth 8 txt:- 2>/dev/null | grep -c '#1C1B19')
-    if (( ${bar:-0} > 800 )); then pass "Start Carrel from the boot menu works"; else flunk "Carrel didn't start from the boot menu (see 8-started-from-menu.png)"; fi
+    if (( ${bar:-0} > 800 )); then pass "Start Haint Blue from the boot menu works"; else flunk "Haint Blue didn't start from the boot menu (see 8-started-from-menu.png)"; fi
   else
     flunk "Power-on screen not seen for the boot menu test"
   fi

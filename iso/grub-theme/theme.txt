@@ -1,4 +1,4 @@
-# Carrel installer boot menu: paper, the logo, one choice. (tools/logo/make-grub-theme.py)
+# Haint Blue installer boot menu: paper, the logo, one choice. (tools/logo/make-grub-theme.py)
 title-text: ""
 desktop-image: "background.png"
 desktop-image-scale-method: "crop"

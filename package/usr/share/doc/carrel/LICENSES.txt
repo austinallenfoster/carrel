@@ -1,12 +1,12 @@
-Carrel: open-source notices
+Haint Blue: open-source notices
 ===========================
 
-Carrel is free software, built almost entirely from other people's free software.
+Haint Blue is free software, built almost entirely from other people's free software.
 This file says what's in it, under which licenses, and where to get the source code.
 
-Carrel itself
+Haint Blue itself
 -------------
-The Carrel scripts, panel, boot screen and settings are copyright (c) 2026 Austin Foster,
+The Haint Blue scripts, panel, boot screen and settings are copyright (c) 2026 Austin Foster,
 released under the MIT License (below). Source: https://github.com/austinallenfoster/carrel
 
   Permission is hereby granted, free of charge, to any person obtaining a copy of this
@@ -25,8 +25,11 @@ released under the MIT License (below). Source: https://github.com/austinallenfo
   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
   DEALINGS IN THE SOFTWARE.
 
-The Carrel logo is drawn from the Dancing Script typeface by Pablo Impallari, under the
-SIL Open Font License 1.1 (https://openfontlicense.org).
+The Haint Blue logo and the installer's words are set in Libre Caslon Display and Libre
+Caslon Text (copyright 2012 The Libre Caslon Display Authors and The Libre Caslon Text
+Project Authors), under the SIL Open Font License 1.1
+(https://openfontlicense.org). Only pictures made with them are on the Mac; the fonts
+themselves, with their license, are in the source (tools/logo/fonts).
 
 Debian
 ------
@@ -42,13 +45,13 @@ Each package's own copyright and license is installed with it, in
   GNU C library ............ LGPL-2.1+        DejaVu, Liberation fonts ... free font licenses
   WebKitGTK, GTK ........... LGPL-2.1+        systemd .................... LGPL-2.1+
 
-Source code: with every Carrel release, the complete source code for everything on that
-release's installer image (every Debian package at the exact version used, and Carrel's own
+Source code: with every Haint Blue release, the complete source code for everything on that
+release's installer image (every Debian package at the exact version used, and Haint Blue's own
 source) is published next to it, as carrel-os-<version>-source.tar.part-* with a list in
 carrel-os-<version>-SOURCES.txt, at https://github.com/austinallenfoster/carrel/releases
-Debian also keeps every version at https://snapshot.debian.org. If you received Carrel on a
+Debian also keeps every version at https://snapshot.debian.org. If you received Haint Blue on a
 device or USB stick and can't get it there, ask whoever gave it to you, or open an issue at
-the Carrel address above, for a copy of the complete corresponding source code of the GPL
+the Haint Blue address above, for a copy of the complete corresponding source code of the GPL
 and LGPL parts; this offer is good for at least three years after you received it.
 
 Broadcom Wi-Fi driver (not free software)
@@ -56,11 +59,11 @@ Broadcom Wi-Fi driver (not free software)
 MacBook Wi-Fi works through Broadcom's "wl" driver (Debian package broadcom-sta-dkms, from
 Debian's non-free section). It is included complete and unmodified, only for use with the
 Broadcom Wi-Fi chips in these MacBooks, under Broadcom's license agreement, which comes with
-it: /usr/share/doc/broadcom-sta-dkms/copyright on a Carrel, and carrel/notices/
+it: /usr/share/doc/broadcom-sta-dkms/copyright on a Haint Blue, and carrel/notices/
 broadcom-sta-copyright on the installer image. Copyright Broadcom Corporation.
 
 Trademarks
 ----------
 Google Docs is a trademark of Google LLC. Microsoft Word is a trademark of Microsoft
-Corporation. MacBook is a trademark of Apple Inc. Carrel isn't affiliated with or endorsed
+Corporation. MacBook is a trademark of Apple Inc. Haint Blue isn't affiliated with or endorsed
 by any of them.

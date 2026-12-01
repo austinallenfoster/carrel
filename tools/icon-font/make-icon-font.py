@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Build the small icon font for the top bar ("Carrel Icons"). Every icon is pixel art on
-the same grid as Carrel's quill, so at the bar's icon size (ICON_PT below, as carrel-status
-asks for it) one pixel here is one pixel on screen: crisp, no blur.
+"""Build the small icon font for the top bar ("Haint Blue Icons", an internal name). The ghost is
+Haint Blue's (tools/logo/ghost.svg); the other icons are pixel art, drawn so that at the
+bar's icon size (12.1 pt, as carrel-status asks for it) one pixel here is one pixel on
+screen: crisp, no blur.
 
   U+16D2  Bluetooth (ᛒ, which the usual fonts don't include; a line drawing, not pixels)
-  U+E000  the quill (opens the panel)
+  U+E000  the ghost (opens the panel)
   U+E001  Wi-Fi                      U+E003  charging bolt
   U+E010 to U+E01D  the battery, empty to full (14 steps)
   U+E020  Docs   U+E021  Word   U+E022  LibreOffice Writer   (a page with its letter:
-          plain shapes of Carrel's own, not the companies' logos)
+          plain shapes of Haint Blue's own, not the companies' logos)
 
 Usage: make-icon-font.py OUT.ttf"""
 import sys
@@ -19,21 +20,6 @@ UNITS = 1000
 PIXEL = 62          # font units per pixel: 1000/62 = 16.1 px per em = 12.1 pt at 96 dpi
 SIDE = 40           # space either side of each icon, in font units
 
-QUILL = """
-...........##
-.........####
-........#####
-.......#####.
-......######.
-.....#####...
-....#####....
-....####.....
-...####......
-...##........
-..#..........
-.#...........
-#............
-"""
 
 WIFI = """
 .....#####.....
@@ -145,11 +131,26 @@ def segment(pen, a, b, w):
     pen.closePath()
 
 
+def ghost_glyph():
+    """Haint Blue's ghost from tools/logo/ghost.svg, 14 px tall at the bar's icon size."""
+    import os, re
+    from fontTools.pens.cu2quPen import Cu2QuPen
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.svgLib.path import parse_path
+    svg = open(os.path.join(os.path.dirname(__file__), "..", "logo", "ghost.svg")).read()
+    d = re.search(r' d="([^"]+)"', svg).group(1)
+    scale, bottom = 870 / 194, -110
+    pen = TTGlyphPen(None)
+    # SVG runs top-down, fonts bottom-up: flip, and stand the hem on `bottom`
+    tp = TransformPen(Cu2QuPen(pen, 1.0, reverse_direction=True), (scale, 0, 0, -scale, SIDE, bottom + 194 * scale))
+    parse_path(d, tp)
+    return pen.glyph(), round(150 * scale) + SIDE * 2
+
+
 def main(out):
     # name: (codepoint, pixel art, bottom in font units). Bottoms put each icon's middle
     # on the middle of the bar's text.
     icons = {
-        "quill": (0xE000, QUILL, -60),
         "wifi": (0xE001, WIFI, -124),
         "bolt": (0xE003, BOLT, 0),
         "doc-docs": (0xE020, page("D"), -186),
@@ -158,7 +159,7 @@ def main(out):
     }
     for level in range(BATTERY_INNER + 1):
         icons[f"battery{level}"] = (0xE010 + level, battery(level), -62)
-    order = [".notdef", "bluetooth"] + list(icons)
+    order = [".notdef", "bluetooth", "ghost"] + list(icons)
     fb = FontBuilder(UNITS, isTTF=True)
     fb.setupGlyphOrder(order)
     cmap = {0x16D2: "bluetooth"}
@@ -168,6 +169,9 @@ def main(out):
     for a, b in zip(BT_POINTS, BT_POINTS[1:]):
         segment(pen, a, b, BT_STROKE)
     glyphs["bluetooth"], metrics["bluetooth"] = pen.glyph(), (680, 80)
+    glyphs["ghost"], width = ghost_glyph()
+    metrics["ghost"] = (width, SIDE)
+    cmap[0xE000] = "ghost"
     for name, (cp, art, bottom) in icons.items():
         glyph, width = pixel_glyph(art, bottom)
         glyphs[name], metrics[name] = glyph, (width, SIDE)
@@ -176,7 +180,7 @@ def main(out):
     fb.setupGlyf(glyphs)
     fb.setupHorizontalMetrics(metrics)
     fb.setupHorizontalHeader(ascent=800, descent=-200)
-    fb.setupNameTable({"familyName": "Carrel Icons", "styleName": "Regular"})
+    fb.setupNameTable({"familyName": "Haint Blue Icons", "styleName": "Regular"})
     fb.setupOS2(sTypoAscender=800, sTypoDescender=-200, usWinAscent=800, usWinDescent=200)
     fb.setupPost()
     fb.save(out)

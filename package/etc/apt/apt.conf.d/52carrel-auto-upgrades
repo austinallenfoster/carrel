@@ -1,4 +1,4 @@
-// Carrel: security updates (the browser included) install by themselves every day.
-// Carrel's own updates never do; the keyholder installs those with `sudo carrel update`.
+// Haint Blue: security updates (the browser included) install by themselves every day.
+// Haint Blue's own updates never do; the keyholder installs those with `sudo carrel update`.
 APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";

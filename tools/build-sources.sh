@@ -1,8 +1,8 @@
 #!/bin/bash
 # The source code for everything on the installer image, as the GPL asks of anyone who
 # hands out copies: every Debian source package behind every package on carrel-os-<v>.iso
-# (the Debian base system and installer, and Carrel's own folders), at the exact versions on
-# the image, plus Carrel's own source. Published next to the image with each release.
+# (the Debian base system and installer, and Haint Blue's own folders), at the exact versions on
+# the image, plus Haint Blue's own source. Published next to the image with each release.
 #
 #   dist/carrel-os-<v>-source.tar.part-aa, -ab, ...   join with: cat carrel-os-<v>-source.tar.part-* > source.tar
 #   dist/carrel-os-<v>-SOURCES.txt                     what's inside, one source package per line
@@ -19,7 +19,7 @@ die() { printf 'build-sources: %s\n' "$*" >&2; exit 1; }
 [[ -f $ISO ]] || die "$ISO missing (run tools/build-iso.sh first)"
 rm -rf "$WORK"; mkdir -p "$WORK/idx" "$WORK/src"
 
-# The package lists on the image: Debian's own (base system and installer), Carrel's folders,
+# The package lists on the image: Debian's own (base system and installer), Haint Blue's folders,
 # and the install screen's (Packages-ui.gz).
 n=0
 while IFS= read -r f; do
@@ -50,7 +50,7 @@ docker run --rm -e MIRROR="$MIRROR" -e HOST_UID="$(id -u)" -v "$WORK:/work" debi
   cd /work/src
   : > /work/missing
   while read -r src ver; do
-    [ "$src" = carrel ] && continue   # Carrel'"'"'s own source is added below, from this repository
+    [ "$src" = carrel ] && continue   # Haint Blue'"'"'s own source is added below, from this repository
     apt-get -qq source --download-only "$src=$ver" >/dev/null 2>&1 && continue
     # No longer in the archive at that version: Debian keeps every version on snapshot.
     debsnap -d /work/src -f "$src" "$ver" >/dev/null 2>&1 || echo "$src $ver" >> /work/missing
@@ -63,11 +63,11 @@ if [[ -s $WORK/missing ]]; then
   die "some source packages couldn't be downloaded"
 fi
 
-# Carrel's own source, at this commit.
+# Haint Blue's own source, at this commit.
 git archive --format=tar.gz --prefix="carrel-$V/" HEAD > "$WORK/src/carrel-$V.tar.gz"
 {
   echo "Source code for carrel-os-$V.iso: one Debian source package per line (name version),"
-  echo "then Carrel's own source (carrel-$V.tar.gz). Every Debian package is unmodified."
+  echo "then Haint Blue's own source (carrel-$V.tar.gz). Every Debian package is unmodified."
   echo
   cat "$WORK/SOURCES.list"
 } > "dist/carrel-os-$V-SOURCES.txt"

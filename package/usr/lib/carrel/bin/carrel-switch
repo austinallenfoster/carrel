@@ -23,7 +23,7 @@ except Exception:
 fi
 ok=0
 for a in "${apps[@]}"; do [[ $a == "$target" ]] && ok=1; done
-(( ok )) || { echo "carrel-switch: no app called '$target' on this Carrel" >&2; exit 1; }
+(( ok )) || { echo "carrel-switch: no app called '$target' on this Haint Blue" >&2; exit 1; }
 
 swaymsg "workspace $target" >/dev/null
 # Opens the app unless it's already running (carrel-app keeps one copy per app).

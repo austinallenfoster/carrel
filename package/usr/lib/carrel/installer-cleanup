@@ -1,7 +1,7 @@
 #!/bin/bash
 # First start after installing with the Mac app: the installer left its own partition
-# (labelled CARRELINST, holding the installer and carrel-os.iso) right after Carrel's system
-# partition. Delete it and give its space to Carrel. Run once by carrel-installer-cleanup.service.
+# (labelled CARRELINST, holding the installer and carrel-os.iso) right after Haint Blue's system
+# partition. Delete it and give its space to Haint Blue. Run once by carrel-installer-cleanup.service.
 set -euo pipefail
 part=$(blkid -o device -t LABEL=CARRELINST 2>/dev/null | head -n 1 || true)
 [[ -n $part ]] || { echo "No installer partition."; exit 0; }
@@ -9,7 +9,7 @@ root=$(findmnt -no SOURCE /)
 disk=$(lsblk -no PKNAME "$part" | head -n 1)
 root_disk=$(lsblk -no PKNAME "$root" | head -n 1)
 if [[ -z $disk || $disk != "$root_disk" ]]; then
-  echo "The installer partition ($part) isn't on Carrel's disk; leaving it alone."
+  echo "The installer partition ($part) isn't on Haint Blue's disk; leaving it alone."
   exit 0
 fi
 # Only ever the installer's own partition: FAT, and holding the installer image.
@@ -23,14 +23,14 @@ umount "$mnt"; rmdir "$mnt"
 num=$(cat "/sys/class/block/${part##*/}/partition")
 root_num=$(cat "/sys/class/block/${root##*/}/partition")
 echo "Deleting the installer partition $part (number $num on /dev/$disk)"
-# The disk is in use (Carrel runs from it), so write the table without asking the kernel to
+# The disk is in use (Haint Blue runs from it), so write the table without asking the kernel to
 # re-read all of it, then tell the kernel about this one partition.
 sfdisk --no-reread --no-tell-kernel --delete "/dev/$disk" "$num" || true
 if sfdisk -d "/dev/$disk" | grep -q "^/dev/${disk}p\?$num :"; then
   echo "Couldn't delete partition $num."; exit 1
 fi
 partx -d --nr "$num" "/dev/$disk" 2>/dev/null || true
-echo "Giving its space to Carrel's system partition $root"
+echo "Giving its space to Haint Blue's system partition $root"
 if growpart "/dev/$disk" "$root_num"; then
   resize2fs "$root"
 else

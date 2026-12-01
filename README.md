@@ -1,16 +1,16 @@
-# Carrel
+# Haint Blue
 
 **A locked-down writerdeck. Your writing apps and nothing else.**
 
-![Carrel boot screen](docs/boot-screen.png)
+![Haint Blue boot screen](docs/boot-screen.png)
 
-Carrel turns an old Intel MacBook (2011–2017) into a laptop that can only open Google Docs and Microsoft Word for the web. There's no browser, desktop, messaging or apps, and no way to wander off. Someone you trust, your **keyholder**, holds the passwords, so you can't undo the lock in a weak moment.
+Haint Blue turns an old Intel MacBook (2011–2017) into a laptop that can only open Google Docs and Microsoft Word for the web. There's no browser, desktop, messaging or apps, and no way to wander off. Someone you trust, your **keyholder**, holds the passwords, so you can't undo the lock in a weak moment.
 
 It's one setup script that runs on a fresh Debian Linux install. Your writing stays in Google Docs or OneDrive, so there's nothing to copy off the machine.
 
 ## What you get
 
-- **Boots straight into your writing app.** It keeps the logo up until Wi-Fi connects, then opens Google Docs or Word, whichever you picked the first time Carrel started.
+- **Boots straight into your writing app.** It keeps the logo up until Wi-Fi connects, then opens Google Docs or Word, whichever you picked the first time Haint Blue started.
 - **Docs and Word, side by side.** ⌘Tab (or their icons in the top bar) switches between them. Each app keeps its own screen, so switching back finds it exactly as you left it.
 - **Only those.** The browser can open Google Docs, Word for the web, OneDrive and the two sign-in pages, and nothing else. Sheets, Slides, Excel, PowerPoint, Outlook, Teams, Copilot and every other site are blocked.
 - **No pictures from the internet:** none in Google Docs, and no image search in Word.
@@ -24,16 +24,16 @@ It's one setup script that runs on a fresh Debian Linux install. Your writing st
   - time zone
   - a list of shortcuts
   - Restart and Shut down
-- **A thin, quiet top bar**: the Carrel quill at the left; at the right, small icons for your apps (the one you're in is bright), Wi-Fi and the battery, and the time. Click an app to switch to it, or the quill (or anything else) to open the panel. A ✕ Close button appears whenever a pop-up opens.
-- **Carrel from power-on to the page.** After the Apple logo it's one paper page with the Carrel logo through the whole startup, never Linux's text. For maintenance, the keyholder presses Esc while "Press Esc for maintenance" shows.
+- **A thin, quiet top bar**: the Haint Blue ghost at the left; at the right, small icons for your apps (the one you're in is bright), Wi-Fi and the battery, and the time. Click an app to switch to it, or the ghost (or anything else) to open the panel. A ✕ Close button appears whenever a pop-up opens.
+- **Haint Blue from power-on to the page.** After the Apple logo it's one paper page with the Haint Blue logo through the whole startup, never Linux's text. For maintenance, the keyholder presses Esc while "Press Esc for maintenance" shows.
 - **Sleeps when you close the lid,** and wakes when you open it.
 - **Updates without a USB stick:** your keyholder types their password in the panel.
 
-![The Carrel panel](docs/panel.png)
+![The Haint Blue panel](docs/panel.png)
 
 ## What it runs on
 
-Carrel is for **Intel MacBooks from 2011 to 2017**. They're cheap on the used market, they have great keyboards, and their Wi-Fi works with the driver Carrel installs.
+Haint Blue is for **Intel MacBooks from 2011 to 2017**. They're cheap on the used market, they have great keyboards, and their Wi-Fi works with the driver Haint Blue installs.
 
 | | Models |
 |---|---|
@@ -45,7 +45,7 @@ Carrel is for **Intel MacBooks from 2011 to 2017**. They're cheap on the used ma
 
 Not sure which you have? On the Mac, open the Apple menu → **About This Mac**. The year is under the model name.
 
-Tried Carrel on a model not listed as tested? Please [open an issue](../../issues) and say how it went, good or bad. Reports like that move models up the list.
+Tried Haint Blue on a model not listed as tested? Please [open an issue](../../issues) and say how it went, good or bad. Reports like that move models up the list.
 
 You'll need:
 - a USB stick
@@ -58,9 +58,9 @@ You'll need:
 
 1. Download `carrel-os-<version>.iso` from [Releases](https://github.com/austinallenfoster/carrel/releases) and flash it to a USB stick (2 GB or more) with [balenaEtcher](https://etcher.balena.io).
 2. Plug it into the Mac, hold **Option** at startup, and pick **EFI Boot**.
-3. Press Enter on **Erase this Mac and install Carrel**, then press **E** on the next screen to confirm (Q leaves the Mac as it is). It erases the Mac and installs by itself in 10–20 minutes, Wi-Fi driver included. No internet needed.
-4. Carrel starts and walks you through Wi-Fi, your time zone, and Docs or Word.
-5. **With your keyholder:** open the panel (⌘⌥W) → **Keyholder** → they choose a password and press **Lock Carrel**. The tab then shows how they set the Mac's firmware password.
+3. Press Enter on **Erase this Mac and install Haint Blue**, then press **E** on the next screen to confirm (Q leaves the Mac as it is). It erases the Mac and installs by itself in 10–20 minutes, Wi-Fi driver included. No internet needed.
+4. Haint Blue starts and walks you through Wi-Fi, your time zone, and Docs or Word.
+5. **With your keyholder:** open the panel (⌘⌥W) → **Keyholder** → they choose a password and press **Lock Haint Blue**. The tab then shows how they set the Mac's firmware password.
 
 **On an existing Debian 13 install (the original way):**
 
@@ -75,13 +75,13 @@ You'll need:
    ```
 
    Check that the fingerprint matches the one posted for the current version.
-3. Reboot, follow the first-start steps, then lock from the panel's Keyholder tab as above (or with `sudo carrel lock` in Carrel maintenance).
+3. Reboot, follow the first-start steps, then lock from the panel's Keyholder tab as above (or with `sudo carrel lock` in Haint Blue maintenance).
 
 ## Updates
 
-When a new Carrel is out, the top bar says **Update available**. Open the panel's **Updates** tab, and your keyholder types their password to install it. It takes 5 to 20 minutes, and you can keep writing meanwhile. Then restart.
+When a new Haint Blue is out, the top bar says **Update available**. Open the panel's **Updates** tab, and your keyholder types their password to install it. It takes 5 to 20 minutes, and you can keep writing meanwhile. Then restart.
 
-The keyholder can also do it from **Carrel maintenance** in the boot menu with `sudo carrel update`. Either way it shows the version and the fingerprint, and keeps the lock in place. `sudo carrel rollback` goes back to the previous version.
+The keyholder can also do it from **Haint Blue maintenance** in the boot menu with `sudo carrel update`. Either way it shows the version and the fingerprint, and keeps the lock in place. `sudo carrel rollback` goes back to the previous version.
 
 The other keyholder commands are:
 - `sudo carrel doctor`: a health check
@@ -93,25 +93,25 @@ Only want Docs (or only Word)? The keyholder sets `APPS="docs"` in `/etc/carrel/
 
 ## How it's built
 
-Carrel is a Debian package (`carrel_<version>_all.deb`) plus a small setup script that installs it:
+Haint Blue is a Debian package (`carrel_<version>_all.deb`) plus a small setup script that installs it:
 
-- `package/` holds every file Carrel puts on the machine, laid out where it goes. That includes the screen setup (sway), the panel, the browser lock, the boot screen and the keyholder's `carrel` command.
+- `package/` holds every file Haint Blue puts on the machine, laid out where it goes. That includes the screen setup (sway), the panel, the browser lock, the boot screen and the keyholder's `carrel` command.
 - `package/usr/lib/carrel/apps/` describes each writing app: its start page, the sites it may open, and its picture servers.
 - `tools/build-deb.sh` builds the package.
 - `tests/static.sh` checks the scripts, the screen config (with sway's own checker), the service files and the settings writer.
-- `tests/vm-test.sh` boots real Debian 13 virtual machines, installs Carrel, reboots, and checks the machine comes up as Carrel. It runs both a fresh install and an update from the older script version, and films startup.
+- `tests/vm-test.sh` boots real Debian 13 virtual machines, installs Haint Blue, reboots, and checks the machine comes up as Haint Blue. It runs both a fresh install and an update from the older script version, and films startup.
 - GitHub Actions runs all of this on every change. Versions that pass are published as releases, and `carrel-setup.sh` installs the release package. Work in progress on a `test/...` branch is published as a pre-release, for trying on a real Mac.
 
 What can't be tested in a virtual machine (the MacBook Wi-Fi driver, lid sleep, Bluetooth hardware) is tested on real MacBooks before a release.
 
 ## Roadmap
 
-Carrel is built around one idea: **your writing apps, locked down.** Today those are Google Docs and Word for the web. Next:
+Haint Blue is built around one idea: **your writing apps, locked down.** Today those are Google Docs and Word for the web. Next:
 
 - **Offline writing with LibreOffice,** as a third app in the switcher. It opens and saves Word files, and works with no internet at all. Your files sync to your own cloud storage whenever Wi-Fi is on.
-- **Which apps a Carrel has stays a keyholder decision.** Each app is another way out, so adding or removing one takes the keyholder.
+- **Which apps a Haint Blue has stays a keyholder decision.** Each app is another way out, so adding or removing one takes the keyholder.
 
-- **More laptops:** 2016–2017 MacBooks, then PCs. Carrel will detect the hardware and set itself up to match.
+- **More laptops:** 2016–2017 MacBooks, then PCs. Haint Blue will detect the hardware and set itself up to match.
 
 Have a request? Open an issue.
 

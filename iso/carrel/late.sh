@@ -1,5 +1,5 @@
 #!/bin/sh
-# Carrel installer, last step: install Carrel into the new system from the image's own
+# Haint Blue installer, last step: install Haint Blue into the new system from the image's own
 # package folder (no internet), with the same setup script the online install uses.
 . /usr/share/debconf/confmodule
 . /cdrom/carrel/ui/ui.sh
@@ -20,21 +20,21 @@ elif [ -f /hd-media/carrel-wifi/Packages.gz ]; then
 else
   log "no Wi-Fi driver folder found"
 fi
-log "installing Carrel into the new system"
+log "installing Haint Blue into the new system"
 mkdir -p /target/var/log/installer
 cp /var/log/carrel-ui*.log /target/var/log/installer/ 2>/dev/null || true
 folders=$repo
 [ -f "/target$wifi/Packages.gz" ] && folders="$repo $wifi"
 if in-target env CARREL_OFFLINE_REPO="$folders" CARREL_ADMIN_USER=keeper \
      sh -c "bash $repo/carrel-setup.sh install > /var/log/carrel-install.log 2>&1"; then
-  log "Carrel installed"
+  log "Haint Blue installed"
   rm -rf "/target$repo" "/target$wifi"
 else
-  log "Carrel install failed (see /var/log/carrel-install.log)"
+  log "Haint Blue install failed (see /var/log/carrel-install.log)"
   tail -n 25 /target/var/log/carrel-install.log 2>/dev/null | while IFS= read -r l; do log "  $l"; done
   mkdir -p /target/var/log/installer && cp /var/log/syslog /target/var/log/installer/syslog-carrel-failed 2>/dev/null
   rm -rf "/target$repo" "/target$wifi"
-  ui_off "Carrel's install failed"
+  ui_off "Haint Blue's install failed"
   debconf-loadtemplate carrel /cdrom/carrel/carrel.templates
   db_input critical carrel/install-failed || true
   db_go || true

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  carrel: keyholder commands for a Carrel writerdeck.
+#  carrel: keyholder commands for a Haint Blue writerdeck.
 #
 #    sudo carrel lock            Keyholder sets the passwords. Run once, last.
 #                                (Or from the panel's Keyholder tab: carrel lock --batch.)
 #    sudo carrel doctor          Health check.
-#    sudo carrel update          Download and install the newest Carrel.
+#    sudo carrel update          Download and install the newest Haint Blue.
 #                                (--check: only say whether there's one; --yes: don't ask.
 #                                The panel's Updates tab uses these, with the keyholder's password.)
 #    sudo carrel rollback        Go back to the version before the last update.
@@ -14,7 +14,7 @@
 #    sudo carrel blocked         Pages the lock refused lately (to fine-tune an app's site list).
 #    carrel version              Show the installed version.
 #
-#  These run from "Carrel maintenance" in the boot menu, logged in as the admin.
+#  These run from "Haint Blue maintenance" in the boot menu, logged in as the admin.
 # =============================================================================
 set -euo pipefail
 
@@ -74,7 +74,7 @@ cmd_apply() {
 cmd_lock() {
   need_root
   local admin; admin=$(admin_user)
-  [[ -n $admin ]] || die "Can't tell which account is the admin. Was Carrel installed with sudo from it?"
+  [[ -n $admin ]] || die "Can't tell which account is the admin. Was Haint Blue installed with sudo from it?"
   [[ -f /etc/grub.d/10_linux ]] || die "Can't find /etc/grub.d/10_linux; is GRUB installed?"
 
   if [[ ${1:-} == --batch ]]; then
@@ -134,7 +134,7 @@ EOF
   (see the guide). Without it, someone could boot from a USB stick.
 
   To get back in later: reboot, press Esc at "Press Esc for maintenance",
-  choose "Carrel maintenance (keyholder only)",
+  choose "Haint Blue maintenance (keyholder only)",
   enter user "keyholder" + the boot password, then log in as '$admin'.
 
   Reboot now:  sudo reboot
@@ -155,7 +155,7 @@ lock_boot_menu() {   # password
   rm -f /etc/grub.d/01_writerdeck_password
   cat > /etc/grub.d/01_carrel_password <<EOF
 #!/bin/sh
-# Carrel: only the keyholder may edit boot entries or use the maintenance entry.
+# Haint Blue: only the keyholder may edit boot entries or use the maintenance entry.
 cat <<'GRUB'
 set superusers="keyholder"
 password_pbkdf2 keyholder $hash
@@ -180,7 +180,7 @@ lock_finish() {   # admin
 # =============================================================================
 cmd_doctor() {
   set +o pipefail
-  say "Carrel health check (Carrel $(version))"
+  say "Haint Blue health check (Haint Blue $(version))"
   if [[ -n $UPDATE_URL ]]; then ok "Updates: sudo carrel update"; else echo "  Updates: from the USB stick (no update source set)"; fi
   if grep -qs '^0x14e4$' /sys/bus/pci/devices/*/vendor; then
     if lsmod | grep -q '^wl '; then ok "Wi-Fi driver (wl) loaded"; else bad "Wi-Fi driver (wl) not loaded. Try: sudo modprobe wl"; fi
@@ -222,7 +222,7 @@ cmd_doctor() {
 }
 
 cmd_blocked() {
-  say "Pages the Carrel lock refused lately (newest first)"
+  say "Pages the Haint Blue lock refused lately (newest first)"
   python3 -I - "$STATE/blocked.json" <<'PY2'
 import json, sys, time
 try:
@@ -240,7 +240,7 @@ PY2
   echo "  To allow one: add it to EXTRA_SITES in $CONF, then: sudo carrel apply"
 }
 
-# Re-applies Carrel's edit to GRUB's own file if a GRUB update replaced it.
+# Re-applies Haint Blue's edit to GRUB's own file if a GRUB update replaced it.
 repair_config() {
   if password_file >/dev/null && ! grep -q -- '--unrestricted' /etc/grub.d/10_linux; then
     sed -i 's/^CLASS="--class gnu-linux --class gnu --class os"$/CLASS="--class gnu-linux --class gnu --class os --unrestricted"/' /etc/grub.d/10_linux
@@ -262,7 +262,7 @@ cmd_update_kernel() {
   apt-mark unhold "${KERNEL_PKGS[@]}" >/dev/null
   trap 'apt-mark hold "${KERNEL_PKGS[@]}" >/dev/null' EXIT   # re-hold even if apt fails
   apt-get update
-  # --force-confold keeps Carrel's edited config files.
+  # --force-confold keeps Haint Blue's edited config files.
   apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade
   apt-mark hold "${KERNEL_PKGS[@]}" >/dev/null
   trap - EXIT
@@ -289,7 +289,7 @@ cmd_update() {
   case "${1:-}" in --check) mode=check ;; --yes) mode=yes ;; "") ;; *) die "Unknown option: $1" ;; esac
   need_root
   [[ -n $UPDATE_URL ]] || die "No update source set (UPDATE_URL in $CONF). Update from the USB stick instead."
-  [[ $mode == check ]] || say "Checking for a newer Carrel"
+  [[ $mode == check ]] || say "Checking for a newer Haint Blue"
   python3 -I - "$UPDATE_URL" "$UPDATE_FILE" <<'PY' || die "Couldn't download the update. Is Wi-Fi on? (To join a network here: sudo nmtui)"
 import shutil, sys, urllib.request
 url, out = sys.argv[1], sys.argv[2]
@@ -299,13 +299,13 @@ with urllib.request.urlopen(url, timeout=30) as resp, open(out, "wb") as fh:
     shutil.copyfileobj(resp, fh)
 PY
   head -n 4 "$UPDATE_FILE" | grep -qE 'carrel-setup\.sh' && bash -n "$UPDATE_FILE" \
-    || die "That download isn't a working Carrel setup script. Nothing changed."
+    || die "That download isn't a working Haint Blue setup script. Nothing changed."
   local new_ver fingerprint; new_ver=$(grep -m 1 -E '^CARREL_VERSION=' "$UPDATE_FILE" | cut -d'"' -f2)
   fingerprint=$(sha256sum "$UPDATE_FILE" | cut -c1-12)
-  [[ -n $new_ver ]] || die "That download doesn't say which Carrel it is. Nothing changed."
+  [[ -n $new_ver ]] || die "That download doesn't say which Haint Blue it is. Nothing changed."
   # Only ever forward: an older version on the update source is not an update.
   if ! dpkg --compare-versions "$new_ver" gt "$(version)"; then
-    if [[ $mode == check ]]; then echo "current $(version)"; else ok "Already up to date (Carrel $(version))."; fi
+    if [[ $mode == check ]]; then echo "current $(version)"; else ok "Already up to date (Haint Blue $(version))."; fi
     return
   fi
   if [[ $mode == check ]]; then echo "newer $new_ver $fingerprint"; return; fi
@@ -325,12 +325,12 @@ cmd_rollback() {
   previous=$(ls -1 "$CACHE"/carrel_*_all.deb 2>/dev/null | sort -V | grep -v "carrel_${current}_all.deb" | tail -n 1 || true)
   [[ -n $previous ]] || die "There's no earlier version saved yet (one is kept each time you update)."
   local old_ver; old_ver=$(dpkg-deb -f "$previous" Version)
-  local answer; read -rp "  Go back from Carrel $current to $old_ver? [y/N] " answer
+  local answer; read -rp "  Go back from Haint Blue $current to $old_ver? [y/N] " answer
   [[ $answer == [yY]* ]] || { echo "  Nothing changed."; return; }
   export DEBIAN_FRONTEND=noninteractive
   apt-get install -y --allow-downgrades --no-install-recommends "$previous"
   cmd_finish
-  ok "Back on Carrel $old_ver. Reboot to use it:  sudo reboot"
+  ok "Back on Haint Blue $old_ver. Reboot to use it:  sudo reboot"
 }
 
 case "${1:-}" in

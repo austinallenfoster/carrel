@@ -1,10 +1,10 @@
 #!/bin/bash
-# Boots a real Debian 13 virtual machine (QEMU/KVM), installs Carrel into it,
-# reboots, and checks that it comes up as a Carrel machine. Saves screenshots
+# Boots a real Debian 13 virtual machine (QEMU/KVM), installs Haint Blue into it,
+# reboots, and checks that it comes up as a Haint Blue machine. Saves screenshots
 # (including a strip of frames across startup) and a report to $OUT.
 #
 #   tests/vm-test.sh fresh     a brand-new install from the package
-#   tests/vm-test.sh migrate   install Carrel 1.4 (the script version) first, lock it,
+#   tests/vm-test.sh migrate   install Haint Blue 1.4 (the script version) first, lock it,
 #                              then update to the package the way `carrel update` does
 #
 # Needs: qemu-system-x86, qemu-utils, cloud-image-utils, socat, imagemagick,
@@ -88,12 +88,12 @@ reboot_and_film() {   # prefix
   shot "$1-desktop"
 }
 
-# Install Carrel 1.4 (the last script version) from the main branch history.
+# Install Haint Blue 1.4 (the last script version) from the main branch history.
 install_14() {
-  log "Installing Carrel 1.4 (script version)"
+  log "Installing Haint Blue 1.4 (script version)"
   git show c818881:carrel-setup.sh > "$WORK/carrel-setup-1.4.sh" || { flunk "Couldn't get the 1.4 script"; return 1; }
   vmcp "$WORK/carrel-setup-1.4.sh" keeper@127.0.0.1:/tmp/carrel-setup-1.4.sh
-  if vm "sudo timeout 2700 bash /tmp/carrel-setup-1.4.sh install" > "$OUT/install-1.4.log" 2>&1; then pass "Carrel 1.4 installed"; else flunk "Carrel 1.4 install failed (see install-1.4.log)"; return 1; fi
+  if vm "sudo timeout 2700 bash /tmp/carrel-setup-1.4.sh install" > "$OUT/install-1.4.log" 2>&1; then pass "Haint Blue 1.4 installed"; else flunk "Haint Blue 1.4 install failed (see install-1.4.log)"; return 1; fi
 }
 
 # The keyholder lock, typed in as a keyholder would.
@@ -129,11 +129,11 @@ laptop_network() {
 }
 
 install_package() {
-  log "Installing the Carrel package with the setup script"
+  log "Installing the Haint Blue package with the setup script"
   vmcp carrel-setup.sh "$DEB" keeper@127.0.0.1:/tmp/
   # Same path `carrel update` takes: the setup script's install, run as root from the admin account.
   if vm "sudo cp /tmp/carrel-setup.sh /var/tmp/carrel-update.sh && sudo CARREL_DEB=/tmp/$(basename "$DEB") timeout 2700 bash /var/tmp/carrel-update.sh install" > "$OUT/install-package.log" 2>&1; then
-    pass "Carrel $(cat VERSION) package installed"
+    pass "Haint Blue $(cat VERSION) package installed"
   else
     flunk "Package install failed (see install-package.log)"
     tail -n 25 "$OUT/install-package.log" | sed 's/^/    | /' | tee -a "$OUT/log.txt"
@@ -208,7 +208,7 @@ PY2
   shot "back-to-docs"
 }
 
-# The panel's Updates tab, end to end: a stand-in "newer Carrel" from this commit's
+# The panel's Updates tab, end to end: a stand-in "newer Haint Blue" from this commit's
 # tests/fixtures, the keyholder's password typed into the panel, the update job, the result.
 check_ui_update() {
   log "Updating from the panel"
@@ -217,7 +217,7 @@ check_ui_update() {
   url="https://raw.githubusercontent.com/austinallenfoster/carrel/$sha/tests/fixtures/fake-update.sh"
   vm "sudo sed -i 's#^UPDATE_URL=.*#UPDATE_URL=\"$url\"#' /etc/carrel/carrel.conf"
   vm "$api 'http://127.0.0.1:8099/api/update?check=1'" > "$OUT/update-check.json" 2>&1
-  if grep -q '"available": "9.9"' "$OUT/update-check.json"; then pass "Updates tab finds a newer Carrel"; else flunk "Updates tab didn't find the update (see update-check.json)"; fi
+  if grep -q '"available": "9.9"' "$OUT/update-check.json"; then pass "Updates tab finds a newer Haint Blue"; else flunk "Updates tab didn't find the update (see update-check.json)"; fi
   if vm "$api -d '{\"password\": \"wrong\"}' http://127.0.0.1:8099/api/update/install" | grep -q "isn't the keyholder"; then
     pass "Wrong keyholder password refused"; else flunk "Wrong keyholder password not refused"; fi
   if vm "$api -d '{\"password\": \"admin-pass\"}' http://127.0.0.1:8099/api/update/install" | grep -q '"ok": true'; then
@@ -251,7 +251,7 @@ check_running() {
   local failed; failed=$(vm "systemctl --failed --no-legend --plain" 2>/dev/null | awk '{print $1}' | tr '\n' ' ')
   if [[ -z ${failed// } ]]; then pass "No failed services"; else flunk "Failed services: $failed"; fi
   if vm "systemctl is-system-running" 2>/dev/null | grep -qE 'running|degraded'; then pass "Startup finished"; else flunk "Startup didn't finish: $(vm systemctl is-system-running 2>&1)"; fi
-  if vm "pgrep -u writer -x sway >/dev/null"; then pass "Carrel screen (sway) running as writer"; else flunk "sway not running as writer"; fi
+  if vm "pgrep -u writer -x sway >/dev/null"; then pass "Haint Blue screen (sway) running as writer"; else flunk "sway not running as writer"; fi
   if vm "pgrep -u writer -f 'chromium.*--app=https://docs.google.com' >/dev/null"; then pass "Docs (Chromium app window) running"; else flunk "Docs not running"; fi
   local tree
   local sock; sock=$(vm "sudo sh -c 'ls /run/user/$uid/sway-ipc.*.sock | head -n 1'" 2>/dev/null)
@@ -280,8 +280,8 @@ PY
   if vm "test -f /etc/chromium/policies/managed/carrel.json && python3 -c 'import json; json.load(open(\"/etc/chromium/policies/managed/carrel.json\"))'"; then pass "Browser lock in place"; else flunk "Browser lock missing or broken"; fi
   if vm "getent ahostsv4 lh3.googleusercontent.com" 2>/dev/null | grep -q '^0\.0\.0\.0'; then pass "Internet pictures blocked"; else flunk "Picture block not active"; fi
   if vm "grep -q 'Theme=carrel' /etc/plymouth/plymouthd.conf && grep -qw splash /proc/cmdline"; then pass "Boot screen set up"; else flunk "Boot screen not set up"; fi
-  if vm "sudo grep -q \"Carrel maintenance (keyholder only)\" /boot/grub/grub.cfg"; then pass "Maintenance entry in boot menu"; else flunk "Maintenance entry missing"; fi
-  if vm "sudo grep -q \"menuentry 'Start Carrel'\" /boot/grub/grub.cfg && ! sudo grep -q \"menuentry 'Debian GNU/Linux\" /boot/grub/grub.cfg"; then pass "Boot menu: 'Start Carrel' (no Debian entries)"; else flunk "Boot menu entries wrong"; fi
+  if vm "sudo grep -q \"Haint Blue maintenance (keyholder only)\" /boot/grub/grub.cfg"; then pass "Maintenance entry in boot menu"; else flunk "Maintenance entry missing"; fi
+  if vm "sudo grep -q \"menuentry 'Start Haint Blue'\" /boot/grub/grub.cfg && ! sudo grep -q \"menuentry 'Debian GNU/Linux\" /boot/grub/grub.cfg"; then pass "Boot menu: 'Start Haint Blue' (no Debian entries)"; else flunk "Boot menu entries wrong"; fi
   if vm "sudo grep -q 'carrel/splash.png' /boot/grub/grub.cfg && test -s /boot/grub/carrel/splash.png && grep -q x /var/lib/carrel/screen-size"; then pass "Paper power-on screen set up ($(vm cat /var/lib/carrel/screen-size 2>/dev/null))"; else flunk "Power-on screen not set up"; fi
   if vm "grep -qw 'vt.default_red=246,178,47,138,60,110,50,29,138,200,60,160,70,130,60,29' /proc/cmdline"; then pass "Paper-and-ink text console"; else flunk "Console palette not on the kernel command line"; fi
   if vm "apt-mark showhold | grep -qx linux-image-amd64"; then pass "Kernel updates held"; else flunk "Kernel updates not held"; fi

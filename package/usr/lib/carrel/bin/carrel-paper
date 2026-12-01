@@ -1,5 +1,5 @@
 #!/bin/bash
-# Carrel paper mode: warm screen tint (gammastep) + grayscale Docs (browser add-on).
+# Haint Blue paper mode: warm screen tint (gammastep) + grayscale Docs (browser add-on).
 #   carrel-paper toggle   switch on/off (Cmd+Option+E)
 #   carrel-paper apply    match the screen tint to the saved setting
 STATE=/var/lib/carrel/paper-mode

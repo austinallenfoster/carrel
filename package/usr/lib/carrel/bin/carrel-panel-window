@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Carrel panel window: Wi-Fi, Bluetooth, writing apps, shortcuts, battery and shut down.
+"""Haint Blue panel window: Wi-Fi, Bluetooth, writing apps, shortcuts, battery and shut down.
 
 A tiny dedicated window (WebKit), not a second browser: one window, floats over
 Docs, can only show the panel page, and closes with Esc.
@@ -32,7 +32,7 @@ class PanelApp(Gtk.Application):
         if self.win is not None:
             self.win.present()
             return
-        self.win = Gtk.ApplicationWindow(application=self, title="Carrel")
+        self.win = Gtk.ApplicationWindow(application=self, title="Haint Blue")
         self.win.set_default_size(560, 600)
         self.win.connect("key-press-event", self.on_key)
 

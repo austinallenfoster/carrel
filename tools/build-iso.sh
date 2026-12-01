@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the Carrel installer image and the Mac app's installer files:
+# Builds the Haint Blue installer image and the Mac app's installer files:
 #
 #   dist/carrel-os-<version>.iso              Flash to a USB stick (balenaEtcher), boot holding Option.
 #   dist/carrel-mac-payload-<version>.tar.gz  What the Mac app copies to its installer partition
@@ -8,15 +8,15 @@
 #
 # How: the official Debian 13 netinst image, unchanged except for
 #   /preseed.cfg + /carrel/*.sh   automatic answers, the erase question, disk choice (iso/)
-#   /carrel/repo                  every package Carrel needs, so no internet is needed:
-#                                 Carrel, sway, Chromium, and the compiler and kernel headers
+#   /carrel/repo                  every package Haint Blue needs, so no internet is needed:
+#                                 Haint Blue, sway, Chromium, and the compiler and kernel headers
 #                                 the Wi-Fi driver is built with on the Mac
 #   /carrel/wifi                  Broadcom's Wi-Fi driver (broadcom-sta-dkms), unmodified, in a
 #                                 folder of its own: it's under Broadcom's license, not a free
 #                                 one (see /LICENSES.txt and /carrel/notices on the image)
 #   /LICENSES.txt                 the open-source notices, and Broadcom's agreement
 #   /carrel/udeb                  the partition tool the Mac-app install uses inside the installer
-#   /boot/grub/grub.cfg           a one-line menu: "Erase this Mac and install Carrel"
+#   /boot/grub/grub.cfg           a one-line menu: "Erase this Mac and install Haint Blue"
 #
 # The packages come from the same Debian release as the image (no -updates or -security), so
 # the kernel headers match the kernel the installer puts on the Mac exactly. Security updates
@@ -72,7 +72,7 @@ docker run --rm -e ABI="$abi" -e MIRROR="$MIRROR" -e HOST_UID="$(id -u)" \
     "${MIRROR/https:/http:}" > /etc/apt/sources.list.d/debian.sources
   apt-get -qq update
   apt-get -qq install -y --no-install-recommends dpkg-dev xz-utils curl ca-certificates file >/dev/null
-  # Everything Carrel needs, worked out from nothing installed, so whatever the installer
+  # Everything Haint Blue needs, worked out from nothing installed, so whatever the installer
   # has already put on the Mac, the rest is here.
   mkdir -p /tmp/state /work/repo/partial
   : > /tmp/state/status
@@ -177,7 +177,7 @@ cp -R iso/grub-theme "$p/boot/grub/carrel"
 cp "$FONT" "$p/boot/grub/carrel/font.pf2"
 cp "$WORK/hd-media/vmlinuz" "$WORK/hd-media/initrd.gz" "$p/install/"
 cat > "$p/README.txt" <<EOF
-Carrel $V installer partition. Copy these files to a FAT partition labelled CARRELINST,
+Haint Blue $V installer partition. Copy these files to a FAT partition labelled CARRELINST,
 together with carrel-os-$V.iso renamed to carrel-os.iso, then restart holding Option
 and pick "EFI Boot".
 EOF

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Carrel: system setup after the files are in place (install and every update).
+# Haint Blue: system setup after the files are in place (install and every update).
 # Steps that need apt or debconf themselves (holding kernel updates, the Mac boot
 # loader setting) run afterwards from `carrel finish`, because apt is busy here.
 set -e
@@ -68,19 +68,19 @@ if [ "$(cat "$STATE/boot-screen.sum" 2>/dev/null)" != "$theme_sum" ] && command 
   if update-initramfs -u >/dev/null 2>&1; then
     echo "$theme_sum" > "$STATE/boot-screen.sum"
   else
-    echo "Carrel: couldn't rebuild the boot image; the boot screen may not show." >&2
+    echo "Haint Blue: couldn't rebuild the boot image; the boot screen may not show." >&2
   fi
 fi
 
 # 7. Boot menu. Macs boot reliably only from the "removable media" location.
 if [ -d /sys/firmware/efi ] && [ -d /boot/efi/EFI ]; then
   grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable >/dev/null 2>&1 \
-    || echo "Carrel: couldn't copy the boot loader to the removable location (hold Option at power-on and pick EFI Boot if the Mac shows a folder)." >&2
+    || echo "Haint Blue: couldn't copy the boot loader to the removable location (hold Option at power-on and pick EFI Boot if the Mac shows a folder)." >&2
 fi
-# Carrel's paper power-on screen and its "Start Carrel" entry. Debian's own entries go
-# away once Carrel's works (if it ever doesn't, they stay: the Mac still starts).
-/usr/lib/carrel/bin/carrel-boot-screen >/dev/null 2>&1 || echo "Carrel: couldn't make the power-on screen; the plain boot menu stays." >&2
-if [ -x /etc/grub.d/09_carrel ] && /etc/grub.d/09_carrel 2>/dev/null | grep -q "menuentry 'Start Carrel'"; then
+# Haint Blue's paper power-on screen and its "Start Haint Blue" entry. Debian's own entries go
+# away once Haint Blue's works (if it ever doesn't, they stay: the Mac still starts).
+/usr/lib/carrel/bin/carrel-boot-screen >/dev/null 2>&1 || echo "Haint Blue: couldn't make the power-on screen; the plain boot menu stays." >&2
+if [ -x /etc/grub.d/09_carrel ] && /etc/grub.d/09_carrel 2>/dev/null | grep -q "menuentry 'Start Haint Blue'"; then
   chmod -x /etc/grub.d/10_linux /etc/grub.d/30_uefi-firmware 2>/dev/null || true
 else
   chmod +x /etc/grub.d/10_linux /etc/grub.d/30_uefi-firmware 2>/dev/null || true

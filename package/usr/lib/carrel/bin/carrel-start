@@ -1,5 +1,5 @@
 #!/bin/bash
-# Starts the writing apps when the Carrel screen comes up.
+# Starts the writing apps when the Haint Blue screen comes up.
 # The logo stays up until Wi-Fi is online (up to 25 seconds), so the app opens ready
 # instead of on a "no internet" page. On the very first start, the panel asks which app
 # to open at power-on. Still offline after that? The panel opens on the Wi-Fi tab, with

@@ -1,5 +1,5 @@
 name: Mac app
-# A change to the Mac app alone (macapp/): rebuild Install-Carrel-<version>.dmg against the
+# A change to the Mac app alone (macapp/): rebuild Install-Haint-Blue-<version>.dmg against the
 # installer image already published with that version, self-test it on a Mac, and replace the
 # app on the release. The image itself isn't rebuilt, so copies people already downloaded
 # (and the app's built-in fingerprint) still match.
@@ -41,8 +41,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v=$(cat VERSION)
-          new=$(cd dist && shasum -a 256 "Install-Carrel-$v.dmg")
-          grep -v " Install-Carrel-$v.dmg\$" SHA256SUMS.release > SHA256SUMS
+          new=$(cd dist && shasum -a 256 "Install-Haint-Blue-$v.dmg")
+          grep -v " Install-Haint-Blue-$v.dmg\$" SHA256SUMS.release > SHA256SUMS
           echo "$new" >> SHA256SUMS
-          gh release upload "v$v" "dist/Install-Carrel-$v.dmg" SHA256SUMS --clobber
+          gh release upload "v$v" "dist/Install-Haint-Blue-$v.dmg" SHA256SUMS --clobber
           cat SHA256SUMS
