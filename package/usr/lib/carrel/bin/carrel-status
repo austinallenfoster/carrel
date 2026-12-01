@@ -33,7 +33,7 @@ BAR_FONT = "DejaVu Sans 10"
 EDGE_PADDING = 10
 QUILL = "\ue000"   # Carrel's pixel quill, from the Carrel Icons font
 # Which panel tab each part of the bar opens.
-TABS = {"shortcuts": "shortcuts", "bluetooth": "bluetooth", "update": "updates"}
+TABS = {"shortcuts": "shortcuts", "bluetooth": "bluetooth", "update": "keyholder", "quill": "wifi"}
 
 
 def read_settings(path):
@@ -286,6 +286,7 @@ def line():
     bat = battery()
     if bat:
         blocks.append(block("battery", *bat))
+    time.tzset()   # pick up a time zone change from the panel
     blocks.append(block("clock", time.strftime("%-I:%M %p")))
     return with_quill(blocks)
 

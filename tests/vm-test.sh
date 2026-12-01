@@ -110,6 +110,19 @@ lock_it() {   # command
   fi
 }
 
+# The keyholder lock, from the panel's Keyholder tab (same request its Lock button sends).
+panel_lock() {
+  log "Locking from the panel"
+  local api='curl -fsS -m 300 -H "X-Writerdeck: 1" -H "Content-Type: application/json"'
+  vm "$api -d '{\"password\": \"short\"}' http://127.0.0.1:8099/api/keyholder/lock" > "$OUT/panel-lock-short.json" 2>&1
+  if grep -q '"ok": false' "$OUT/panel-lock-short.json"; then pass "Panel refuses a too-short keyholder password"; else flunk "Panel accepted a too-short password"; fi
+  vm "$api -d '{\"password\": \"admin-pass\"}' http://127.0.0.1:8099/api/keyholder/lock" > "$OUT/panel-lock.json" 2>&1
+  if grep -q '"locked": true' "$OUT/panel-lock.json" && vm "sudo grep -q password_pbkdf2 /boot/grub/grub.cfg"; then
+    pass "Keyholder lock set from the panel"; else flunk "Panel lock failed (see panel-lock.json)"; fi
+  if vm "$api -d '{\"password\": \"other-pass\"}' http://127.0.0.1:8099/api/keyholder/lock" | grep -q 'already locked'; then
+    pass "Panel won't lock twice"; else flunk "Panel let the lock be set again"; fi
+}
+
 laptop_network() {
   log "Handing the VM's network to NetworkManager, as on a laptop"
   vm "sudo sh -c 'mkdir -p /etc/cloud/cloud.cfg.d && echo \"network: {config: disabled}\" > /etc/cloud/cloud.cfg.d/99-carrel-test.cfg && rm -f /etc/netplan/*.yaml && systemctl disable systemd-networkd.service systemd-networkd.socket systemd-networkd-wait-online.service >/dev/null 2>&1'" || true
@@ -297,7 +310,13 @@ check_running
 check_switching
 [[ $SCENARIO == migrate ]] && check_migration
 if [[ $SCENARIO == fresh ]]; then
-  lock_it "sudo carrel lock"
+  # Time zone and health check from the panel, then the lock the way the panel does it.
+  api='curl -fsS -m 120 -H "X-Writerdeck: 1" -H "Content-Type: application/json"'
+  if vm "$api -d '{\"timezone\": \"America/Chicago\"}' http://127.0.0.1:8099/api/timezone" | grep -q '"ok": true' \
+     && vm "timedatectl show -p Timezone --value" | grep -qx America/Chicago; then pass "Time zone set from the panel"; else flunk "Time zone not set from the panel"; fi
+  vm "$api http://127.0.0.1:8099/api/doctor" > "$OUT/panel-doctor.json" 2>&1
+  if grep -q 'health check' "$OUT/panel-doctor.json"; then pass "Health check runs from the panel"; else flunk "Health check from the panel failed"; fi
+  panel_lock
   if vm "sudo grep -q -- '--unrestricted' /boot/grub/grub.cfg"; then pass "Normal boot stays password-free after locking"; else flunk "Normal boot needs a password after locking"; fi
 fi
 check_ui_update

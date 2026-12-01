@@ -7,6 +7,7 @@
   :root { color-scheme: light dark; --bg:#f6f4ef; --fg:#1d1c1a; --mut:#6b675f; --line:#dedad1; --acc:#2f5d50; --bad:#a23b2a; }
   @media (prefers-color-scheme: dark) { :root { --bg:#1c1b19; --fg:#ece8df; --mut:#9b968b; --line:#34322e; --acc:#7fb8a4; --bad:#e07a66; } }
   * { box-sizing: border-box; }
+  [hidden] { display:none !important; }
   body { margin:0; font:15px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
   header { display:flex; justify-content:space-between; align-items:baseline; padding:16px 18px 8px; }
   #clock { font-size:28px; font-weight:600; letter-spacing:-.5px; }
@@ -41,6 +42,13 @@
   .wrap { white-space:normal; margin:8px 2px 0; }
   a { color:var(--acc); }
   .seg { display:flex; gap:6px; }
+  .seg.tz { margin-top:8px; }
+  select { font:inherit; font-size:13px; flex:1; min-width:0; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
+  nav.steps { display:flex; gap:18px; padding:8px 18px; border-bottom:1px solid var(--line); font-size:14px; color:var(--mut); }
+  nav.steps span.on { color:var(--fg); font-weight:600; }
+  .stepnav { display:flex; justify-content:space-between; padding:8px 18px 0; }
+  ol.steps-list { padding-left:20px; margin:6px 2px; }
+  ol.steps-list li { margin:4px 0; }
   pre.log { margin:0; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:12px/1.45 ui-monospace, "DejaVu Sans Mono", monospace;
             white-space:pre-wrap; word-break:break-word; color:var(--mut); max-height:170px; overflow:auto; }
   .seg button { flex:1; padding:7px 4px; }
@@ -63,8 +71,11 @@
 </head>
 <body>
 <header><div id="clock">--:--</div><div class="right"><span id="bat"></span><button id="close" title="Close (Esc)" aria-label="Close">✕</button></div></header>
-<nav class="tabs">
-  <button data-tab="wifi">Wi-Fi</button><button data-tab="bluetooth">Bluetooth</button><button data-tab="trackpad">Trackpad</button><button data-tab="apps">Apps</button><button data-tab="updates">Updates</button><button data-tab="shortcuts">Shortcuts</button>
+<nav class="tabs" id="tabs">
+  <button data-tab="wifi">Wi-Fi</button><button data-tab="bluetooth">Bluetooth</button><button data-tab="settings">Settings</button><button data-tab="apps">Apps</button><button data-tab="keyholder">Keyholder</button><button data-tab="shortcuts">Shortcuts</button>
+</nav>
+<nav class="steps" id="steps" hidden>
+  <span data-step="0">1 · Wi-Fi</span><span data-step="1">2 · Time zone</span><span data-step="2">3 · Writing app</span>
 </nav>
 <main>
 <div id="tab-wifi">
@@ -84,9 +95,17 @@
   <p class="note">Put your keyboard or mouse in pairing mode (see its instructions), then press Search.
   Only keyboards, mice and trackpads can connect.</p>
 </div>
-<div id="tab-trackpad" hidden>
-  <section>
-    <h2><span>Scrolling speed</span></h2>
+<div id="tab-settings" hidden>
+  <section id="clocksec">
+    <h2><span>Time zone</span></h2>
+    <div class="status" id="tzstatus">Checking…</div>
+    <div class="seg tz" id="tzquick">
+      <button data-tz="America/New_York">Eastern</button><button data-tz="America/Chicago">Central</button><button data-tz="America/Denver">Mountain</button><button data-tz="America/Phoenix">Arizona</button><button data-tz="America/Los_Angeles">Pacific</button>
+    </div>
+    <div class="form"><select id="tzall"></select><button id="tzset">Set</button></div>
+  </section>
+  <section id="trackpadsec">
+    <h2><span>Trackpad: scrolling speed</span></h2>
     <div class="seg" data-key="scroll"><button data-v="slowest">Slowest</button><button data-v="slow">Slow</button><button data-v="normal">Normal</button><button data-v="fast">Fast</button><button data-v="fastest">Fastest</button></div>
     <h2><span>Scroll direction</span></h2>
     <div class="seg" data-key="natural"><button data-v="true">Natural (like a Mac)</button><button data-v="false">Traditional (like a PC)</button></div>
@@ -98,6 +117,10 @@
   </section>
 </div>
 <div id="tab-apps" hidden>
+  <section id="welcomedone" hidden>
+    <div class="status"><b>All set.</b> Your writing app is opening. When you're ready, hand Carrel to your keyholder: they lock it from the <b>Keyholder</b> tab (<kbd>⌘</kbd><kbd>⌥</kbd><kbd>W</kbd> opens this panel).</div>
+    <div class="choices"><button class="primary" id="startwriting">Start writing</button></div>
+  </section>
   <section id="welcome" hidden>
     <div class="status"><b>Welcome to Carrel.</b> Which do you write in most? It opens every time you turn Carrel on.
       You can switch any time with <kbd>⌘</kbd><kbd>Tab</kbd> or the names in the top bar.</div>
@@ -114,8 +137,28 @@
     <p class="meta wrap">Pages the lock refused to open. If an app is missing something it needs, show this list to whoever set up your Carrel.</p>
   </section>
 </div>
-<div id="tab-updates" hidden>
+<div id="tab-keyholder" hidden>
+  <section id="locksec">
+    <h2><span>Lock</span></h2>
+    <div class="status" id="lockstatus">Checking…</div>
+    <div id="lockform" hidden>
+      <p class="meta wrap">Hand Carrel to your keyholder now. They choose one password, at least 8 characters, and keep it somewhere safe (a password manager is ideal). It unlocks maintenance mode at startup, the admin account, and updates. You won't know it, and that's the point.</p>
+      <div class="form"><input id="lockpw1" type="password" placeholder="Keyholder's password" autocomplete="off"></div>
+      <div class="form"><input id="lockpw2" type="password" placeholder="Same password again" autocomplete="off"><button class="primary" id="lockgo">Lock Carrel</button></div>
+    </div>
+    <div id="fwsteps" hidden>
+      <p class="meta wrap"><b>Keyholder, one more step: the Mac's firmware password.</b> Without it, someone could start this Mac from a USB stick and get around Carrel. Skip this if you set it before installing Carrel.</p>
+      <ol class="meta wrap steps-list">
+        <li>Restart, then hold <kbd>⌘</kbd><kbd>⌥</kbd><kbd>R</kbd> until a spinning globe appears (Internet Recovery; it needs Wi-Fi, and you'll be asked to join a network).</li>
+        <li>When the Utilities window appears, open the <b>Utilities</b> menu at the top and choose <b>Firmware Password Utility</b>.</li>
+        <li>Choose <b>Turn On Firmware Password</b>, type a password twice (it can be the same one), and click <b>Set Password</b>.</li>
+        <li>Quit, then choose <b>Restart</b> from the Apple menu. Carrel starts as usual.</li>
+      </ol>
+      <p class="meta wrap">To get into maintenance mode later: at startup choose <b>Carrel maintenance</b>, sign in as <b>keyholder</b> with the password, then log in as <b id="adminname">the admin</b> with the same password.</p>
+    </div>
+  </section>
   <section>
+    <h2><span>Updates</span></h2>
     <div class="status" id="updstatus">Checking…</div>
   </section>
   <section id="updinstall" hidden>
@@ -128,6 +171,10 @@
   <section id="updprogress" hidden>
     <h2><span>Progress</span></h2>
     <pre class="log" id="updlog"></pre>
+  </section>
+  <section>
+    <h2><span>Health check</span><button id="docgo">Run</button></h2>
+    <pre class="log" id="doclog" hidden></pre>
   </section>
 </div>
 <div id="tab-shortcuts" hidden>
@@ -183,6 +230,7 @@
   </section>
 </div>
 </main>
+<div class="stepnav" id="stepnav" hidden><button id="stepback">Back</button><button class="primary" id="stepnext">Next</button></div>
 <div class="msg" id="msg"></div>
 <footer><span>Esc closes this panel</span><span><button id="paper">Paper mode: off</button> <button id="restart">Restart</button> <button id="off">Shut down</button></span></footer>
 
@@ -318,26 +366,126 @@ async function refreshNetworks(rescan) {
   }
 }
 
-// ---- tabs (the top bar opens the panel on the right one: #wifi, #bluetooth, #apps, #shortcuts;
-// #welcome is the first-start question, on the apps tab)
-const TABS = ["wifi", "bluetooth", "trackpad", "apps", "updates", "shortcuts"];
-let tab = "wifi", welcome = false;
+// ---- tabs (the top bar opens the panel on the right one: #wifi, #bluetooth, #settings,
+// #apps, #keyholder, #shortcuts; #trackpad and #updates are older names). #welcome is the
+// first start: three steps (Wi-Fi, time zone, writing app) instead of the tabs.
+const TABS = ["wifi", "bluetooth", "settings", "apps", "keyholder", "shortcuts"];
+const ALIASES = { trackpad: "settings", updates: "keyholder" };
+let tab = "wifi", welcome = false, step = 0;
 function showTab(name) {
-  welcome = name === "welcome";
-  if (welcome) name = "apps";
+  name = ALIASES[name] || name;
+  if (name === "welcome") { showStep(0); return; }
+  welcome = false;
   if (!TABS.includes(name)) name = "wifi";
   tab = name;
   for (const t of TABS) $("tab-" + t).hidden = t !== name;
+  $("tabs").hidden = false; $("steps").hidden = true; $("stepnav").hidden = true;
+  $("welcome").hidden = true; $("welcomedone").hidden = true;
+  $("startpick").hidden = false; $("blockedsec").hidden = false;
+  $("clocksec").hidden = false; $("trackpadsec").hidden = false;
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
-  $("welcome").hidden = !welcome;
-  $("startpick").hidden = welcome;
-  $("blockedsec").hidden = welcome;
   msg("");
   if (name === "bluetooth") refreshBT();
   if (name === "apps") refreshApps();
-  if (name === "trackpad") refreshTouchpad();
-  if (name === "updates") refreshUpdate(true);
+  if (name === "settings") { refreshTouchpad(); refreshTimezone(); }
+  if (name === "keyholder") { refreshKeyholder(); refreshUpdate(true); }
 }
+// First start, step by step.
+function showStep(i) {
+  welcome = true; step = i;
+  const show = ["wifi", "settings", "apps"][i];
+  tab = show;
+  for (const t of TABS) $("tab-" + t).hidden = t !== show;
+  $("tabs").hidden = true; $("steps").hidden = false; $("stepnav").hidden = i === 2;
+  document.querySelectorAll("nav.steps span").forEach((sp) => sp.classList.toggle("on", Number(sp.dataset.step) === i));
+  $("clocksec").hidden = false; $("trackpadsec").hidden = i === 1;
+  $("welcome").hidden = i !== 2; $("welcomedone").hidden = true;
+  $("startpick").hidden = true; $("blockedsec").hidden = true;
+  $("stepback").style.visibility = i === 0 ? "hidden" : "visible";
+  msg("");
+  if (i === 0) { refreshStatus(); refreshNetworks(false).then(() => refreshNetworks(true)); }
+  if (i === 1) refreshTimezone();
+  if (i === 2) refreshApps();
+  updateStepNext();
+}
+async function updateStepNext() {
+  if (!welcome) return;
+  if (step === 0) {
+    let st = {};
+    try { st = await api("/api/status"); } catch (e) {}
+    $("stepnext").textContent = st.ssid ? "Next" : "Skip for now";
+  } else if (step === 1) {
+    let tz = {};
+    try { tz = await api("/api/timezone"); } catch (e) {}
+    $("stepnext").textContent = tz.chosen ? "Next" : "Skip for now";
+  }
+}
+$("stepnext").onclick = () => showStep(Math.min(step + 1, 2));
+$("stepback").onclick = () => showStep(Math.max(step - 1, 0));
+setInterval(updateStepNext, 3000);
+document.querySelectorAll("nav.tabs button").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+
+// ---- time zone
+let zonesLoaded = false;
+async function refreshTimezone() {
+  let t;
+  try { t = await api("/api/timezone"); } catch (e) { return; }
+  $("tzstatus").innerHTML = `Clock time zone: <b>${esc(t.timezone.replace(/_/g, " "))}</b>`;
+  document.querySelectorAll("#tzquick button").forEach((b) => b.classList.toggle("on", b.dataset.tz === t.timezone));
+  if (!zonesLoaded && t.zones.length) {
+    $("tzall").innerHTML = t.zones.map((z) => `<option value="${esc(z)}">${esc(z.replace(/_/g, " "))}</option>`).join("");
+    zonesLoaded = true;
+  }
+  $("tzall").value = t.timezone;
+}
+async function setTimezone(zone) {
+  const r = await api("/api/timezone", { timezone: zone });
+  if (!r.ok) { msg(r.error, true); return; }
+  msg("Time zone set.");
+  await refreshTimezone();
+  tick();
+  updateStepNext();
+}
+document.querySelectorAll("#tzquick button").forEach((b) => (b.onclick = () => setTimezone(b.dataset.tz)));
+$("tzset").onclick = () => setTimezone($("tzall").value);
+
+// ---- keyholder: lock and health check
+async function refreshKeyholder() {
+  let k;
+  try { k = await api("/api/keyholder"); } catch (e) { return; }
+  $("adminname").textContent = k.admin || "the admin";
+  if (k.locked) {
+    const since = k.since ? new Date(k.since).toLocaleDateString([], { year: "numeric", month: "long", day: "numeric" }) : "";
+    $("lockstatus").innerHTML = `<b>Locked</b>${since ? " since " + esc(since) : ""}. Your keyholder's password is needed for maintenance mode and updates.`;
+    $("lockform").hidden = true;
+    $("fwsteps").hidden = false;
+  } else {
+    $("lockstatus").innerHTML = "<b>Not locked yet.</b> Until your keyholder locks it, anyone at this Mac could change Carrel's settings.";
+    $("lockform").hidden = false;
+    $("fwsteps").hidden = true;
+  }
+}
+$("lockgo").onclick = async () => {
+  const a = $("lockpw1").value, b = $("lockpw2").value;
+  if (a.length < 8) { msg("Use at least 8 characters.", true); return; }
+  if (a !== b) { msg("The two passwords don't match.", true); return; }
+  $("lockgo").disabled = true;
+  msg("Locking… (this takes up to a minute)");
+  const r = await api("/api/keyholder/lock", { password: a });
+  $("lockgo").disabled = false;
+  $("lockpw1").value = ""; $("lockpw2").value = "";
+  if (!r.ok) { msg(r.error, true); return; }
+  msg("Locked.");
+  refreshKeyholder();
+  refreshUpdate(false);
+};
+$("docgo").onclick = async () => {
+  $("docgo").disabled = true;
+  $("doclog").hidden = false;
+  $("doclog").textContent = "Checking…";
+  try { $("doclog").textContent = (await api("/api/doctor")).text; } catch (e) { $("doclog").textContent = "The check didn't finish."; }
+  $("docgo").disabled = false;
+};
 
 // ---- updates
 let updChecked = false;
@@ -386,11 +534,11 @@ $("updgo").onclick = async () => {
   refreshUpdate(false);
 };
 $("updpass").addEventListener("keydown", (e) => { if (e.key === "Enter") $("updgo").click(); });
-setInterval(() => { if (tab === "updates") refreshUpdate(false); }, 3000);
+setInterval(() => { if (tab === "keyholder") refreshUpdate(false); }, 3000);
 
 // ---- trackpad
 function showTouchpad(t) {
-  document.querySelectorAll("#tab-trackpad .seg").forEach((seg) => {
+  document.querySelectorAll("#tab-settings #trackpadsec .seg").forEach((seg) => {
     const v = String(t[seg.dataset.key]);
     seg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
   });
@@ -398,7 +546,7 @@ function showTouchpad(t) {
 async function refreshTouchpad() {
   try { showTouchpad(await api("/api/touchpad")); } catch (e) {}
 }
-document.querySelectorAll("#tab-trackpad .seg").forEach((seg) => {
+document.querySelectorAll("#tab-settings #trackpadsec .seg").forEach((seg) => {
   seg.querySelectorAll("button").forEach((b) => (b.onclick = async () => {
     const v = b.dataset.v === "true" ? true : b.dataset.v === "false" ? false : b.dataset.v;
     const r = await api("/api/touchpad", { [seg.dataset.key]: v });
@@ -412,10 +560,10 @@ async function chooseApp(id) {
   const r = await api("/api/apps", { default: id });
   if (r && r.ok === false) { msg(r.error, true); return; }
   if (welcome) {
-    let s = {};
-    try { s = await api("/api/status"); } catch (e) {}
-    if (s.wifi_ok && !s.ssid) { showTab("wifi"); msg("Now pick a Wi-Fi network."); return; }
-    window.close();
+    // Done: the app opens behind this; say what's next.
+    $("welcome").hidden = true;
+    $("welcomedone").hidden = false;
+    $("steps").hidden = true;
     return;
   }
   refreshApps();
@@ -459,6 +607,7 @@ async function refreshApps() {
     bl.append(li);
   }
 }
+$("startwriting").onclick = () => window.close();
 $("blockedclear").onclick = async () => { await api("/api/blocked/clear", {}); refreshApps(); };
 setInterval(() => { if (tab === "apps" && !welcome) refreshApps(); }, 3000);
 api("/api/apps").then((a) => document.querySelectorAll("tr.multi").forEach((r) => (r.hidden = a.apps.length < 2))).catch(() => {});

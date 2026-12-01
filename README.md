@@ -20,7 +20,8 @@ It's one setup script that runs on a fresh Debian Linux install. Your writing st
   - Bluetooth keyboards, mice and trackpads
   - trackpad speed, scroll direction and tap to click
   - which app opens at power-on, and a list of pages the lock refused
-  - updates (your keyholder's password installs them)
+  - the keyholder's lock, updates (their password installs them) and a health check
+  - time zone
   - a list of shortcuts
   - Restart and Shut down
 - **A thin top bar** with the Carrel quill, your apps, the clock, battery, Wi-Fi and Bluetooth. Click an app to switch to it, or the quill (or anything else) to open the panel. A ✕ Close button appears whenever a pop-up opens.
@@ -52,10 +53,18 @@ You'll need:
 
 ## Install
 
-1. **Install Debian 13 ("trixie")** from the netinst image.
-   - Make an admin user (for example `keeper`).
-   - At software selection, uncheck every desktop and "standard system utilities".
-2. **Log in as that admin user** and run:
+**With the installer image (no cables, no terminal):**
+
+1. Download `carrel-os-<version>.iso` from [Releases](https://github.com/austinallenfoster/carrel/releases) and flash it to a USB stick (2 GB or more) with [balenaEtcher](https://etcher.balena.io).
+2. Plug it into the Mac, hold **Option** at startup, and pick **EFI Boot**.
+3. Press Enter on **Erase this Mac and install Carrel**, then confirm. It erases the Mac and installs by itself in 10–20 minutes, Wi-Fi driver included. No internet needed.
+4. Carrel starts and walks you through Wi-Fi, your time zone, and Docs or Word.
+5. **With your keyholder:** open the panel (⌘⌥W) → **Keyholder** → they choose a password and press **Lock Carrel**. The tab then shows how they set the Mac's firmware password.
+
+**On an existing Debian 13 install (the original way):**
+
+1. Install Debian 13 ("trixie") from the netinst image, with an admin user (for example `keeper`) and no desktop.
+2. Log in as that admin user and run:
 
    ```
    sudo apt install -y curl
@@ -64,13 +73,8 @@ You'll need:
    sudo bash carrel-setup.sh install
    ```
 
-   Check that the fingerprint from `sha256sum` matches the one posted for the current version.
-3. **Reboot,** pick Docs or Word, sign in, and join your Wi-Fi from the panel (⌘⌥W). Unplug the Ethernet and make sure everything still works.
-4. **With your keyholder:**
-   - Reboot and choose **Carrel maintenance** in the boot menu.
-   - Log in as the admin user and run `sudo carrel lock`.
-   - Your keyholder sets the boot password and the admin password.
-   - Then they set the Mac's firmware password in Recovery (hold ⌘⌥R at startup).
+   Check that the fingerprint matches the one posted for the current version.
+3. Reboot, follow the first-start steps, then lock from the panel's Keyholder tab as above (or with `sudo carrel lock` in Carrel maintenance).
 
 ## Updates
 

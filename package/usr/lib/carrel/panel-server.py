@@ -289,6 +289,71 @@ def forget_finished_update():
         pass
 
 
+# ---- keyholder: lock Carrel from the panel, and the health check ---------------------
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+lock_lock = threading.Lock()
+
+
+def keyholder_status():
+    try:
+        with open(os.path.join(STATE_DIR, "locked")) as fh:
+            since = fh.read().strip()
+    except OSError:
+        since = ""
+    return {"locked": locked(), "since": since, "admin": admin_user()}
+
+
+def lock_carrel(password):
+    password = str(password)
+    if locked():
+        return {"ok": False, "error": "Carrel is already locked."}
+    if len(password) < 8:
+        return {"ok": False, "error": "Use at least 8 characters."}
+    if "\n" in password or "\r" in password:
+        return {"ok": False, "error": "That password has a line break in it."}
+    if not lock_lock.acquire(blocking=False):
+        return {"ok": False, "error": "Already locking…"}
+    try:
+        try:
+            p = subprocess.run([CARREL, "lock", "--batch"], input=password + "\n", capture_output=True,
+                               text=True, timeout=300)
+        except subprocess.TimeoutExpired:
+            return {"ok": False, "error": "Locking took too long. Restart and try again."}
+        out = ANSI.sub("", p.stdout + p.stderr).strip().splitlines()
+        if p.returncode != 0 or not locked():
+            return {"ok": False, "error": (out[-1] if out else "Locking failed.").replace("ERROR:", "").strip()}
+        return {"ok": True, **keyholder_status()}
+    finally:
+        lock_lock.release()
+
+
+def health_check():
+    rc, out, err = run([CARREL, "doctor"], timeout=90)
+    return {"text": ANSI.sub("", out + err).strip()}
+
+
+# ---- time zone ------------------------------------------------------------------------
+def timezone_status():
+    rc, out, _ = run(["timedatectl", "show", "-p", "Timezone", "--value"], timeout=10)
+    current = out.strip() if rc == 0 else ""
+    rc, out, _ = run(["timedatectl", "list-timezones"], timeout=10)
+    zones = out.split() if rc == 0 else []
+    return {"timezone": current or "UTC", "zones": zones, "chosen": os.path.exists(os.path.join(STATE_DIR, "timezone-set"))}
+
+
+def set_timezone(zone):
+    zone = str(zone)
+    if not re.fullmatch(r"[A-Za-z0-9_+\-]+(/[A-Za-z0-9_+\-]+){0,2}", zone):
+        return {"ok": False, "error": "That isn't a time zone."}
+    rc, _, err = run(["timedatectl", "set-timezone", zone], timeout=15)
+    if rc != 0:
+        return {"ok": False, "error": err.strip() or "Couldn't set the time zone."}
+    run(["timedatectl", "set-ntp", "true"], timeout=15)   # keep the clock right whenever there's internet
+    with open(os.path.join(STATE_DIR, "timezone-set"), "w") as fh:
+        fh.write(zone + "\n")
+    return {"ok": True, "timezone": zone}
+
+
 def notices_page():
     """The open-source notices: Carrel's, the installed packages, and Broadcom's agreement."""
     import html
@@ -967,6 +1032,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, apps_status())
         if url.path == "/api/touchpad":
             return self.send(200, touchpad_settings())
+        if url.path == "/api/keyholder":
+            return self.send(200, keyholder_status())
+        if url.path == "/api/doctor":
+            return self.send(200, health_check())
+        if url.path == "/api/timezone":
+            return self.send(200, timezone_status())
         if url.path == "/api/update":
             if parse_qs(url.query).get("check") == ["1"] and not update_running():
                 check_update()
@@ -1014,6 +1085,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, clear_blocked())
         if path == "/api/touchpad":
             return self.send(200, set_touchpad(body))
+        if path == "/api/keyholder/lock":
+            return self.send(200, lock_carrel(body.get("password", "")))
+        if path == "/api/timezone":
+            return self.send(200, set_timezone(body.get("timezone", "")))
         if path == "/api/update/install":
             return self.send(200, install_update(body.get("password", "")))
         if path == "/api/reboot":
