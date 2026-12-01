@@ -7,6 +7,8 @@ name: Carrel CI
 on:
   push:
     branches: [main, package, 'test/**']
+    # Changes to the Mac app alone are built by macapp.yml, against the release's existing image.
+    paths-ignore: ['macapp/**', '.github/workflows/macapp.yml']
   workflow_dispatch:
 permissions:
   contents: write

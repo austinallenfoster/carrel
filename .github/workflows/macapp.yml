@@ -1,0 +1,48 @@
+name: Mac app
+# A change to the Mac app alone (macapp/): rebuild Install-Carrel-<version>.dmg against the
+# installer image already published with that version, self-test it on a Mac, and replace the
+# app on the release. The image itself isn't rebuilt, so copies people already downloaded
+# (and the app's built-in fingerprint) still match.
+on:
+  push:
+    branches: [main, package, 'test/**']
+    paths: ['macapp/**', '.github/workflows/macapp.yml']
+permissions:
+  contents: write
+concurrency:
+  group: macapp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macapp:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: The release's image fingerprint and installer files
+        run: |
+          v=$(cat VERSION)
+          mkdir -p dist
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/v$v"
+          curl -fsSL "$base/SHA256SUMS" -o SHA256SUMS.release
+          grep " carrel-os-$v.iso\$" SHA256SUMS.release > "dist/carrel-os-$v.iso.sha256"
+          curl -fsSL "$base/carrel-mac-payload-$v.tar.gz" -o "dist/carrel-mac-payload-$v.tar.gz"
+          # The payload must be the one listed with that image.
+          ( cd dist && grep " carrel-mac-payload-$v.tar.gz\$" ../SHA256SUMS.release | shasum -a 256 -c - )
+      - name: Build and self-test the Mac app
+        run: tools/build-macapp.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macapp-screens
+          path: build/macapp/screens
+      - name: Replace the app on the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(cat VERSION)
+          new=$(cd dist && shasum -a 256 "Install-Carrel-$v.dmg")
+          grep -v " Install-Carrel-$v.dmg\$" SHA256SUMS.release > SHA256SUMS
+          echo "$new" >> SHA256SUMS
+          gh release upload "v$v" "dist/Install-Carrel-$v.dmg" SHA256SUMS --clobber
+          cat SHA256SUMS
