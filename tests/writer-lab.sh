@@ -14,7 +14,7 @@ bad()  { echo "FAIL  $*"; fails=$((fails + 1)); }
 export DEBIAN_FRONTEND=noninteractive
 apt-get -qq update && apt-get -qq install -y --no-install-recommends libreoffice-writer libreoffice-gtk3 \
   libreoffice-style-colibre libreoffice-style-sifr hunspell-en-us python3 python3-uno xvfb xauth \
-  imagemagick fonts-dejavu-core fonts-liberation2 dbus-x11 procps sway grim wtype >/dev/null || { echo "apt failed"; exit 1; }
+  imagemagick fonts-dejavu-core fonts-liberation2 dbus-x11 procps sway grim >/dev/null || { echo "apt failed"; exit 1; }
 soffice --version | tee "$OUT/version.txt"
 install -m 0644 "$SRC/package/usr/lib/libreoffice/share/registry/haint-blue.xcd" /usr/lib/libreoffice/share/registry/
 mkdir -p /var/lib/carrel
@@ -104,7 +104,8 @@ SOCK=$(compgen -G "$XR/sway-ipc.*.sock" | head -n 1)
 WD=$(cd "$XR" && for f in wayland-[0-9]*; do [[ $f == *.lock ]] || echo "$f"; done | head -n 1)
 [[ -n $SOCK && -n $WD ]] && ok "sway running headless" || bad "sway didn't start (sway.log)"
 asw() { su writer -c "XDG_RUNTIME_DIR=$XR SWAYSOCK=$SOCK WAYLAND_DISPLAY=$WD $*"; }
-shot() { asw "grim $OUT/$1.png"; }
+shot() { asw "grim /tmp/$1.png"; cp "/tmp/$1.png" "$OUT/"; }
+click() { asw "swaymsg seat seat0 cursor set $1 $2" >/dev/null; sleep 0.3; asw "swaymsg seat seat0 cursor press button1" >/dev/null; asw "swaymsg seat seat0 cursor release button1" >/dev/null; }
 tree() { asw "swaymsg -t get_tree" > "$OUT/$1.json"; python3 - "$OUT/$1.json" <<'PY'
 import json, sys
 def walk(n, out):
@@ -130,11 +131,13 @@ su writer -c "cd $H/Writing && HOME=$H XDG_RUNTIME_DIR=$XR WAYLAND_DISPLAY=$WD S
 sleep 15
 t=$(tree tabs-2); echo "$t" > "$OUT/tabs-2.txt"; shot tabs-2
 if [[ $(grep -c '^libreoffice-writer|' <<<"$t") == 2 ]] && ! grep -q 'tab=0|' <<<"$t"; then ok "Two documents: a tab each"; else bad "Two documents: $t"; fi
-# Close the front document (Ctrl+W, like LibreOffice's ✕), then the last one.
-asw "wtype -M ctrl w -m ctrl"; sleep 6
+# Close the front document (as its window closes), then the last one with LibreOffice's own ✕
+# at the right end of the menu bar (it only shows with one document open).
+asw "swaymsg kill"; sleep 6
 t=$(tree tabs-3); echo "$t" > "$OUT/tabs-3.txt"; shot tabs-3
 if [[ $(grep -c '^libreoffice-writer|' <<<"$t") == 1 ]] && grep -q 'tab=0|' <<<"$t"; then ok "Back to one document: tab bar gone"; else bad "After closing one: $t"; fi
-asw "wtype -M ctrl w -m ctrl"
+shot tabs-3-before-x
+click 1356 11
 for i in $(seq 1 30); do sleep 0.3; tree "close-$i" >> "$OUT/after-close.txt"; echo "--" >> "$OUT/after-close.txt"; [[ $i == 2 ]] && shot tabs-4a; done
 sleep 8
 t=$(tree tabs-5); echo "$t" > "$OUT/tabs-5.txt"; shot tabs-5

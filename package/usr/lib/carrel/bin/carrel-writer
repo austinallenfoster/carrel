@@ -287,10 +287,11 @@ def main():
     env = dict(os.environ, SAL_USE_VCLPLUGIN="gtk3", GDK_BACKEND="wayland",
                PATH=NO_LINKS + ":" + os.environ.get("PATH", "/usr/bin:/bin"))
     env.pop("BROWSER", None)
-    base = ["soffice", "-env:UserInstallation=" + file_url(PROFILE), "--nologo", "--writer"]
+    base = ["soffice", "-env:UserInstallation=" + file_url(PROFILE), "--nologo"]
     last = latest_document()
-    cmd, iso = isolated(base + ([last] if last else []))
-    soffice, _ = isolated(base)
+    # The last document, or a new one (--writer together with a document would open both).
+    cmd, iso = isolated(base + ([last] if last else ["--writer"]))
+    soffice, _ = isolated(base + ["--writer"])
     try:
         with open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "carrel-writer.json"), "w") as f:
             json.dump({"isolated": iso, "look": look, "focus": focus, "started": time.time()}, f)
