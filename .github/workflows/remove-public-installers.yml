@@ -1,0 +1,41 @@
+name: Remove installer files from public releases
+# Run by hand (Actions → this workflow → Run workflow). Takes the one-click installer files
+# (carrel-os-<v>.iso, carrel-mac-payload-<v>.tar.gz, Install-*.dmg) off every public GitHub
+# release, and deletes any installer artifacts CI still keeps. Everything else stays: the
+# package and carrel-setup.sh (the free route and every Haint Blue's updates use them),
+# SHA256SUMS, and the source code. What each image held is kept on the image-manifests branch.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  remove:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Installer files off the releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          for tag in $(gh api "repos/$R/releases?per_page=100" --paginate -q '.[].tag_name'); do
+            gh api "repos/$R/releases/tags/$tag" \
+              -q '.assets[] | select(.name | test("^(carrel-os-.*\\.iso|carrel-mac-payload-.*|Install-.*\\.dmg)$")) | "\(.id) \(.name)"' \
+            | while read -r id name; do
+                gh api -X DELETE "repos/$R/releases/assets/$id" && echo "$tag: removed $name"
+              done
+          done
+      - name: Installer artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          for id in $(gh api "repos/$R/actions/artifacts?per_page=100" --paginate \
+                        -q '.artifacts[] | select((.name == "iso" or .name == "iso-small" or .name == "macapp") and (.expired | not)) | .id'); do
+            gh api -X DELETE "repos/$R/actions/artifacts/$id" && echo "deleted artifact $id"
+          done
+      - name: What's left
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: gh api "repos/$R/releases?per_page=100" --paginate -q '.[] | "\(.tag_name): " + ([.assets[].name] | join(" "))'
