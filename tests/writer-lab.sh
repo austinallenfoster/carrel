@@ -137,7 +137,7 @@ asw "swaymsg kill"; sleep 6
 t=$(tree tabs-3); echo "$t" > "$OUT/tabs-3.txt"; shot tabs-3
 if [[ $(grep -c '^libreoffice-writer|' <<<"$t") == 1 ]] && grep -q 'tab=0|' <<<"$t"; then ok "Back to one document: tab bar gone"; else bad "After closing one: $t"; fi
 shot tabs-3-before-x
-click 1356 11
+click 1349 11
 for i in $(seq 1 30); do sleep 0.3; tree "close-$i" >> "$OUT/after-close.txt"; echo "--" >> "$OUT/after-close.txt"; [[ $i == 2 ]] && shot tabs-4a; done
 sleep 8
 t=$(tree tabs-5); echo "$t" > "$OUT/tabs-5.txt"; shot tabs-5
@@ -145,6 +145,8 @@ if grep -q '^libreoffice-writer|' <<<"$t" && ! grep -q '^libreoffice-startcenter
   ok "Closing the last document gives a new, empty one"; else bad "After closing the last document: $t"; fi
 if grep -q 'libreoffice-startcenter|.*opacity=1' "$OUT/after-close.txt"; then bad "The start screen showed (after-close.txt)"; else ok "The start screen never showed"; fi
 rm -f "$OUT"/close-*.json
+cp "$XR/carrel-writer.log" "$OUT/" 2>/dev/null
+if grep -q "Notes" <<<"$t"; then bad "The ✕ didn't close the last document"; fi
 pkill -u writer -f soffice.bin; pkill -u writer sway
 
 echo; if (( fails )); then echo "$fails FAILED"; exit 1; else echo "ALL WRITER CHECKS PASSED"; fi

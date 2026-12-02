@@ -215,11 +215,14 @@ class Tabs:
     def __init__(self, soffice, env):
         self.soffice, self.env = soffice, env
         self.names, self.hidden, self.opened_at = {}, set(), 0.0
+        self.had_document = False
 
     def update(self):
         for w in writer_windows():
             cid, app = w["id"], w.get("app_id")
-            if app == "libreoffice-startcenter":
+            # (LibreOffice can show its start screen for a moment while starting up: only
+            # once a document has been open does the start screen mean the last one closed.)
+            if app == "libreoffice-startcenter" and self.had_document:
                 if cid not in self.hidden:
                     sway(f"[con_id={cid}] opacity 0")
                     self.hidden.add(cid)
@@ -231,6 +234,8 @@ class Tabs:
             if cid in self.hidden:                    # the start screen became the new document
                 sway(f"[con_id={cid}] opacity 1")
                 self.hidden.discard(cid)
+            if app == "libreoffice-writer":
+                self.had_document = True
             if app == "libreoffice-writer" and not w.get("type") == "floating_con":
                 name = tab_name(w.get("name"))
                 if self.names.get(cid) != name:
