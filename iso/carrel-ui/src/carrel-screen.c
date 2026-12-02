@@ -193,24 +193,51 @@ static void command(char *line) {
   }
 }
 
-static int run(const char *cmdfile, const char *keyfile) {
-  if ((fb = open("/dev/fb0", O_RDWR)) < 0) die("no /dev/fb0: %s", strerror(errno));
-  if (ioctl(fb, FBIOGET_VSCREENINFO, &vi) || ioctl(fb, FBIOGET_FSCREENINFO, &fi)) die("can't read the frame buffer's layout");
-  if (vi.bits_per_pixel != 32 && vi.bits_per_pixel != 24 && vi.bits_per_pixel != 16)
-    die("unsupported %u bits per pixel", vi.bits_per_pixel);
+/* Open and map the frame buffer, and lay the screen out for its size. 0 on success. */
+static struct stat fbstat;
+static int fb_open(int quiet) {
+  int f = open("/dev/fb0", O_RDWR);
+  if (f < 0) { if (!quiet) fprintf(stderr, "carrel-screen: no /dev/fb0: %s\n", strerror(errno)); return -1; }
+  struct fb_var_screeninfo v; struct fb_fix_screeninfo x;
+  if (ioctl(f, FBIOGET_VSCREENINFO, &v) || ioctl(f, FBIOGET_FSCREENINFO, &x) ||
+      (v.bits_per_pixel != 32 && v.bits_per_pixel != 24 && v.bits_per_pixel != 16)) {
+    if (!quiet) fprintf(stderr, "carrel-screen: unusable frame buffer (%u bits per pixel)\n", v.bits_per_pixel);
+    close(f); return -1;
+  }
+  size_t len = (size_t)x.line_length * (v.yres + v.yoffset);
+  if (len > x.smem_len && x.smem_len) len = x.smem_len;
+  uint8_t *m = mmap(NULL, len, PROT_READ | PROT_WRITE, MAP_SHARED, f, 0);
+  if (m == MAP_FAILED) { close(f); return -1; }
+  uint32_t *b = realloc(buf, (size_t)v.xres * v.yres * 4);
+  if (!b) { munmap(m, len); close(f); return -1; }
+  if (fbmem) munmap(fbmem, fblen);
+  if (fb >= 0) close(fb);
+  fb = f; fbmem = m; fblen = len; vi = v; fi = x; buf = b;
+  fstat(fb, &fbstat);
   W = vi.xres; H = vi.yres;
-  fblen = (size_t)fi.line_length * (vi.yres + vi.yoffset);
-  if (fblen > fi.smem_len && fi.smem_len) fblen = fi.smem_len;
-  fbmem = mmap(NULL, fblen, PROT_READ | PROT_WRITE, MAP_SHARED, fb, 0);
-  if (fbmem == MAP_FAILED) die("can't map the frame buffer: %s", strerror(errno));
-  if (!(buf = malloc((size_t)W * H * 4))) die("out of memory");
   S = W >= 2300 ? 2 : 1;
+  bw = (int)track.w * S; bh = (int)track.h * S;
+  bx = (W - bw) / 2; by = (int)(H * 0.62);
+  return 0;
+}
 
+/* The installer can swap the firmware's frame buffer for a graphics driver's while this
+ * runs: then /dev/fb0 is a new device, and the screen is drawn again on it. */
+static void fb_check(void) {
+  struct stat st;
+  if (stat("/dev/fb0", &st) != 0) return;
+  if (st.st_rdev == fbstat.st_rdev && st.st_ino == fbstat.st_ino) return;
+  if (fb_open(1) == 0) {
+    printf("carrel-screen: new frame buffer %dx%d\n", W, H); fflush(stdout);
+    draw_all();
+  }
+}
+
+static int run(const char *cmdfile, const char *keyfile) {
   logo = load("logo"); track = load("track"); fillimg = load("fill"); ghost = load("ghost");
   footer = load("msg-footer"); set_msg("start");
   if (!logo.px || !track.px || !fillimg.px || !ghost.px) die("pictures missing in %s", imgdir);
-  bw = (int)track.w * S; bh = (int)track.h * S;
-  bx = (W - bw) / 2; by = (int)(H * 0.62);
+  if (fb_open(0) != 0) exit(1);
 
   if ((tty = open("/dev/tty" "5", O_RDWR | O_NOCTTY)) < 0) die("no tty5: %s", strerror(errno));
   struct sigaction sa; memset(&sa, 0, sizeof sa); sa.sa_handler = on_signal;
@@ -230,6 +257,7 @@ static int run(const char *cmdfile, const char *keyfile) {
   fflush(stdout);
 
   off_t done = 0;
+  unsigned ticks = 0;
   char line[256]; size_t ll = 0;
   int kf = open(keyfile, O_WRONLY | O_CREAT | O_APPEND, 0644);
   while (!stop) {
@@ -258,6 +286,7 @@ static int run(const char *cmdfile, const char *keyfile) {
         close(cf);
       }
     }
+    if (++ticks % 30 == 0) fb_check();   /* about once a second */
     if (mode == 'p' && shown < target) {
       shown += (target - shown) * 0.06 + 0.0005;
       if (shown > target) shown = target;

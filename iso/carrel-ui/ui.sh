@@ -18,8 +18,15 @@ ui_start() {
   grep -q 'carrel/ui=off' /proc/cmdline && return 1
   [ -x "$UI_SRC/carrel-screen" ] || return 1
   ui_on && return 0
+  # Already up since the installer's first moments (early.sh): take it over as it is.
+  if [ ! -f "$UI/claimed" ] && ui_alive && grep -q 'carrel-screen: ready' "$UI/early.log" 2>/dev/null; then
+    : > "$UI/claimed"; : > "$UI/on"
+    ui_log "install screen on (from the start): $(sed -n 's/carrel-screen: ready //p' "$UI/early.log")"
+    return 0
+  fi
   [ -e /dev/fb0 ] || { ui_log "install screen: no frame buffer"; return 1; }
   mkdir -p "$UI"
+  : > "$UI/claimed"   # (an early screen that never came up: this one is ours now)
   : > "$UI/cmd"; : > "$UI/keys"
   "$UI_SRC/carrel-screen" run "$UI_SRC/theme" "$UI/cmd" "$UI/keys" > /var/log/carrel-ui.log 2>&1 &
   echo $! > "$UI/pid"
