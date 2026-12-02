@@ -214,32 +214,41 @@ class Tabs:
 
     def __init__(self, soffice, env):
         self.soffice, self.env = soffice, env
-        self.names, self.hidden, self.opened_at = {}, set(), 0.0
+        self.names, self.hidden, self.opened_at = {}, {}, 0.0
         self.had_document = False
 
-    def update(self):
+    def update(self, now=None):
+        now = time.time() if now is None else now
         windows = writer_windows()
         documents_open = any(w.get("app_id") == "libreoffice-writer" for w in windows)
+        if documents_open:
+            self.had_document = True
         for w in windows:
             cid, app = w["id"], w.get("app_id")
-            # LibreOffice shows a start screen for a moment while it starts or opens a
-            # document; it only means "the last document closed" once a document has been
-            # open and none is left.
-            if app == "libreoffice-startcenter" and self.had_document:
+            if app == "libreoffice-startcenter":
+                # LibreOffice shows a start screen for a moment while it starts or opens a
+                # document (it then becomes the document). Only once a document has been
+                # open and none is left does it mean "the last document closed".
+                if not self.had_document:
+                    continue
                 if cid not in self.hidden:
                     sway(f"[con_id={cid}] opacity 0")
-                    self.hidden.add(cid)
-                if not documents_open and time.time() - self.opened_at > 8:
-                    log("last document closed: a new, empty document in its place")
-                    self.opened_at = time.time()
-                    subprocess.Popen(self.soffice, env=self.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    self.hidden[cid] = now
+                if not documents_open:
+                    if now - self.opened_at > 8:
+                        log("last document closed: a new, empty document in its place")
+                        self.opened_at = now
+                        subprocess.Popen(self.soffice, env=self.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                elif now - self.hidden[cid] > 10:
+                    # A start screen next to open documents that never became one: close it,
+                    # rather than leave an empty, invisible tab.
+                    log("a start screen beside open documents: closed")
+                    sway(f"[con_id={cid}] kill")
                 continue
-            if cid in self.hidden:                    # the start screen became the new document
+            if cid in self.hidden:                    # the start screen became a document
                 sway(f"[con_id={cid}] opacity 1")
-                self.hidden.discard(cid)
+                del self.hidden[cid]
             if app == "libreoffice-writer":
-                self.had_document = True
-            if app == "libreoffice-writer" and not w.get("type") == "floating_con":
                 name = tab_name(w.get("name"))
                 if self.names.get(cid) != name:
                     sway(f'[con_id={cid}] title_format "{name}"')
@@ -247,25 +256,36 @@ class Tabs:
 
 
 def watch_windows(proc, soffice, env):
-    """Keeps the tabs named and the start screen out of sight, as windows open, close or
-    change title (sway's window events; every 1.5 s if those aren't available)."""
-    tabs = Tabs(soffice, env)
-    tabs.update()
+    """Keeps the tabs named and the start screen out of sight: on every sway window event
+    (a window opens, closes or changes title), and every 2 seconds in any case."""
+    tabs, lock = Tabs(soffice, env), threading.Lock()
+
+    def update():
+        with lock:
+            try:
+                tabs.update()
+            except Exception as e:                     # never let the watcher die
+                log(f"tabs: {e}")
+
+    def ticker():
+        while proc.poll() is None:
+            update()
+            time.sleep(2)
+
+    threading.Thread(target=ticker, daemon=True).start()
     while proc.poll() is None:
         try:
             events = subprocess.Popen(["swaymsg", "-t", "subscribe", "-m", '["window"]'],
                                       stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         except OSError:
-            events = None
-        if events:
-            for _line in events.stdout:
-                if proc.poll() is not None:
-                    break
-                tabs.update()
-            events.kill()
-        if proc.poll() is None:
-            time.sleep(1.5)
-            tabs.update()
+            time.sleep(2)
+            continue
+        for _line in events.stdout:
+            if proc.poll() is not None:
+                break
+            update()
+        events.kill()
+        time.sleep(1)
 
 
 GTK_CSS = """/* Haint Blue: selections in Haint Blue (LibreOffice Writer, file dialogs). */
