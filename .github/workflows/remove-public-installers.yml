@@ -38,4 +38,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           R: ${{ github.repository }}
-        run: gh api "repos/$R/releases?per_page=100" --paginate -q '.[] | "\(.tag_name): " + ([.assets[].name] | join(" "))'
+        run: |
+          gh api "repos/$R/releases?per_page=100" --paginate -q '.[] | "\(.tag_name) -- " + ([.assets[].name] | join(" "))'
