@@ -147,10 +147,11 @@ jobs:
           path: iso-results/${{ matrix.scenario }}
 
   sources:
-    # The source code for everything on the image (GPL). Built on every push, so it's known
-    # to work; attached to the release once that version is final (main or package).
+    # The source code for everything on the image (GPL), attached to the release once that
+    # version is final (main or package). Not on test branches: it takes a while, and the next
+    # test build waits for this run to finish.
     needs: [iso, release]
-    if: always() && needs.iso.result == 'success'
+    if: always() && needs.iso.result == 'success' && (github.ref_name == 'main' || github.ref_name == 'package')
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:

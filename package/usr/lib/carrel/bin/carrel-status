@@ -43,7 +43,7 @@ BATTERY_STEPS = 13  # filled columns: \ue010 (empty) to \ue01d (full)
 APP_ICONS = {"docs": "\ue020", "word": "\ue021", "libreoffice": "\ue022"}
 # Which panel tab each part of the bar opens.
 # (The battery and the clock don't open it: a click shows the percentage, or the date.)
-TABS = {"bluetooth": "bluetooth", "update": "keyholder", "quill": "settings", "wifi": "wifi"}
+TABS = {"bluetooth": "bluetooth", "update": "keyholder", "quill": "home", "wifi": "wifi"}
 show = {"battery": False, "clock": False}
 # DIM: the writing app that isn't on screen. Clearly there (it was close to invisible on the
 # bar's ink, so it read as a gap), just quieter than the one you're in.

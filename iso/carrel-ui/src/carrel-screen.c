@@ -267,6 +267,31 @@ static void fb_check(void) {
  * its parts, or when a graphics driver takes over): take it right back and draw again, so
  * its blue screen never shows. Only while this runs; when Haint Blue steps aside for one of
  * the installer's own questions, this has already quit. */
+/* Something else drew over the screen (the console's text, redrawn when the display is
+ * reset under it): look at a few spots along the edges, which are always plain paper here,
+ * and if they aren't, draw everything again. */
+static int overdrawn_logged;
+static void keep_picture(void) {
+  if (!fbmem) return;
+  int bpp = vi.bits_per_pixel / 8;
+  if (bpp != 4 && bpp != 2) return;
+  int pts[8][2] = { {4, 4}, {W - 5, 4}, {4, H - 5}, {W - 5, H - 5}, {W / 2, 4}, {W / 2, H - 5}, {4, H / 2}, {W - 5, H / 2} };
+  int off = 0;
+  for (int i = 0; i < 8; i++) {
+    int x = pts[i][0], y = pts[i][1];
+    uint32_t c = buf[y * W + x];
+    uint32_t want = chan(c >> 16 & 255, &vi.red) | chan(c >> 8 & 255, &vi.green) | chan(c & 255, &vi.blue);
+    uint8_t *row = fbmem + (size_t)(y + vi.yoffset) * fi.line_length + (size_t)vi.xoffset * bpp;
+    uint32_t have = bpp == 4 ? ((uint32_t *)row)[x] : ((uint16_t *)row)[x];
+    if (bpp == 4) { have &= 0xFFFFFF; want &= 0xFFFFFF; }
+    if (have != want) off++;
+  }
+  if (off >= 2) {
+    draw_all();
+    if (overdrawn_logged < 5) { overdrawn_logged++; say("drew again: something else had drawn over the screen"); }
+  }
+}
+
 static void keep_vt(void) {
   struct vt_stat vs;
   if (ioctl(tty, VT_GETSTATE, &vs) == 0 && vs.v_active != OWN_VT) {
@@ -351,7 +376,7 @@ static int run(const char *cmdfile, const char *keyfile) {
       }
     }
     if (++ticks % 10 == 0) fb_check();   /* three times a second */
-    if (ticks % 6 == 0) keep_vt();       /* five times a second */
+    if (ticks % 6 == 0) { keep_vt(); keep_picture(); }   /* five times a second */
     if (mode == 'p' && shown < target) {
       shown += (target - shown) * 0.06 + 0.0005;
       if (shown > target) shown = target;
