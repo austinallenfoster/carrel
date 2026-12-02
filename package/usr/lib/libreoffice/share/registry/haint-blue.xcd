@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Haint Blue's settings for LibreOffice Writer. Those marked finalized can't be changed in
+     Writer's own options. (Per-start settings, the look and focus mode, are written by
+     /usr/lib/carrel/bin/carrel-writer.) -->
+<oor:data xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:oor="http://openoffice.org/2001/registry">
+ <dependency file="main"/>
+ <dependency file="writer"/>
+ <oor:component-data oor:package="org.openoffice.Office" oor:name="Common">
+  <node oor:name="Security">
+   <node oor:name="Scripting">
+    <!-- No macros: documents can't run code ("very high": only from trusted places, and
+         there are none). -->
+    <prop oor:name="MacroSecurityLevel" oor:finalized="true"><value>3</value></prop>
+   </node>
+  </node>
+  <node oor:name="Save">
+   <node oor:name="Document">
+    <!-- A backup copy of the previous version on every save (in ~/Writing/Backups). -->
+    <prop oor:name="CreateBackup" oor:finalized="true"><value>true</value></prop>
+    <!-- Word format is the default; no "keep this format?" question. -->
+    <prop oor:name="WarnAlienFormat"><value>false</value></prop>
+   </node>
+  </node>
+  <node oor:name="Misc">
+   <prop oor:name="ShowTipOfTheDay"><value>false</value></prop>
+   <prop oor:name="FirstRun"><value>false</value></prop>
+  </node>
+ </oor:component-data>
+ <oor:component-data oor:package="org.openoffice.Office" oor:name="Recovery">
+  <node oor:name="AutoSave">
+   <!-- Every two minutes: recovery data, and the document itself once it has a name. -->
+   <prop oor:name="Enabled" oor:finalized="true"><value>true</value></prop>
+   <prop oor:name="TimeIntervall"><value>2</value></prop>
+   <prop oor:name="UserAutoSaveEnabled"><value>true</value></prop>
+  </node>
+ </oor:component-data>
+ <oor:component-data oor:package="org.openoffice.Office" oor:name="ExtensionManager">
+  <node oor:name="ExtensionSecurity">
+   <!-- No add-ons. -->
+   <prop oor:name="DisableExtensionInstallation" oor:finalized="true"><value>true</value></prop>
+   <prop oor:name="DisableExtensionRemoval" oor:finalized="true"><value>true</value></prop>
+  </node>
+ </oor:component-data>
+ <oor:component-data oor:package="org.openoffice" oor:name="Setup">
+  <node oor:name="Office">
+   <node oor:name="Factories">
+    <node oor:name="com.sun.star.text.TextDocument">
+     <!-- New documents save as Word (.docx): they open in Docs and Word too. -->
+     <prop oor:name="ooSetupFactoryDefaultFilter"><value>MS Word 2007 XML</value></prop>
+    </node>
+   </node>
+  </node>
+ </oor:component-data>
+</oor:data>

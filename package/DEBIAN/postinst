@@ -36,6 +36,12 @@ if [ ! -s "$STATE/admin-user" ]; then
   [ -n "$admin" ] && echo "$admin" > "$STATE/admin-user"
 fi
 
+# Writer (LibreOffice, offline) joins the apps on Haint Blues that still have the old default
+# app list; a keyholder who chose their own list keeps it.
+if grep -qx 'APPS="docs word"' "$CONF"; then
+  sed -i 's/^APPS="docs word"$/APPS="docs word writer"/' "$CONF"
+fi
+
 # 3. Settings-based files: browser lock, picture block, keyboard, auto-login.
 /usr/lib/carrel/carrel-apply
 

@@ -1,0 +1,27 @@
+name: Writer lab
+on:
+  push:
+    branches: ["test/**", "writer-dev"]
+    paths: ["package/usr/lib/carrel/bin/carrel-writer", "package/usr/lib/libreoffice/**", "tests/writer-lab.sh", ".github/workflows/writer-lab.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  writer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    container: debian:trixie
+    steps:
+      - run: apt-get -qq update && apt-get -qq install -y git ca-certificates >/dev/null
+      - uses: actions/checkout@v4
+      - run: bash tests/writer-lab.sh writer-lab 2>&1 | tee writer-lab.log; exit ${PIPESTATUS[0]}
+        shell: bash
+      - if: always()
+        name: Keep the pictures (branch writer-results)
+        shell: bash
+        run: |
+          mkdir -p /tmp/res && cp -r writer-lab writer-lab.log /tmp/res/ 2>/dev/null || true
+          cd /tmp/res && git init -q && git checkout -q -b writer-results
+          git -c user.name=ci -c user.email=ci@localhost add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -q -m "writer-lab ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" writer-results

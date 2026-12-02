@@ -32,9 +32,12 @@ class PanelApp(Gtk.Application):
         if self.win is not None:
             self.win.present()
             return
-        # The title tells sway where to put it (sway.conf): the welcome in the middle,
-        # the panel under the bar.
-        title = "Haint Blue welcome" if len(sys.argv) > 1 and sys.argv[1] == "welcome" else "Haint Blue"
+        # The title tells sway where to put it (sway.conf, carrel-panel-place): the welcome in
+        # the middle; Wi-Fi, Bluetooth and updates under their icons at the bar's right; the
+        # rest (the ghost's home page and its pages) under the ghost at the left.
+        first = sys.argv[1] if len(sys.argv) > 1 else "home"
+        title = ("Haint Blue welcome" if first == "welcome" else
+                 "Haint Blue" if first in ("wifi", "bluetooth", "updates") else "Haint Blue settings")
         self.win = Gtk.ApplicationWindow(application=self, title=title)
         self.win.set_default_size(560, 640)
         self.win.connect("key-press-event", self.on_key)

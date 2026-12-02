@@ -9,7 +9,8 @@ RuntimeDirectory=carrel
 RuntimeDirectoryMode=0755
 StateDirectory=carrel
 StateDirectoryMode=0755
-ProtectHome=yes
+# Read-only: it copies the writer's Writing folder to a USB stick (and nothing else there).
+ProtectHome=read-only
 PrivateTmp=yes
 Restart=always
 

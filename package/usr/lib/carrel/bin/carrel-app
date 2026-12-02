@@ -1,5 +1,5 @@
 #!/bin/bash
-# Keeps one writing app open: carrel-app docs | word
+# Keeps one writing app open: carrel-app docs | word | writer
 # Closing its window just brings it back. One copy per app: a second carrel-app for
 # the same app exits straight away.
 # shellcheck source=../apps.sh
@@ -9,6 +9,12 @@ app=$1
 exec 9> "${XDG_RUNTIME_DIR:-/tmp}/carrel-app-$app.lock"
 flock -n 9 || exit 0
 
+if [[ $(carrel_app_get "$app" TYPE) == local ]]; then
+  while true; do
+    /usr/lib/carrel/bin/carrel-writer 9>&-
+    sleep 1
+  done
+fi
 url=$(carrel_app_get "$app" URL)
 profile=$(carrel_app_get "$app" PROFILE)
 args=()

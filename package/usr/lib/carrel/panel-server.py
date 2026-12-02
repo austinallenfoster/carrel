@@ -389,14 +389,14 @@ def update_checker():
 def apps():
     """The writing apps this Haint Blue has (keyholder's APPS setting), in switcher order."""
     out, seen = [], set()
-    for name in read_conf().get("APPS", "docs word").split():
+    for name in read_conf().get("APPS", "docs word writer").split():
         path = os.path.join(APPS_DIR, name + ".conf")
         if name in seen or not re.fullmatch(r"[a-z][a-z0-9-]*", name) or not os.path.isfile(path):
             continue
         seen.add(name)
         info = read_conf(path)
         out.append({"id": name, "label": info.get("LABEL", name), "name": info.get("NAME", name),
-                    "hint": info.get("HINT", "")})
+                    "hint": info.get("HINT", ""), "local": info.get("TYPE") == "local"})
     return out
 
 
@@ -411,6 +411,117 @@ def default_app():
 
 def apps_status():
     return {"apps": apps(), "default": default_app()}
+
+
+# ---- Writer's documents: copied to a USB stick --------------------------------------------
+# The writer's Writing folder (LibreOffice Writer's documents and their backups) goes onto a
+# USB stick, into "Haint Blue Writing/<date and time>", then the stick is unmounted so it can
+# be pulled out. Only ever written to: nothing on the stick is opened or run.
+USB_MOUNT = "/run/carrel/usb"
+USB_FS = {"vfat": "vfat", "exfat": "exfat", "ntfs": "ntfs3", "ext4": "ext4", "ext3": "ext4", "ext2": "ext4"}
+USB_LOCK = threading.Lock()
+usb_last = {}
+
+
+def writing_dir():
+    import pwd
+    user = read_conf().get("WRITER_USER", "writer")
+    try:
+        return os.path.join(pwd.getpwnam(user).pw_dir, "Writing")
+    except KeyError:
+        return os.path.join("/home", user, "Writing")
+
+
+def writing_count():
+    n = 0
+    for root, dirs, files in os.walk(writing_dir()):
+        dirs[:] = [d for d in dirs if d != "Backups" and not d.startswith(".")]
+        n += sum(1 for f in files if not f.startswith((".~lock", "~", ".")))
+    return n
+
+
+def usb_stick():
+    """The first USB stick's partition (or whole stick) with a file system we can write."""
+    rc, out, _ = run(["lsblk", "-J", "-p", "-o", "NAME,TRAN,TYPE,FSTYPE,LABEL,SIZE,MOUNTPOINT,RM"], timeout=10)
+    if rc != 0:
+        return None
+    try:
+        devices = json.loads(out).get("blockdevices", [])
+    except ValueError:
+        return None
+    for disk in devices:
+        if disk.get("tran") != "usb":
+            continue
+        for part in (disk.get("children") or []) + [disk]:
+            fs = part.get("fstype") or ""
+            if fs in USB_FS:
+                return {"device": part["name"], "fstype": fs, "label": part.get("label") or "",
+                        "size": part.get("size") or disk.get("size") or "", "mountpoint": part.get("mountpoint") or ""}
+    return None
+
+
+def usb_status():
+    stick = usb_stick()
+    return {"stick": stick and {k: stick[k] for k in ("label", "size")}, "documents": writing_count(),
+            "last": usb_last or None}
+
+
+def usb_copy():
+    if not USB_LOCK.acquire(blocking=False):
+        return {"ok": False, "error": "Already copying."}
+    try:
+        return _usb_copy()
+    finally:
+        USB_LOCK.release()
+
+
+def _usb_copy():
+    import shutil
+    src = writing_dir()
+    if not os.path.isdir(src) or not writing_count():
+        return {"ok": False, "error": "There are no Writer documents to copy yet."}
+    stick = usb_stick()
+    if not stick:
+        return {"ok": False, "error": "No USB stick found. Plug one in (FAT, exFAT, NTFS or ext4) and try again."}
+    mounted_here = False
+    where = stick["mountpoint"]
+    if not where:
+        os.makedirs(USB_MOUNT, exist_ok=True)
+        rc, _, err = run(["mount", "-t", USB_FS[stick["fstype"]], "-o", "rw,nosuid,nodev,noexec",
+                          stick["device"], USB_MOUNT], timeout=30)
+        if rc != 0:
+            return {"ok": False, "error": "Couldn't open the USB stick: " + (err.strip() or "mount failed")}
+        where, mounted_here = USB_MOUNT, True
+    stamp = time.strftime("%Y-%m-%d %H%M")
+    dest = os.path.join(where, "Haint Blue Writing", stamp)
+    copied, skipped = 0, []
+    try:
+        for root, dirs, files in os.walk(src):
+            dirs[:] = [d for d in dirs if not d.startswith(".")]
+            rel = os.path.relpath(root, src)
+            for name in files:
+                if name.startswith((".~lock", ".")):
+                    continue
+                target_dir = os.path.normpath(os.path.join(dest, rel))
+                try:
+                    os.makedirs(target_dir, exist_ok=True)
+                    shutil.copyfile(os.path.join(root, name), os.path.join(target_dir, name))
+                    copied += 1
+                except OSError:
+                    skipped.append(os.path.join(rel, name) if rel != "." else name)
+        run(["sync"], timeout=120)
+    finally:
+        if mounted_here:
+            rc, _, _ = run(["umount", USB_MOUNT], timeout=60)
+            if rc != 0:
+                run(["umount", "-l", USB_MOUNT], timeout=30)
+    label = stick["label"] or "the USB stick"
+    usb_last.clear()
+    usb_last.update({"when": time.time(), "copied": copied, "skipped": skipped[:5], "label": label,
+                     "folder": "Haint Blue Writing/" + stamp})
+    if not copied:
+        return {"ok": False, "error": "Nothing could be copied to " + label + "."}
+    return {"ok": True, "copied": copied, "skipped": skipped[:5], "label": label, "folder": "Haint Blue Writing/" + stamp}
 
 
 def set_default_app(name):
@@ -1060,6 +1171,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, BT.status())
         if url.path == "/api/apps":
             return self.send(200, apps_status())
+        if url.path == "/api/usb":
+            return self.send(200, usb_status())
         if url.path == "/api/touchpad":
             return self.send(200, touchpad_settings())
         if url.path == "/api/keyholder":
@@ -1111,6 +1224,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, request_portal())
         if path == "/api/apps":
             return self.send(200, set_default_app(str(body.get("default", ""))))
+        if path == "/api/usb/copy":
+            return self.send(200, usb_copy())
         if path == "/api/blocked":
             return self.send(200, note_blocked(body.get("url", ""), body.get("frame")))
         if path == "/api/blocked/clear":

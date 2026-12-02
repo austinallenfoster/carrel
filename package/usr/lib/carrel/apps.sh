@@ -9,7 +9,7 @@ CARREL_CONF=${CARREL_CONF:-/etc/carrel/carrel.conf}
 carrel_apps() {
   local apps="" name seen=" " out=""
   # shellcheck source=/dev/null
-  apps=$( (. "$CARREL_CONF" 2>/dev/null; printf '%s' "${APPS-docs word}") )
+  apps=$( (. "$CARREL_CONF" 2>/dev/null; printf '%s' "${APPS-docs word writer}") )
   for name in $apps; do
     [[ $name =~ ^[a-z][a-z0-9-]*$ && -f $CARREL_APPS_DIR/$name.conf && $seen != *" $name "* ]] || continue
     seen+="$name " out+="$name"$'\n'
@@ -33,9 +33,12 @@ carrel_app_get() {
   )
 }
 
-# The window id sway sees for an app's window: Chromium names app windows "chrome-<host>…".
+# The window id sway sees for an app's window: Chromium names app windows "chrome-<host>…";
+# a local app says its own (WINDOW).
 carrel_app_window() {
-  local url host
+  local url host window
+  window=$(carrel_app_get "$1" WINDOW)
+  [[ -n $window ]] && { printf '%s' "$window"; return; }
   url=$(carrel_app_get "$1" URL); host=${url#*://}; host=${host%%/*}
   printf '^chrome-%s' "${host//./\\.}"
 }

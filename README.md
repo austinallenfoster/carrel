@@ -4,27 +4,29 @@
 
 ![Haint Blue boot screen](docs/boot-screen.png)
 
-Haint Blue turns an old Intel MacBook (2011–2017) into a laptop that can only open Google Docs and Microsoft Word for the web. There's no browser, desktop, messaging or apps, and no way to wander off. If you want it to stay that way even on a bad night, an optional **keyholder** (someone you trust) holds the password, so you can't undo the lock in a weak moment.
+Haint Blue turns an old Intel MacBook (2011–2017) into a laptop that can only open Google Docs, Microsoft Word for the web, and LibreOffice Writer. There's no browser, desktop, messaging or apps, and no way to wander off. If you want it to stay that way even on a bad night, an optional **keyholder** (someone you trust) holds the password, so you can't undo the lock in a weak moment.
 
-It's one setup script that runs on a fresh Debian Linux install. Your writing stays in Google Docs or OneDrive, so there's nothing to copy off the machine.
+It's one setup script that runs on a fresh Debian Linux install. Your online writing stays in Google Docs or OneDrive. Writer keeps its documents in a Writing folder on the Mac, and the panel copies that folder to a USB stick.
 
 ## What you get
 
 - **Boots straight into your writing app.** It keeps the logo up until Wi-Fi connects, then opens Google Docs or Word, whichever you picked the first time Haint Blue started.
-- **Docs and Word, side by side.** ⌘Tab (or their icons in the top bar) switches between them. Each app keeps its own screen, so switching back finds it exactly as you left it.
+- **Docs, Word and Writer, side by side.** ⌘Tab (or their icons in the top bar) switches between them. Each app keeps its own screen, so switching back finds it exactly as you left it.
+- **Writer works with no internet at all.** It's only LibreOffice Writer: no Calc, Impress or the rest of the suite, no macros, no extensions, and no network. It opens and saves Word files (.docx by default), saves itself every 2 minutes, keeps a backup copy of each document, and reopens your last document when it starts.
 - **Only those.** The browser can open Google Docs, Word for the web, OneDrive and the two sign-in pages, and nothing else. Sheets, Slides, Excel, PowerPoint, Outlook, Teams, Copilot and every other site are blocked.
 - **No pictures from the internet:** none in Google Docs, and no image search in Word.
-- **Paper look and focus mode:** Docs and Word in grayscale, like e-ink, with Haint Blue wherever the app uses color, on a warm screen. Focus mode puts the menus and toolbars away: Docs opens in its own minimal editor, Word's ribbon and header are hidden, and a little ghost at the bottom right brings them back. Both are on from the start; the welcome steps ask about focus mode, and the panel switches between the Paper and Color looks (⌘⌥E too). Your documents keep their own fonts.
+- **Paper look and focus mode:** Docs, Word and Writer in grayscale, like e-ink, with Haint Blue wherever the app uses color, on a warm screen. Focus mode puts the menus and toolbars away: Docs opens in its own minimal editor, Word's ribbon and header are hidden, Writer shows just the page and its menu, and a little ghost at the bottom right brings them back. Both are on from the start; the welcome steps ask about focus mode, and the panel switches between the Paper and Color looks (⌘⌥E too). Your documents keep their own fonts.
 - **A small panel** (⌘⌥W, or click the top bar):
   - Wi-Fi, including public Wi-Fi login pages
   - Bluetooth keyboards, mice and trackpads
   - trackpad speed, scroll direction and tap to click
   - which app opens at power-on, and a list of pages the lock refused
   - updates (one click, when you choose), the optional keyholder lock and a health check
+  - copying Writer's documents to a USB stick
   - time zone
   - a list of shortcuts
   - Restart and Shut down
-- **A thin, quiet top bar**: the Haint Blue ghost at the left; at the right, small icons for your apps (the one you're in is bright), Wi-Fi and the battery, and the time. Click an app to switch to it, or the ghost (or anything else) to open the panel. A ✕ Close button appears whenever a pop-up opens.
+- **A thin, quiet top bar**: the Haint Blue ghost at the left; at the right, small icons for your apps (the one you're in is bright), Wi-Fi and the battery, and the time. Click an app to switch to it, or the ghost (or anything else) to open the panel, right under what you clicked. A ✕ Close button appears whenever a pop-up opens.
 - **Haint Blue from power-on to the page.** After the Apple logo it's one paper page with the Haint Blue logo through the whole startup, never Linux's text. For maintenance, the keyholder presses Esc while "Press Esc for maintenance" shows.
 - **Sleeps when you close the lid,** and wakes when you open it.
 - **Updates without a USB stick:** an alert when one is out, then one click. Nothing updates by itself.
@@ -89,7 +91,7 @@ The other keyholder commands are:
 - `sudo carrel apply`: re-applies the settings after the keyholder edits `/etc/carrel/carrel.conf` (which apps, extra allowed sites, picture blocking, Mac or PC keyboard, the starting look and focus mode)
 - `sudo carrel blocked`: pages the lock refused lately, to fine-tune what an app may open
 
-Only want Docs (or only Word)? The keyholder sets `APPS="docs"` in `/etc/carrel/carrel.conf` and runs `sudo carrel apply`. The other app disappears from the switcher.
+Only want some of the apps? The keyholder sets, for example, `APPS="docs writer"` in `/etc/carrel/carrel.conf` and runs `sudo carrel apply`. The others disappear from the switcher.
 
 ## How it's built
 
@@ -106,9 +108,9 @@ What can't be tested in a virtual machine (the MacBook Wi-Fi driver, lid sleep, 
 
 ## Roadmap
 
-Haint Blue is built around one idea: **your writing apps, locked down.** Today those are Google Docs and Word for the web. Next:
+Haint Blue is built around one idea: **your writing apps, locked down.** Today those are Google Docs, Word for the web and LibreOffice Writer. Next:
 
-- **Offline writing with LibreOffice,** as a third app in the switcher. It opens and saves Word files, and works with no internet at all. Your files sync to your own cloud storage whenever Wi-Fi is on.
+- **Sync for Writer:** your Writing folder copied to your own cloud storage whenever Wi-Fi is on.
 - **Which apps a Haint Blue has stays a keyholder decision.** Each app is another way out, so adding or removing one takes the keyholder.
 
 - **More laptops:** 2016–2017 MacBooks, then PCs. Haint Blue will detect the hardware and set itself up to match.

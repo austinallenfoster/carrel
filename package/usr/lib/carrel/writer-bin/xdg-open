@@ -1,0 +1,3 @@
+#!/bin/sh
+# Haint Blue: in LibreOffice Writer, links in a document go nowhere (Writer has no network).
+exit 0

@@ -1,0 +1,234 @@
+#!/usr/bin/python3 -I
+"""LibreOffice Writer as a Haint Blue writing app (carrel-app writer runs this, again whenever
+it closes).
+
+- Only Writer: LibreOffice's other programs aren't installed, and if LibreOffice falls back
+  to its start screen (the last document closed), a new Writer document opens instead.
+- No network at all: Writer runs in a network space of its own with nothing in it, so it
+  can't open web pages, remote files or anything else online. (Links in a document go
+  nowhere: xdg-open is a no-op for it.) If this Linux can't make one, Writer still opens,
+  and the health check says so.
+- Documents live in ~/Writing; LibreOffice keeps a backup copy of each in ~/Writing/Backups,
+  and saves both its recovery data and the document itself every two minutes (the settings
+  that can't be changed are in /usr/lib/libreoffice/share/registry/haint-blue.xcd).
+- It opens the document you worked on last, or a new one.
+- The look and focus mode come from the panel's settings, applied each time Writer opens:
+  Paper uses LibreOffice's monochrome icons; focus mode hides the toolbars, rulers and status
+  bar (View > Toolbars brings them back for now).
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+
+HOME = os.path.expanduser("~")
+WRITING = os.path.join(HOME, "Writing")
+BACKUPS = os.path.join(WRITING, "Backups")
+PROFILE = os.path.join(HOME, ".config", "carrel-writer")
+REGISTRY = os.path.join(PROFILE, "user", "registrymodifications.xcu")
+STATE = "/var/lib/carrel"
+NO_LINKS = "/usr/lib/carrel/writer-bin"        # holds a do-nothing xdg-open
+DOC_TYPES = (".odt", ".docx", ".doc", ".rtf", ".txt", ".fodt", ".md")
+LOG = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "carrel-writer.log")
+
+# The toolbars and bars focus mode hides (Writer's own names for them).
+BARS = ["private:resource/toolbar/standardbar", "private:resource/toolbar/textobjectbar"]
+WINDOW_STATE = ("/org.openoffice.Office.UI.WriterWindowState/UIElements/States/"
+                "org.openoffice.Office.UI.WindowState:WindowStateType['{}']")
+
+
+def log(msg):
+    try:
+        with open(LOG, "a") as f:
+            f.write(time.strftime("%H:%M:%S ") + msg + "\n")
+    except OSError:
+        pass
+
+
+def state(name, default):
+    try:
+        v = open(os.path.join(STATE, name)).read().strip()
+        return v or default
+    except OSError:
+        return default
+
+
+def file_url(path):
+    return "file://" + path.replace("%", "%25").replace(" ", "%20")
+
+
+def item(path, prop, value):
+    v = "true" if value is True else "false" if value is False else str(value)
+    v = v.replace("&", "&amp;").replace("<", "&lt;")
+    return f'<item oor:path="{path}"><prop oor:name="{prop}" oor:op="fuse"><value>{v}</value></prop></item>'
+
+
+STATUSBAR = ('<item oor:path="/org.openoffice.Office.UI.WriterWindowState/UIElements/States">'
+             '<node oor:name="private:resource/statusbar/statusbar" oor:op="replace">'
+             '<prop oor:name="Pos" oor:op="fuse"><value>2147483647,2147483647</value></prop>'
+             '<prop oor:name="Size" oor:op="fuse"><value>0,0</value></prop>'
+             '<prop oor:name="Style" oor:op="fuse"><value>0</value></prop>'
+             '<prop oor:name="Docked" oor:op="fuse"><value>true</value></prop>'
+             '<prop oor:name="Locked" oor:op="fuse"><value>false</value></prop>'
+             '<prop oor:name="UIName" oor:op="fuse"><value xml:lang="en-US"></value></prop>'
+             '<prop oor:name="DockPos" oor:op="fuse"><value>2147483647,2147483647</value></prop>'
+             '<prop oor:name="HelpURL" oor:op="fuse"><value></value></prop>'
+             '<prop oor:name="NoClose" oor:op="fuse"><value>false</value></prop>'
+             '<prop oor:name="Visible" oor:op="fuse"><value>{visible}</value></prop>'
+             '<prop oor:name="DockSize" oor:op="fuse"><value xsi:nil="true"/></prop>'
+             '<prop oor:name="ImageURL" oor:op="fuse"><value></value></prop>'
+             '<prop oor:name="SoftClose" oor:op="fuse"><value>false</value></prop>'
+             '<prop oor:name="DockingArea" oor:op="fuse"><value>0</value></prop>'
+             '<prop oor:name="ContextActive" oor:op="fuse"><value>true</value></prop>'
+             '<prop oor:name="InternalState" oor:op="fuse"><value xsi:nil="true"/></prop>'
+             '<prop oor:name="ContextSensitive" oor:op="fuse"><value>false</value></prop>'
+             '<prop oor:name="HideFromToolbarMenu" oor:op="fuse"><value>false</value></prop></node></item>')
+# The sidebar (Writer's child window 10336): V shown, H hidden.
+SIDEBAR = ('<item oor:path="/org.openoffice.Office.Views/Windows"><node oor:name="swriter/10336" oor:op="replace">'
+           '<prop oor:name="Visible" oor:op="fuse"><value xsi:nil="true"/></prop><node oor:name="UserData">'
+           '<prop oor:name="Data" oor:op="fuse" oor:type="xs:string"><value>V2,{vh},0,AL:(5,16,0/0/48/450,48;693)</value>'
+           '</prop></node><prop oor:name="WindowState" oor:op="fuse"><value></value></prop></node></item>')
+# Anything LibreOffice itself wrote about these two is replaced by the lines above.
+OWN = ("private:resource/statusbar/statusbar", "swriter/10336")
+
+
+def wanted_items(look, focus):
+    """The settings Haint Blue sets on each start, as registry lines."""
+    out = {}
+    def put(path, prop, value):
+        out[(path, prop)] = item(path, prop, value)
+    sifr = any(os.path.exists(os.path.join(d, "images_sifr.zip"))
+               for d in ("/usr/lib/libreoffice/share/config", "/usr/share/libreoffice/share/config"))
+    put("/org.openoffice.Office.Common/Misc", "SymbolStyle", "sifr" if look == "paper" and sifr else "colibre")
+    for bar in BARS:
+        put(WINDOW_STATE.format(bar), "Visible", not focus)
+    put("/org.openoffice.Office.Writer/Layout/Window", "HorizontalRuler", not focus)
+    put("/org.openoffice.Office.Writer/Layout/Window", "VerticalRuler", False)
+    # Where documents and backups go.
+    put("/org.openoffice.Office.Paths/Paths/org.openoffice.Office.Paths:NamedPath['Work']", "WritePath", file_url(WRITING))
+    put("/org.openoffice.Office.Paths/Paths/org.openoffice.Office.Paths:NamedPath['Backup']", "WritePath", file_url(BACKUPS))
+    out[("statusbar", "")] = STATUSBAR.format(visible="false" if focus else "true")
+    out[("sidebar", "")] = SIDEBAR.format(vh="H" if focus else "V")
+    return out
+
+
+ITEM_RE = re.compile(r'<item oor:path="([^"]*)"><(?:prop|node) oor:name="([^"]*)"')
+HEAD = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" '
+        'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\n')
+
+
+def write_settings(look, focus):
+    """Put Haint Blue's per-start settings into Writer's own settings file, replacing any
+    earlier copies of the same settings and keeping everything else."""
+    want = wanted_items(look, focus)
+    lines = []
+    try:
+        text = open(REGISTRY, encoding="utf-8").read()
+        for ln in text.splitlines():
+            m = ITEM_RE.match(ln.strip())
+            if m and ((m.group(1), m.group(2)) in want or any(o in m.group(1) or o == m.group(2) for o in OWN)):
+                continue
+            if ln.strip().startswith("<item"):
+                lines.append(ln.strip())
+    except OSError:
+        pass
+    lines += list(want.values())
+    os.makedirs(os.path.dirname(REGISTRY), exist_ok=True)
+    tmp = REGISTRY + ".new"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(HEAD + "\n".join(lines) + "\n</oor:items>\n")
+    os.replace(tmp, REGISTRY)
+
+
+def latest_document():
+    best, when = None, 0
+    for root, dirs, files in os.walk(WRITING):
+        dirs[:] = [d for d in dirs if d != "Backups" and not d.startswith(".")]
+        for name in files:
+            if name.lower().endswith(DOC_TYPES) and not name.startswith((".~lock", "~")):
+                p = os.path.join(root, name)
+                try:
+                    t = os.path.getmtime(p)
+                except OSError:
+                    continue
+                if t > when:
+                    best, when = p, t
+    return best
+
+
+def isolated(cmd):
+    """The command in a network space of its own (no network inside), when this Linux allows it."""
+    if shutil.which("unshare"):
+        probe = subprocess.run(["unshare", "--user", "--map-current-user", "--net", "true"],
+                               capture_output=True)
+        if probe.returncode == 0:
+            return ["unshare", "--user", "--map-current-user", "--net", "--"] + cmd, True
+        log("no network space for Writer: " + probe.stderr.decode(errors="replace").strip())
+    return cmd, False
+
+
+def watch_start_screen(proc, soffice, env):
+    """LibreOffice shows its start screen when the last document closes: open a new Writer
+    document instead (it takes the start screen's place)."""
+    while proc.poll() is None:
+        time.sleep(1.5)
+        try:
+            tree = subprocess.run(["swaymsg", "-t", "get_tree"], capture_output=True, text=True, timeout=5).stdout
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if '"app_id": "libreoffice-startcenter"' in tree:
+            log("start screen: opening a new Writer document")
+            subprocess.run(soffice, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            time.sleep(3)
+
+
+GTK_CSS = """/* Haint Blue: selections in Haint Blue (LibreOffice Writer, file dialogs). */
+@define-color theme_selected_bg_color #7fb6bb;
+@define-color theme_selected_fg_color #1d1c1a;
+@define-color selected_bg_color #7fb6bb;
+@define-color selected_fg_color #1d1c1a;
+"""
+
+
+def main():
+    os.makedirs(BACKUPS, exist_ok=True)
+    css = os.path.join(HOME, ".config", "gtk-3.0", "gtk.css")
+    if not os.path.exists(css):
+        try:
+            os.makedirs(os.path.dirname(css), exist_ok=True)
+            with open(css, "w") as f:
+                f.write(GTK_CSS)
+        except OSError:
+            pass
+    look = "color" if state("look", "paper") == "color" else "paper"
+    focus = state("focus", "on") == "on"
+    try:
+        write_settings(look, focus)
+    except OSError as e:
+        log(f"settings not written: {e}")
+    env = dict(os.environ, SAL_USE_VCLPLUGIN="gtk3", GDK_BACKEND="wayland",
+               PATH=NO_LINKS + ":" + os.environ.get("PATH", "/usr/bin:/bin"))
+    env.pop("BROWSER", None)
+    base = ["soffice", "-env:UserInstallation=" + file_url(PROFILE), "--nologo", "--writer"]
+    last = latest_document()
+    cmd, iso = isolated(base + ([last] if last else []))
+    soffice, _ = isolated(base)
+    try:
+        with open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "carrel-writer.json"), "w") as f:
+            json.dump({"isolated": iso, "look": look, "focus": focus, "started": time.time()}, f)
+    except OSError:
+        pass
+    log(f"starting Writer (look {look}, focus {'on' if focus else 'off'}, {'no network' if iso else 'NOT isolated'})")
+    os.chdir(WRITING)
+    proc = subprocess.Popen(cmd, env=env)
+    threading.Thread(target=watch_start_screen, args=(proc, soffice, env), daemon=True).start()
+    return proc.wait()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

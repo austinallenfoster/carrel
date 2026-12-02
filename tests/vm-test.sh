@@ -74,7 +74,7 @@ boot() {
   qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 4096 \
     -drive "file=$WORK/disk.qcow2,if=virtio" -drive "file=$WORK/seed.img,if=virtio,format=raw" \
     -netdev user,id=n0,hostfwd=tcp::2222-:22 -device virtio-net-pci,netdev=n0 \
-    -device virtio-vga -display none \
+    -device virtio-vga -display none -device qemu-xhci,id=xhci \
     -monitor "unix:$WORK/mon.sock,server,nowait" -serial "file:$WORK/serial.log" \
     -pidfile "$WORK/qemu.pid" -daemonize
 }
@@ -227,6 +227,101 @@ PY2
   shot "back-to-docs"
 }
 
+# The panel opens under what was clicked: the ghost's pages at the left, Wi-Fi at the right,
+# both just under the top bar (sway rules from carrel-panel-place).
+check_panel_place() {
+  local page want
+  for page in home wifi; do
+    writer_sway "exec /usr/lib/carrel/bin/carrel-panel-window $page" >/dev/null 2>&1
+    sleep 8
+    shot "panel-$page"
+    writer_sway "-t get_tree" > "$OUT/sway-tree-panel-$page.json" 2>/dev/null
+    want=$([ "$page" = home ] && echo left || echo right)
+    if python3 -I - "$OUT/sway-tree-panel-$page.json" "$want" <<'PY3'
+import json, sys
+tree, want = json.load(open(sys.argv[1])), sys.argv[2]
+out = {}
+def walk(n, o=None):
+    if n.get("type") == "output":
+        o = n["rect"]
+    if (n.get("app_id") or "") == "io.carrel.panel":
+        out["r"], out["o"] = n["rect"], o
+    for c in n.get("nodes", []) + n.get("floating_nodes", []):
+        walk(c, o)
+walk(tree)
+if "r" not in out:
+    print("no panel window"); sys.exit(1)
+r, o = out["r"], out["o"]
+print(f"panel at x={r['x']} y={r['y']} w={r['width']} on a {o['width']}-wide screen")
+top_ok = o["y"] + 20 <= r["y"] <= o["y"] + 40
+side_ok = (r["x"] - o["x"] <= 16) if want == "left" else (o["x"] + o["width"] - (r["x"] + r["width"]) <= 16)
+sys.exit(0 if top_ok and side_ok and r["x"] >= o["x"] and r["x"] + r["width"] <= o["x"] + o["width"] else 1)
+PY3
+    then pass "Panel from the ${page/home/ghost} opens at the $want, under the bar"
+    else flunk "Panel from the ${page/home/ghost} is not at the $want under the bar"; fi
+    writer_sway "'[app_id=\"io.carrel.panel\"]' kill" >/dev/null 2>&1
+    sleep 2
+  done
+}
+
+# LibreOffice Writer: its own screen, only Writer, no network, the documents folder and its
+# backups, the look and focus settings, and Writer's documents onto a USB stick (a stick
+# plugged into the virtual machine, then read back here).
+check_writer() {
+  log "Opening Writer"
+  local api='curl -fsS -m 120 -H "X-Writerdeck: 1" -H "Content-Type: application/json"'
+  if vm "$api http://127.0.0.1:8099/api/apps" | grep -q '"id": "writer".*"local": true'; then
+    pass "Writer is one of the apps (local)"; else flunk "Writer not among the apps"; fi
+  writer_sway "exec /usr/lib/carrel/bin/carrel-switch writer" >/dev/null 2>&1
+  sleep 45
+  shot "writer"
+  writer_sway "-t get_tree" > "$OUT/sway-tree-writer.json" 2>/dev/null
+  if python3 -I - "$OUT/sway-tree-writer.json" <<'PY2'
+import json, sys
+def walk(n, ws=None):
+    if n.get("type") == "workspace":
+        ws = n.get("name")
+    if (n.get("app_id") or "") == "libreoffice-writer" and ws == "writer":
+        return True
+    return any(walk(c, ws) for c in n.get("nodes", []) + n.get("floating_nodes", []))
+sys.exit(0 if walk(json.load(open(sys.argv[1]))) else 1)
+PY2
+  then pass "Writer opens on its own screen"; else flunk "No Writer window on the writer screen (see sway-tree-writer.json, writer.png)"; fi
+  if grep -q '"app_id": "libreoffice-startcenter"' "$OUT/sway-tree-writer.json"; then flunk "LibreOffice's start screen is showing"; else pass "No LibreOffice start screen"; fi
+  local pid
+  pid=$(vm "pgrep -u writer -f soffice.bin | head -n 1")
+  if [[ -n $pid ]] && [[ $(vm "sudo readlink /proc/$pid/ns/net") != "$(vm "sudo readlink /proc/1/ns/net")" ]]; then
+    pass "Writer runs without network (a network space of its own)"; else flunk "Writer isn't cut off from the network (pid '$pid')"; fi
+  if [[ -n $pid ]] && vm "sudo nsenter -t $pid -n ip -o link show" 2>/dev/null | grep -qv ': lo:'; then
+    flunk "Writer's network space has more than loopback"; else pass "Writer's network space is empty"; fi
+  if vm "dpkg -l | grep -E '^ii +libreoffice-(calc|impress|draw|base|math) '" >/dev/null; then
+    flunk "Other LibreOffice programs are installed"; else pass "Only LibreOffice Writer installed (no Calc, Impress, Draw, Base, Math)"; fi
+  if vm "sudo test -d /home/writer/Writing/Backups"; then pass "Writing folder with Backups"; else flunk "No Writing/Backups folder"; fi
+  vm "sudo cat /home/writer/.config/carrel-writer/user/registrymodifications.xcu" > "$OUT/writer-registry.xcu" 2>/dev/null || true
+  if grep -q "SymbolStyle.*<value>sifr" "$OUT/writer-registry.xcu" && grep -q "standardbar'.*Visible.*<value>false" "$OUT/writer-registry.xcu"; then
+    pass "Writer set up for the paper look and focus mode"; else flunk "Writer's look/focus settings missing (see writer-registry.xcu)"; fi
+  if vm "grep -q MacroSecurityLevel /usr/lib/libreoffice/share/registry/haint-blue.xcd"; then pass "Macros and add-ons switched off for Writer"; else flunk "Writer's lockdown settings missing"; fi
+  # Writer's documents onto a USB stick.
+  vm "sudo -u writer cp /etc/os-release '/home/writer/Writing/Chapter One.txt'"
+  rm -f "$WORK/usb.img"; truncate -s 64M "$WORK/usb.img"; mkfs.vfat -n HBTEST "$WORK/usb.img" >/dev/null
+  monitor "drive_add 0 if=none,id=stick,file=$WORK/usb.img,format=raw"
+  monitor "device_add usb-storage,bus=xhci.0,drive=stick,id=stickdev"
+  sleep 6
+  vm "$api http://127.0.0.1:8099/api/usb" > "$OUT/usb-status.json" 2>&1
+  if grep -q '"label": "HBTEST"' "$OUT/usb-status.json"; then pass "Panel finds the USB stick"; else flunk "Panel didn't find the USB stick (see usb-status.json)"; fi
+  vm "$api -d '{}' http://127.0.0.1:8099/api/usb/copy" > "$OUT/usb-copy.json" 2>&1
+  monitor "device_del stickdev"
+  sleep 3
+  if grep -q '"ok": true' "$OUT/usb-copy.json" && mdir -i "$WORK/usb.img" -/ -b :: 2>/dev/null | grep -q "Chapter One.txt"; then
+    pass "Writer's documents copied to the USB stick (read back from the stick)"
+  else
+    flunk "USB copy didn't land (see usb-copy.json; on the stick: $(mdir -i "$WORK/usb.img" -/ -b :: 2>/dev/null | tr '\n' ' ' | head -c 300))"
+  fi
+  if vm "findmnt /run/carrel/usb" >/dev/null 2>&1; then flunk "USB stick still mounted after the copy"; else pass "USB stick let go after the copy"; fi
+  writer_sway "exec /usr/lib/carrel/bin/carrel-switch docs" >/dev/null 2>&1
+  sleep 3
+}
+
 # The panel's Updates tab, end to end: a stand-in "newer Haint Blue" from this commit's
 # tests/fixtures, one click in the panel (no password, even on a locked Haint Blue), the update
 # job, the result.
@@ -348,6 +443,8 @@ first_start
 check_running
 check_passkeys
 check_switching
+check_writer
+check_panel_place
 [[ $SCENARIO == migrate ]] && check_migration
 if [[ $SCENARIO == fresh ]]; then
   # Time zone and health check from the panel, then the lock the way the panel does it.

@@ -40,7 +40,7 @@ EDGE_PADDING = 10
 ICON_SIZE = 12390   # Pango units (1/1024 pt): 12.1 pt = 16.1 px per em at 96 dpi
 QUILL, WIFI, BOLT = "\ue000", "\ue001", "\ue003"
 BATTERY_STEPS = 13  # filled columns: \ue010 (empty) to \ue01d (full)
-APP_ICONS = {"docs": "\ue020", "word": "\ue021", "libreoffice": "\ue022"}
+APP_ICONS = {"docs": "\ue020", "word": "\ue021", "writer": "\ue022", "libreoffice": "\ue022"}
 # Which panel tab each part of the bar opens.
 # (The battery and the clock don't open it: a click shows the percentage, or the date.)
 TABS = {"bluetooth": "bluetooth", "update": "updates", "quill": "home", "wifi": "wifi"}

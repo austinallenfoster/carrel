@@ -148,12 +148,12 @@
 </div>
 <div id="tab-settings" hidden>
   <section id="looksec">
-    <h2><span>How Docs and Word look</span></h2>
+    <h2><span>How the writing apps look</span></h2>
     <div class="seg" id="lookseg"><button data-look="paper">Paper</button><button data-look="color">Color</button></div>
     <p class="meta wrap" id="lookhint"></p>
     <h2><span>Focus mode</span></h2>
-    <div class="seg" id="focusseg"><button data-focus="true">On: just the page</button><button data-focus="false">Off: Docs and Word as usual</button></div>
-    <p class="meta wrap">In focus mode, the little ghost at the bottom right of the page brings the toolbar back when you need it. <kbd>⌘</kbd><kbd>⌥</kbd><kbd>E</kbd> switches the look.</p>
+    <div class="seg" id="focusseg"><button data-focus="true">On: just the page</button><button data-focus="false">Off: the apps as usual</button></div>
+    <p class="meta wrap">In focus mode, the little ghost at the bottom right of Docs and Word brings the toolbar back when you need it; in Writer, View › Toolbars does. <kbd>⌘</kbd><kbd>⌥</kbd><kbd>E</kbd> switches the look. Writer picks up a change the next time it opens.</p>
   </section>
   <section id="clocksec">
     <h2><span>Time zone</span></h2>
@@ -197,6 +197,12 @@
     <h2><span>Open at power-on</span></h2>
     <ul id="applist"><li class="meta">Loading…</li></ul>
     <p class="meta wrap">Switch apps any time with <kbd>⌘</kbd><kbd>Tab</kbd> or the names in the top bar. Each app stays as you left it.</p>
+  </section>
+  <section id="writersec" hidden>
+    <h2><span>Writer's documents</span></h2>
+    <div class="status" id="usbstatus">Checking…</div>
+    <div class="form" style="justify-content:flex-end"><button class="primary" id="usbgo" disabled>Copy to USB stick</button></div>
+    <p class="meta wrap">Writer keeps your documents in the Writing folder on this Mac, saves them every two minutes, and keeps a backup copy of each in Writing/Backups. A copy goes onto the stick in a "Haint Blue Writing" folder, dated; Docs and Word documents are already in your Google or Microsoft account.</p>
   </section>
   <section id="blockedsec">
     <h2><span>Blocked recently</span><button id="blockedclear">Clear</button></h2>
@@ -537,7 +543,7 @@ function showStep(i) {
   document.querySelectorAll("nav.steps span").forEach((sp) => sp.classList.toggle("on", Number(sp.dataset.step) === i));
   $("clocksec").hidden = false; $("trackpadsec").hidden = i === 1; $("looksec").hidden = true;
   $("welcome").hidden = i !== 2; $("welcomefocus").hidden = i !== 3; $("welcomedone").hidden = true;
-  $("startpick").hidden = true; $("blockedsec").hidden = true;
+  $("startpick").hidden = true; $("blockedsec").hidden = true; $("writersec").hidden = true;
   $("stepback").style.visibility = i === 0 ? "hidden" : "visible";
   msg("");
   if (i === 0) { refreshStatus(); refreshNetworks(false).then(() => refreshNetworks(true)); }
@@ -683,6 +689,31 @@ document.querySelectorAll("#tab-settings #trackpadsec .seg").forEach((seg) => {
   }));
 });
 
+// ---- Writer's documents onto a USB stick
+let usbBusy = false;
+async function refreshUsb() {
+  let u;
+  try { u = await api("/api/usb"); } catch (e) { return; }
+  const n = u.documents, docs = `${n} document${n === 1 ? "" : "s"} in Writing.`;
+  let html;
+  if (usbBusy) html = "<b>Copying…</b> Leave the USB stick in.";
+  else if (u.last && Date.now() / 1000 - u.last.when < 300) html = u.last.copied
+    ? `<b>Copied ${u.last.copied} file${u.last.copied === 1 ? "" : "s"}</b> to ${esc(u.last.label)}, in ${esc(u.last.folder)}. You can unplug it.`
+    : `<b class="err">Nothing was copied</b> to ${esc(u.last.label)}.`;
+  else if (u.stick) html = `<b>USB stick found${u.stick.label ? ": " + esc(u.stick.label) : ""}</b> ${esc(u.stick.size)}. ${docs}`;
+  else html = `${docs} Plug in a USB stick to copy them.`;
+  $("usbstatus").innerHTML = html;
+  $("usbgo").disabled = usbBusy || !u.stick || !n;
+}
+$("usbgo").onclick = async () => {
+  usbBusy = true; refreshUsb();
+  const r = await api("/api/usb/copy", {}).catch(() => ({ ok: false, error: "The copy didn't finish." }));
+  usbBusy = false;
+  if (!r.ok) msg(r.error, true); else msg("Copied. You can unplug the USB stick.");
+  refreshUsb();
+};
+setInterval(() => { if (tab === "apps" && !welcome && !$("writersec").hidden) refreshUsb(); }, 4000);
+
 // ---- writing apps
 async function chooseApp(id) {
   const r = await api("/api/apps", { default: id });
@@ -705,6 +736,8 @@ async function refreshApps() {
     btn.onclick = () => chooseApp(app.id);
     choices.append(btn);
   }
+  $("writersec").hidden = !a.apps.some((x) => x.local) || welcome;
+  if (!$("writersec").hidden) refreshUsb();
   const ul = $("applist");
   ul.textContent = "";
   for (const app of a.apps) {

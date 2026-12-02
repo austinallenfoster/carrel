@@ -1,7 +1,10 @@
 #!/usr/bin/python3 -I
-"""Tell sway where the panel goes: under the top bar, at the right edge of this screen.
+"""Tell sway where the panel goes: under the top bar, below what was clicked. From the ghost
+(the home page and its pages): at the left edge. From Wi-Fi, Bluetooth or an update note: at
+the right edge, under those icons (they sit close to the right, so the panel lines up with
+the edge rather than running off the screen).
 
-Added as a window rule once the screen is known (at the start of the Haint Blue screen), so
+Added as window rules once the screen is known (at the start of the Haint Blue screen), so
 the panel opens in its place rather than in the middle and then moving."""
 import json
 import subprocess
@@ -25,6 +28,8 @@ for _ in range(20):            # the screen can take a moment to come up
     time.sleep(0.5)
 if outs:
     r = (next((o for o in outs if o.get("focused")), None) or outs[0])["rect"]
-    x, y = r["x"] + r["width"] - WIDTH - MARGIN, r["y"] + BAR + 6
-    subprocess.run(["swaymsg", f'for_window [app_id="io.carrel.panel" title="^Haint Blue$"] move absolute position {x} {y}'],
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    y = r["y"] + BAR + 6
+    for title, x in (("^Haint Blue$", r["x"] + max(0, r["width"] - WIDTH - MARGIN)),
+                     ("^Haint Blue settings$", r["x"] + MARGIN)):
+        subprocess.run(["swaymsg", f'for_window [app_id="io.carrel.panel" title="{title}"] move absolute position {x} {y}'],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
