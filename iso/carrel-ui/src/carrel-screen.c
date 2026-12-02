@@ -75,7 +75,26 @@ static void die(const char *fmt, ...) {
   va_end(ap); exit(1);
 }
 
+/* The console's text drawing (fbcon) can paint over the screen when the display is reset
+ * under it, even while this owns it. While the screen is up, the text console is detached
+ * from the display, so nothing else draws there; it's attached again whenever the installer's
+ * own screen comes back. */
+static void text_console(int on) {
+  for (int i = 0; i < 4; i++) {
+    char path[64], name[128] = "";
+    snprintf(path, sizeof path, "/sys/class/vtconsole/vtcon%d/name", i);
+    FILE *f = fopen(path, "r");
+    if (!f) continue;
+    if (!fgets(name, sizeof name, f)) name[0] = 0;
+    fclose(f);
+    if (!strstr(name, "frame buffer")) continue;
+    snprintf(path, sizeof path, "/sys/class/vtconsole/vtcon%d/bind", i);
+    if ((f = fopen(path, "w"))) { fputs(on ? "1" : "0", f); fclose(f); }
+  }
+}
+
 static void restore(void) {
+  text_console(1);
   int t = tty >= 0 ? tty : open("/dev/tty" "5", O_RDWR | O_NOCTTY);
   if (t >= 0) {
     ioctl(t, KDSETMODE, KD_TEXT);
@@ -334,6 +353,7 @@ static int run(const char *cmdfile, const char *keyfile) {
   if (ioctl(tty, VT_ACTIVATE, OWN_VT) || ioctl(tty, VT_WAITACTIVE, OWN_VT)) { restore(); die("can't switch to tty5: %s", strerror(errno)); }
   ioctl(tty, KDSETMODE, KD_GRAPHICS);
   tcflush(tty, TCIFLUSH);
+  text_console(0);
   draw_all();
   say("ready %dx%d, %u bits per pixel, scale %d, %.16s", W, H, vi.bits_per_pixel, S, fi.id);
   fflush(stdout);
