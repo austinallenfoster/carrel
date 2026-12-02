@@ -41,7 +41,12 @@ class PanelApp(Gtk.Application):
 
         context = WebKit2.WebContext.new_ephemeral()
         context.connect("download-started", lambda _ctx, download: download.cancel())
-        view = WebKit2.WebView.new_with_context(context)
+        # The page asks to close through a message (window.close() alone is refused for a
+        # window the page didn't open itself, so the panel's ✕ did nothing).
+        ucm = WebKit2.UserContentManager()
+        ucm.register_script_message_handler("carrel")
+        ucm.connect("script-message-received::carrel", lambda *_: self.quit())
+        view = WebKit2.WebView(web_context=context, user_content_manager=ucm)
         # Plain software drawing: avoids blank windows on some graphics setups.
         view.get_settings().set_hardware_acceleration_policy(WebKit2.HardwareAccelerationPolicy.NEVER)
         # The panel's own ink color before the page has drawn, so it never opens as a white

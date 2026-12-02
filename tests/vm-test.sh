@@ -85,6 +85,16 @@ reboot_and_film() {   # prefix
   sleep 3
   local i
   for i in $(seq -w 1 30); do shot "$1-boot-$i"; sleep 2; done
+  # Once the paper boot screen is up, does any later picture go dark? (Reported, not failed:
+  # a frame every two seconds catches some moments and misses others.)
+  local seen=0 dark="" m
+  for i in $(seq -w 1 30); do
+    m=$(convert "$OUT/$1-boot-$i.png" -resize 1x1\! -format '%[fx:int(255*r)]' info: 2>/dev/null || echo -1)
+    (( m > 150 )) && seen=1
+    (( seen && m >= 0 && m < 60 )) && dark+=" $i"
+  done
+  if [[ -z $dark ]]; then pass "Startup stays on paper after the boot screen (no dark moment caught)"
+  else report "- ⚠️ A dark moment during startup, pictures:$dark ($1-boot-NN.png)"; log "WARN dark startup frames:$dark"; fi
   wait_ssh 300 || { flunk "The machine didn't come back after rebooting"; return 1; }
   sleep 90                              # let the session start, Docs open and the add-ons install
   shot "$1-desktop"
@@ -170,9 +180,13 @@ first_start() {
   writer_sway "'[app_id=\"io.carrel.panel\"] kill'" >/dev/null 2>&1 || true
   sleep 60                              # Docs opens and the add-ons install
   shot "pkg-desktop"
-  # The Haint look on Google's sign-in page: its white comes out as paper (#F6F4EF).
-  local paper; paper=$(convert "$OUT/pkg-desktop.png" -crop 1280x770+0+30 -depth 8 txt:- 2>/dev/null | grep -c '#F6F4EF' || true)
-  if (( ${paper:-0} > 40000 )); then pass "Haint look on the sign-in page ($paper paper pixels)"; else flunk "No Haint look on the sign-in page (see pkg-desktop.png)"; fi
+  # The paper look on Google's sign-in page: the page draws (white), and nothing red is
+  # left (Google's "G" has red, yellow and green; paper keeps only Haint Blue).
+  local white red
+  white=$(convert "$OUT/pkg-desktop.png" -crop 1280x770+0+30 -depth 8 txt:- 2>/dev/null | grep -c '#FFFFFF\|#FEFEFE\|#FDFDFD' || true)
+  red=$(convert "$OUT/pkg-desktop.png" -crop 1280x770+0+30 -fx '(r-g>0.25 && r-b>0.25) ? 1 : 0' -format '%[fx:round(mean*w*h)]' info: 2>/dev/null || echo 999)
+  if (( ${white:-0} > 40000 && ${red:-999} < 15 )); then pass "Paper look on the sign-in page ($red red pixels)"
+  else flunk "No paper look on the sign-in page ($white white, $red red pixels; see pkg-desktop.png)"; fi
 }
 
 # The other app: Cmd+Tab's command, then what the lock blocked on Word's way to Microsoft's sign-in.
@@ -282,7 +296,7 @@ PY
   if vm "curl -fsS -H 'X-Writerdeck: 1' http://127.0.0.1:8099/api/status" > "$OUT/panel-status.json" 2>/dev/null; then pass "Panel answers on 127.0.0.1:8099"; else flunk "Panel not answering"; fi
   if vm "curl -fsS http://127.0.0.1:8099/paper-update.xml | grep -q ehcgponipmpiacffpejjhfacobbbnkoi"; then pass "Paper-mode add-on served"; else flunk "Paper-mode add-on not served"; fi
   vm "curl -fsS -H 'X-Writerdeck: 1' http://127.0.0.1:8099/api/look" > "$OUT/look.json" 2>&1 || true
-  if grep -q '"look": "haint"' "$OUT/look.json" && grep -q '"focus": true' "$OUT/look.json"; then pass "Haint look and focus mode on from the start"; else flunk "Look not Haint with focus mode (see look.json)"; fi
+  if grep -q '"look": "paper"' "$OUT/look.json" && grep -q '"focus": true' "$OUT/look.json"; then pass "Paper look and focus mode on from the start"; else flunk "Look not paper with focus mode (see look.json)"; fi
   if vm "test -f /etc/chromium/policies/managed/carrel.json && python3 -c 'import json; json.load(open(\"/etc/chromium/policies/managed/carrel.json\"))'"; then pass "Browser lock in place"; else flunk "Browser lock missing or broken"; fi
   if vm "getent ahostsv4 lh3.googleusercontent.com" 2>/dev/null | grep -q '^0\.0\.0\.0'; then pass "Internet pictures blocked"; else flunk "Picture block not active"; fi
   if vm "grep -q 'Theme=carrel' /etc/plymouth/plymouthd.conf && grep -qw splash /proc/cmdline"; then pass "Boot screen set up"; else flunk "Boot screen not set up"; fi
