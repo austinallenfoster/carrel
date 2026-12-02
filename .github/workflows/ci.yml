@@ -73,7 +73,7 @@ jobs:
           name: deb
           path: dist
       - name: Tools
-        run: tests/ci-apt.sh xorriso grub-efi-amd64-bin file
+        run: tests/ci-apt.sh xorriso grub-efi-amd64-bin file cpio
       - uses: actions/cache@v4
         with:
           path: build/iso/debian-*-netinst.iso

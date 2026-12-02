@@ -141,6 +141,22 @@ echo "$(wc -l < "$WORK/notices/packages.txt") packages listed"
 FONT=$(ls /usr/share/grub/unicode.pf2 2>/dev/null || true)
 [[ -n $FONT ]] || die "no GRUB font (/usr/share/grub/unicode.pf2): install grub-common"
 
+# Haint Blue's install screen from the installer's first moments: an extra piece for the
+# installer's own start-up (iso/carrel-ui/early.sh, with carrel-screen and its pictures),
+# added to the end of both installers' start-up files (Linux reads them one after another).
+log "Install screen from the start"
+early=$WORK/early
+rm -rf "$early"; mkdir -p "$early/lib/debian-installer-startup.d" "$early/usr/lib/carrel-ui"
+install -m 0644 iso/carrel-ui/early.sh "$early/lib/debian-installer-startup.d/S03carrel-screen"
+install -m 0755 "$WORK/ui/carrel-screen" "$early/usr/lib/carrel-ui/carrel-screen"
+cp -R iso/carrel-ui/theme "$early/usr/lib/carrel-ui/theme"
+(cd "$early" && find . | LC_ALL=C sort | cpio -o -H newc --quiet -R 0:0 | gzip -9 -n) > "$WORK/early.cpio.gz"
+xorriso -osirrox on -indev "$WORK/$netinst" -extract /install.amd/initrd.gz "$WORK/initrd-usb.gz" >/dev/null 2>&1
+chmod u+w "$WORK/initrd-usb.gz"
+cat "$WORK/early.cpio.gz" >> "$WORK/initrd-usb.gz"
+cat "$WORK/hd-media/initrd.gz" "$WORK/early.cpio.gz" > "$WORK/initrd-app.gz"
+echo "early install screen: $(du -h "$WORK/early.cpio.gz" | cut -f1) added to both installers"
+
 log "carrel-os-$V.iso"
 out=dist/carrel-os-$V.iso
 rm -f "$out"
@@ -158,6 +174,7 @@ xorriso -indev "$WORK/$netinst" -outdev "$out" \
   -map iso/carrel-ui/theme /carrel/ui/theme \
   -map "$WORK/ui/carrel-screen" /carrel/ui/carrel-screen \
   -map "$WORK/ui/Packages-ui.gz" /carrel/ui/Packages-ui.gz \
+  -map "$WORK/initrd-usb.gz" /install.amd/initrd.gz \
   -map iso/grub-usb.cfg /boot/grub/grub.cfg \
   -map iso/grub-theme /boot/grub/carrel \
   -map "$FONT" /boot/grub/carrel/font.pf2 \
@@ -175,7 +192,8 @@ grub-mkstandalone -O x86_64-efi -o "$p/EFI/BOOT/BOOTX64.EFI" \
 cp iso/grub-app.cfg "$p/boot/grub/grub.cfg"
 cp -R iso/grub-theme "$p/boot/grub/carrel"
 cp "$FONT" "$p/boot/grub/carrel/font.pf2"
-cp "$WORK/hd-media/vmlinuz" "$WORK/hd-media/initrd.gz" "$p/install/"
+cp "$WORK/hd-media/vmlinuz" "$p/install/"
+cp "$WORK/initrd-app.gz" "$p/install/initrd.gz"
 cat > "$p/README.txt" <<EOF
 Haint Blue $V installer partition. Copy these files to a FAT partition labelled CARRELINST,
 together with carrel-os-$V.iso renamed to carrel-os.iso, then restart holding Option

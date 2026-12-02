@@ -101,7 +101,13 @@ else
 fi
 sleep 25; shot "1-boot-menu"
 key ret                                     # "Erase this Mac and install Haint Blue"
-sleep 100; shot "2-erase-question"
+sleep 8; shot "1b-starting"                 # Haint Blue's screen already, not the installer's
+sleep 92; shot "2-erase-question"
+if grep -aq 'carrel: install screen on (from the start)' "$OUT/serial-install.log"; then
+  pass "Install screen up from the installer's first moments"
+else
+  flunk "Install screen not up from the start: $(grep -a 'carrel: install screen' "$OUT/serial-install.log" | tr -d '\r' | head -n 1)"
+fi
 if grep -aq 'carrel: install screen on' "$OUT/serial-install.log"; then
   pass "Haint Blue's install screen came up (the erase question on paper)"
   key e                                     # "Press E to erase this Mac and install Haint Blue"
