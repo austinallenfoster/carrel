@@ -4,8 +4,8 @@
 //          selections, its buttons) in Haint Blue instead; Caslon in the app's title
 //   paper  grayscale, a touch more contrast (the screen also goes warm: carrel-paper)
 //   color  as the app comes
-// The looks are one color filter over the whole tab, in the top page only (it covers the
-// app's frames too), so nothing inside the app has to be restyled.
+// The looks are a color filter over the page (and Word's editor frame), so nothing inside the
+// app has to be restyled.
 // Focus mode: just the page, on a quiet gray desk. In Google Docs that's Docs' own minimal
 // editor (see docsGo); in Word the app's menus, toolbars and side panels are hidden, and a small ghost button at the bottom right brings them back (for this page,
 // until it's reloaded). It only hides what it finds; if the writing area would end up
@@ -64,10 +64,24 @@
   </filter>`;
 
   const lookStyle = document.createElement("style");
-  const LOOKS = {
-    haint: `html { filter: url(#haint-look) !important; }`,
-    paper: `html { filter: grayscale(1) contrast(1.05) !important; }`,
-  };
+  const LOOKS = { haint: "url(#haint-look)", paper: "grayscale(1) contrast(1.05)" };
+  // Where the filter goes. A page that holds the app in a big frame (Word, both its outer
+  // page and the Office page around the editor) can't color that frame through its own
+  // filter (the frame is laid out outside it), so the page filters everything but the frame,
+  // and the frame filters itself. Any other page: the whole page at once.
+  function bigFrame() {
+    for (const f of document.querySelectorAll("iframe")) {
+      const r = f.getBoundingClientRect();
+      if (r.width > 300 && r.height > 300) return true;
+    }
+    return false;
+  }
+  function lookCss(look) {
+    const v = LOOKS[look];
+    if (!v) return "";
+    return bigFrame() ? `body > :not(iframe):not(:has(iframe)) { filter: ${v} !important; }`
+                      : `html { filter: ${v} !important; }`;
+  }
   const haintStyle = document.createElement("style");
   haintStyle.textContent = `
     ::selection { background: rgba(127, 182, 187, 0.45); }
@@ -219,10 +233,11 @@
       if (minimal !== docsMinimal()) { docsGo(minimal); if (!broken) return; }
     }
     const look = s.look || "haint";
-    if (TOP) {
+    if (TOP || WORD_FRAME) {
       if (look === "haint") put(filters, true, document.documentElement); else put(filters, false);
-      lookStyle.textContent = LOOKS[look] || "";
-      put(lookStyle, !!LOOKS[look]);
+      const css = lookCss(look);
+      if (lookStyle.textContent !== css) lookStyle.textContent = css;
+      put(lookStyle, !!css);
     }
     put(haintStyle, look === "haint");
     if (look === "haint") loadFont();

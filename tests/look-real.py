@@ -144,6 +144,10 @@ with sync_playwright() as p:
         state.update(look="haint", focus=True); time.sleep(6)
         page.screenshot(path=str(OUT / "word-2-haint-focus.png"))
         info = frames_info(); (OUT / "word-structure-2.txt").write_text(info)
+        px = page.evaluate("""() => new Promise((ok) => ok(null))""")
+        from PIL import Image
+        r, g, b = Image.open(OUT / "word-2-haint-focus.png").convert("RGB").getpixel((720, 600))[:3]
+        check("Word's page takes the Haint look (paper, not white)", (r, g, b) != (255, 255, 255) and r >= b, f"{r},{g},{b}")
         check("the look reaches Word's page", "filter true" in info, "see word-structure-2.txt")
         check("focus mode puts Word's menus and status bar away", "#AppHeaderPanel" not in info and "#WACRibbonPanel" not in info
               and "#WACStatusBarContainer" not in info, "see word-structure-2.txt")

@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: pip install playwright && python3 -m playwright install --with-deps chromium
+      - run: pip install playwright pillow && python3 -m playwright install --with-deps chromium
       - run: xvfb-run -a python3 tests/look-real.py look-real 2>&1 | tee look-real.log; exit ${PIPESTATUS[0]}
         shell: bash
       - if: always()
