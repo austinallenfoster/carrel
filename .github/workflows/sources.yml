@@ -62,7 +62,7 @@ jobs:
         run: |
           v=${{ steps.rel.outputs.v }}; mkdir -p dist
           [ -n "$R2_ACCOUNT_ID" ] || { echo "R2 not set up: using the CI run's artifact"; exit 0; }
-          ep=$(tools/r2-endpoint.sh)
+          . tools/r2-env.sh; ep=$R2_ENDPOINT
           aws s3 cp "s3://haintblue-downloads/releases/v$v/carrel-os-$v.iso" dist/ --endpoint-url "$ep" --no-progress --only-show-errors || exit 0
           aws s3 cp "s3://haintblue-downloads/releases/v$v/SHA256SUMS" /tmp/SHA256SUMS --endpoint-url "$ep" --only-show-errors
           ( cd dist && grep " carrel-os-$v.iso\$" /tmp/SHA256SUMS | sha256sum -c - )

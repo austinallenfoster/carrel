@@ -34,7 +34,7 @@ jobs:
             echo "::warning::R2 isn't set up, so the Mac app can't be rebuilt against a stored image here (Haint Blue CI still builds and tests it with each full build)."
             echo "go=no" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          v=$(cat VERSION); ep=$(tools/r2-endpoint.sh)
+          v=$(cat VERSION); . tools/r2-env.sh; ep=$R2_ENDPOINT
           mkdir -p dist
           aws s3 cp "s3://haintblue-downloads/releases/v$v/SHA256SUMS" SHA256SUMS.release --endpoint-url "$ep" --only-show-errors
           grep " carrel-os-$v.iso\$" SHA256SUMS.release > "dist/carrel-os-$v.iso.sha256"
@@ -55,7 +55,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          v=$(cat VERSION); ep=$(tools/r2-endpoint.sh)
+          v=$(cat VERSION); . tools/r2-env.sh; ep=$R2_ENDPOINT
           new=$(cd dist && shasum -a 256 "Install-Haint-Blue-$v.dmg")
           grep -v " Install-Haint-Blue-$v.dmg\$" SHA256SUMS.release > SHA256SUMS
           echo "$new" >> SHA256SUMS

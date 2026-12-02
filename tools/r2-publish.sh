@@ -22,10 +22,9 @@ if [[ -z ${R2_ACCOUNT_ID:-} || -z ${AWS_ACCESS_KEY_ID:-} || -z ${AWS_SECRET_ACCE
   echo "::warning::R2 isn't set up (secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY): the installer files of $V were NOT stored anywhere but this run's artifacts (kept 1 day)."
   out no; exit 0
 fi
-export AWS_DEFAULT_REGION=auto
-# R2 doesn't take every checksum header newer AWS tools send by default.
-export AWS_REQUEST_CHECKSUM_CALCULATION=when_required AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
-EP=(--endpoint-url "$("$(dirname "$0")/r2-endpoint.sh")")
+# shellcheck source=tools/r2-env.sh
+. "$(dirname "$0")/r2-env.sh"   # tidies the secrets; R2_ENDPOINT
+EP=(--endpoint-url "$R2_ENDPOINT")
 
 files=("Install-Haint-Blue-$V.dmg" "carrel-os-$V.iso" "carrel-mac-payload-$V.tar.gz")
 for f in "${files[@]}"; do [[ -f $DIR/$f ]] || { echo "missing $DIR/$f" >&2; exit 1; }; done
