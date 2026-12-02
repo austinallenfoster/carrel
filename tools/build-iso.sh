@@ -145,17 +145,38 @@ FONT=$(ls /usr/share/grub/unicode.pf2 2>/dev/null || true)
 # installer's own start-up (iso/carrel-ui/early.sh, with carrel-screen and its pictures),
 # added to the end of both installers' start-up files (Linux reads them one after another).
 log "Install screen from the start"
-early=$WORK/early
-rm -rf "$early"; mkdir -p "$early/lib/debian-installer-startup.d" "$early/usr/lib/carrel-ui"
-install -m 0644 iso/carrel-ui/early.sh "$early/lib/debian-installer-startup.d/S03carrel-screen"
-install -m 0755 "$WORK/ui/carrel-screen" "$early/usr/lib/carrel-ui/carrel-screen"
-cp -R iso/carrel-ui/theme "$early/usr/lib/carrel-ui/theme"
-(cd "$early" && find . | LC_ALL=C sort | cpio -o -H newc --quiet -R 0:0 | gzip -9 -n) > "$WORK/early.cpio.gz"
+# An extra piece appended to the installer's start-up file (the kernel unpacks it over the
+# installer's own). It must not contain any directory the installer already has: the kernel
+# would replace whatever is there (in Debian 13's installer /lib is a link to /usr/lib, and an
+# entry "lib" wipes it out, so the installer can't start). So it holds only its new files and
+# its own new folders, placed by where the installer's start-up scripts really are.
 xorriso -osirrox on -indev "$WORK/$netinst" -extract /install.amd/initrd.gz "$WORK/initrd-usb.gz" >/dev/null 2>&1
 chmod u+w "$WORK/initrd-usb.gz"
-cat "$WORK/early.cpio.gz" >> "$WORK/initrd-usb.gz"
-cat "$WORK/hd-media/initrd.gz" "$WORK/early.cpio.gz" > "$WORK/initrd-app.gz"
-echo "early install screen: $(du -h "$WORK/early.cpio.gz" | cut -f1) added to both installers"
+early_overlay() {   # base initrd, output overlay
+  local base=$1 out=$2 listing startup e
+  listing=$(zcat "$base" | cpio -t -v --quiet 2>/dev/null)
+  if grep -qE ' (\./)?lib -> (/?usr/lib)$' <<<"$listing"; then startup=usr/lib/debian-installer-startup.d
+  else startup=lib/debian-installer-startup.d; fi
+  grep -qE " (\./)?$startup\$" <<<"$listing" || die "the installer has no $startup"
+  grep -qE ' (\./)?usr/lib$' <<<"$listing" || die "the installer has no usr/lib"
+  e=$WORK/early-$(basename "$out" .cpio.gz)
+  rm -rf "$e"; mkdir -p "$e/$startup" "$e/usr/lib/carrel-ui"
+  install -m 0644 iso/carrel-ui/early.sh "$e/$startup/S03carrel-screen"
+  install -m 0755 "$WORK/ui/carrel-screen" "$e/usr/lib/carrel-ui/carrel-screen"
+  cp -R iso/carrel-ui/theme "$e/usr/lib/carrel-ui/theme"
+  # Files, and only the folders that are new; never an existing one or a link's name.
+  (cd "$e" && { echo "$startup/S03carrel-screen"; find usr/lib/carrel-ui; } | LC_ALL=C sort \
+     | cpio -o -H newc --quiet -R 0:0 | gzip -9 -n) > "$out"
+  local entry
+  while read -r entry; do
+    if grep -qE "^(d|l)[^ ]* .* (\./)?${entry//./\\.}( -> .*)?\$" <<<"$listing"; then die "early screen overlay would replace the installer's $entry"; fi
+  done < <(zcat "$out" | cpio -t --quiet)
+  echo "early install screen: $(du -h "$out" | cut -f1), startup script in /$startup"
+}
+early_overlay "$WORK/initrd-usb.gz" "$WORK/early-usb.cpio.gz"
+early_overlay "$WORK/hd-media/initrd.gz" "$WORK/early-app.cpio.gz"
+cat "$WORK/early-usb.cpio.gz" >> "$WORK/initrd-usb.gz"
+cat "$WORK/hd-media/initrd.gz" "$WORK/early-app.cpio.gz" > "$WORK/initrd-app.gz"
 
 log "carrel-os-$V.iso"
 out=dist/carrel-os-$V.iso
