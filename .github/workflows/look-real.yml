@@ -4,6 +4,8 @@ on:
     branches: ["test/**"]
     paths: ["assets/paper-ext/**", "tests/look-real.py", ".github/workflows/look-real.yml"]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   docs:
     runs-on: ubuntu-latest
@@ -11,7 +13,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install playwright && python3 -m playwright install --with-deps chromium
-      - run: xvfb-run -a python3 tests/look-real.py look-real
+      - run: xvfb-run -a python3 tests/look-real.py look-real 2>&1 | tee look-real.log; exit ${PIPESTATUS[0]}
+        shell: bash
       - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: look-real, path: look-real }
+        name: Keep the pictures (branch look-results)
+        run: |
+          mkdir -p /tmp/res && cp -r look-real look-real.log /tmp/res/ 2>/dev/null || true
+          cd /tmp/res && git init -q && git checkout -q -b look-results
+          git -c user.name=ci -c user.email=ci@localhost add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -q -m "look-real ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" look-results
