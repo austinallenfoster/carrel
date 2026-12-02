@@ -218,15 +218,18 @@ class Tabs:
         self.had_document = False
 
     def update(self):
-        for w in writer_windows():
+        windows = writer_windows()
+        documents_open = any(w.get("app_id") == "libreoffice-writer" for w in windows)
+        for w in windows:
             cid, app = w["id"], w.get("app_id")
-            # (LibreOffice can show its start screen for a moment while starting up: only
-            # once a document has been open does the start screen mean the last one closed.)
+            # LibreOffice shows a start screen for a moment while it starts or opens a
+            # document; it only means "the last document closed" once a document has been
+            # open and none is left.
             if app == "libreoffice-startcenter" and self.had_document:
                 if cid not in self.hidden:
                     sway(f"[con_id={cid}] opacity 0")
                     self.hidden.add(cid)
-                if time.time() - self.opened_at > 8:
+                if not documents_open and time.time() - self.opened_at > 8:
                     log("last document closed: a new, empty document in its place")
                     self.opened_at = time.time()
                     subprocess.Popen(self.soffice, env=self.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
