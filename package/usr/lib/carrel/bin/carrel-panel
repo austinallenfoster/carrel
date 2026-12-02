@@ -10,3 +10,19 @@ if swaymsg -t get_tree 2>/dev/null | grep -q '"app_id": "io.carrel.panel"'; then
 fi
 echo "$tab" > "$state"
 /usr/bin/python3 -I /usr/lib/carrel/bin/carrel-panel-window "$tab" >/dev/null 2>&1 &
+# A card that drops down from the top bar at the right, under the Wi-Fi and battery icons
+# (the first-start welcome stays in the middle of the screen).
+[ "$tab" = welcome ] && exit 0
+i=0
+while [ $i -lt 30 ]; do
+  if swaymsg -t get_tree 2>/dev/null | grep -q '"app_id": "io.carrel.panel"'; then
+    pos=$(swaymsg -t get_outputs -r 2>/dev/null | python3 -I -c '
+import json, sys
+o = [o for o in json.load(sys.stdin) if o.get("focused")] or [{"rect": {"x": 0, "y": 0, "width": 1440}}]
+r = o[0]["rect"]
+print(r["x"] + r["width"] - 560 - 8, r["y"] + 22 + 6)' 2>/dev/null)
+    [ -n "$pos" ] && swaymsg "[app_id=\"io.carrel.panel\"] move absolute position $pos" >/dev/null 2>&1
+    exit 0
+  fi
+  sleep 0.1; i=$((i + 1))
+done

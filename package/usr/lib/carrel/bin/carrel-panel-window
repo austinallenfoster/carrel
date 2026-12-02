@@ -41,6 +41,11 @@ class PanelApp(Gtk.Application):
         view = WebKit2.WebView.new_with_context(context)
         # Plain software drawing: avoids blank windows on some graphics setups.
         view.get_settings().set_hardware_acceleration_policy(WebKit2.HardwareAccelerationPolicy.NEVER)
+        # The panel's own ink color before the page has drawn, so it never opens as a white
+        # or black box.
+        ink = Gdk.RGBA(); ink.parse("#1f1e1b")
+        view.set_background_color(ink)
+        self.win.override_background_color(Gtk.StateFlags.NORMAL, ink)
         view.connect("decide-policy", self.only_the_panel)
         view.connect("create", lambda *_: None)        # no pop-up windows
         view.connect("close", lambda *_: self.quit())  # page's Esc handler calls window.close()

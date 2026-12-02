@@ -42,8 +42,9 @@ QUILL, WIFI, BOLT = "\ue000", "\ue001", "\ue003"
 BATTERY_STEPS = 13  # filled columns: \ue010 (empty) to \ue01d (full)
 APP_ICONS = {"docs": "\ue020", "word": "\ue021", "libreoffice": "\ue022"}
 # Which panel tab each part of the bar opens.
-TABS = {"bluetooth": "bluetooth", "update": "keyholder", "quill": "wifi", "wifi": "wifi",
-        "battery": "settings"}
+# (The battery and the clock don't open it: a click shows the percentage, or the date.)
+TABS = {"bluetooth": "bluetooth", "update": "keyholder", "quill": "settings", "wifi": "wifi"}
+show = {"battery": False, "clock": False}
 WHITE, DIM, AMBER, RED, INK = "#ffffff", "#8a857b", "#e0b866", "#e07a66", "#ece8df"
 
 
@@ -162,6 +163,8 @@ def battery():
             text += icon(BOLT)
         if cap <= 15 and not charging:
             return (f"{cap}% " + text, RED)
+        if show["battery"]:
+            return (f"{cap}%  " + text, INK)
         return (text, INK)
     return None
 
@@ -300,7 +303,7 @@ def line():
     if bat:
         blocks.append(block("battery", *bat))
     time.tzset()   # pick up a time zone change from the panel
-    blocks.append(block("clock", time.strftime("%-I:%M %p"), gap=0))
+    blocks.append(block("clock", time.strftime("%a %b %-d   %-I:%M %p" if show["clock"] else "%-I:%M %p"), gap=0))
     return with_quill(blocks)
 
 
@@ -318,8 +321,10 @@ def listen_for_clicks():
             close_popups()
         elif name.startswith("app:"):
             subprocess.Popen([SWITCH, name[4:]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        else:
-            tab = TABS.get(click.get("name"), "wifi")
+        elif name in show:
+            show[name] = not show[name]
+        elif name in TABS:
+            tab = TABS[name]
             subprocess.Popen([PANEL, tab], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         wake.set()
 

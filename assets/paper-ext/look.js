@@ -52,7 +52,9 @@
   filters.setAttribute("style", "position:absolute;width:0;height:0;overflow:hidden");
   // Haint: brightness becomes a ramp from ink to paper; how blue a color is decides how much
   // of a second ramp, deep Haint Blue to pale Haint Blue, shows through instead.
-  filters.innerHTML = `<filter id="haint-look" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+  // (Its area is fixed and large, not the page's box: some pages, Word's, are only as tall as
+  // their header, with the app in a frame that hangs below it.)
+  filters.innerHTML = `<filter id="haint-look" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="-100" y="-100" width="8000" height="6000">
     <feColorMatrix in="SourceGraphic" type="matrix" result="paper" values="
       0.1809 0.6086 0.0614 0 0.1137  0.1801 0.6058 0.0612 0 0.1098  0.1776 0.5974 0.0603 0 0.1020  0 0 0 1 0"/>
     <feColorMatrix in="SourceGraphic" type="matrix" result="blue" values="
@@ -78,7 +80,10 @@
     ${DOCS ? `html, body, .kix-appview-editor, #docs-editor, #docs-editor-container { background: ${DESK} !important; }
               /* the page fills the screen once the menus are gone (Docs sized it for less) */
               #docs-editor, .kix-appview-editor { height: 100vh !important; }
-              .kix-appview-editor { padding-top: 28px !important; box-sizing: border-box; }` : ""}`;
+              .kix-appview-editor { padding-top: 28px !important; box-sizing: border-box; }` : ""}
+    ${WORD_FRAME ? `/* Word places its parts by fixed offsets: close the gaps the bars leave */
+              #application, #WACAppBase, #WACContainer { top: 0 !important; bottom: 0 !important; height: auto !important; }
+              #WACScroller, #WACContainer, #WACAppBase, #application { background: ${DESK} !important; }` : ""}`;
 
   let fontLoaded = false;
   function loadFont() {
