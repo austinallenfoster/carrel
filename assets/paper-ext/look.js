@@ -38,6 +38,7 @@
   ] : WORD_FRAME ? [
     "#RibbonContainer", "#Ribbon", "#ribbon", ".ms-Ribbon", "[data-automation-id='Ribbon']",
     "#SimplifiedRibbonContainer", "#Fluent-Ribbon", "#AppHeaderPanel", "#StatusBarContainer",
+    "#WACRibbonPanel", "#HeaderTopBars", "#WACStatusBarContainer",
   ] : [];
   // The writing area that must stay visible (in Word's outer page: the frame Word is in).
   const WRITING = DOCS ? "#docs-editor"
@@ -140,7 +141,20 @@
       }
       return area > 200 * 200 ? best : null;
     }
-    return document.querySelector(WRITING);
+    const w = document.querySelector(WRITING);
+    if (w || !WORD_FRAME || !document.body) return w;
+    // Word's own page, laid out differently than expected: the biggest box at the middle of
+    // the screen that still fits on it.
+    let e = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    if (!e || e === document.body || e === document.documentElement) return null;
+    while (e.parentElement && e.parentElement !== document.body) {
+      const r = e.parentElement.getBoundingClientRect();
+      if (r.height > innerHeight + 2 || r.width > innerWidth + 2 || r.top < -2) break;
+      if (document.querySelector(FOCUS_HIDE.join(",")) && e.parentElement.contains(document.querySelector(FOCUS_HIDE.join(",")))) break;
+      e = e.parentElement;
+    }
+    const r = e.getBoundingClientRect();
+    return r.height > 200 && r.width > 200 ? e : null;
   }
   function writingVisible() {
     if (!WRITING) return true;
