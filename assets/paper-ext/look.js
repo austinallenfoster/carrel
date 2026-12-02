@@ -1,13 +1,15 @@
 // Haint Blue's look for Google Docs and Word (and their sign-in pages), asked of the panel
 // service every two seconds through the add-on's background part:
-//   haint  paper-toned (white becomes Haint Blue's paper), Caslon in the few words of the
-//          app's own frame; the writing itself keeps its own fonts and colors
+//   haint  ink on paper, everything in warm grays, and whatever the app colors blue (links,
+//          selections, its buttons) in Haint Blue instead; Caslon in the app's title
 //   paper  grayscale, a touch more contrast (the screen also goes warm: carrel-paper)
 //   color  as the app comes
-// Focus mode: just the page. The app's menus, toolbars and side panels are hidden, and a
-// small ghost button at the bottom right brings them back (for this page, until it's
-// reloaded). It only hides what it finds; if the page doesn't look the way it expects, or
-// the writing area would end up hidden, it leaves the app as it is.
+// The looks are one color filter over the whole tab, in the top page only (it covers the
+// app's frames too), so nothing inside the app has to be restyled.
+// Focus mode: just the page, on a quiet gray desk. The app's menus, toolbars and side panels
+// are hidden, and a small ghost button at the bottom right brings them back (for this page,
+// until it's reloaded). It only hides what it finds; if the writing area would end up
+// hidden, it leaves the app as it is.
 (() => {
   if (window.__haintLook) return;            // injected twice (install, then page load)
   window.__haintLook = true;
@@ -17,48 +19,63 @@
   const DOCS = HOST === "docs.google.com" && PATH.startsWith("/document/d/");
   const WORD_TOP = HOST === "word.cloud.microsoft" || HOST === "onedrive.live.com" || HOST.endsWith(".sharepoint.com");
   const WORD_FRAME = HOST.endsWith(".officeapps.live.com");
-  const PAPER = "#f6f4ef", INK = "#1d1c1a", PORCH = "#b8dee0", TEAL = "#2f6b70";
+  const INK = "#1d1c1a", HAINT = "#7fb6bb", DESK = "#e3e0da";
   const GHOST = "M86 5 C108 5 123 21 122 44 C121 58 119 67 121 79 C125 101 131 124 137 146 C141 161 144 173 147 183 C139 177 131 177 125 185 C117 175 105 175 97 187 C89 177 75 177 65 189 C55 181 41 181 27 189 C19 185 11 185 3 191 C17 172 31 150 41 122 C49 100 53 84 54 71 C55 61 53 54 53 44 C53 21 66 5 86 5 Z";
+  const SVGNS = "http://www.w3.org/2000/svg";
 
-  // What focus mode hides, per app. Anything not on the page is simply skipped.
+  // What focus mode hides, per app. Anything not on the page is simply skipped. On top of
+  // these, whatever sits wholly above (or below) the writing area is put away too, so a
+  // renamed toolbar doesn't bring focus mode down.
   const FOCUS_HIDE = DOCS ? [
     "#docs-chrome",                                   // title, menus and toolbar
-    ".left-sidebar-container", ".navigation-widget",  // outline and tabs
+    ".left-sidebar-container", ".navigation-widget", ".navigation-widget-hat",  // outline, tabs
     "#docs-side-toolbar", ".companion-app-switcher-container", "#docs-companion-app-switcher",
-    ".docs-companion-app-switcher-container", ".docs-explore-widget",
+    ".docs-companion-app-switcher-container", ".docs-explore-widget", "#docs-explore-widget",
     "#kix-horizontal-ruler", ".kix-horizontal-ruler-container", ".kix-vertical-ruler",
+    ".docs-instant-button-bubble", ".docs-instant-docos-entrypoint", "#docs-instant-button-bubble",
   ] : WORD_TOP ? [
     "#O365_NavHeader", "#officeHeader", "#HeaderContainer", "[data-automation-id='officeHeader']",
   ] : WORD_FRAME ? [
     "#RibbonContainer", "#Ribbon", "#ribbon", ".ms-Ribbon", "[data-automation-id='Ribbon']",
-    "#SimplifiedRibbonContainer", "#Fluent-Ribbon",
+    "#SimplifiedRibbonContainer", "#Fluent-Ribbon", "#AppHeaderPanel", "#StatusBarContainer",
   ] : [];
-  // The writing area that must stay visible.
-  const WRITING = DOCS ? "#docs-editor" : WORD_FRAME ? "#WACViewPanel, #PageContentContainer, [role='document']" : null;
+  // The writing area that must stay visible (in Word's outer page: the frame Word is in).
+  const WRITING = DOCS ? "#docs-editor"
+    : WORD_FRAME ? "#WACViewPanel, #PageContentContainer, #WACViewPanel_EditingElement, [role='document']"
+    : WORD_TOP ? "iframe" : null;
   const FOCUS_APP = DOCS || WORD_TOP || WORD_FRAME;
 
-  const paperStyle = document.createElement("style");
-  paperStyle.textContent = "html { filter: grayscale(1) contrast(1.05) !important; }";
+  // The looks: color filters on the whole page (top page only).
+  const filters = document.createElementNS(SVGNS, "svg");
+  filters.setAttribute("aria-hidden", "true");
+  filters.setAttribute("style", "position:absolute;width:0;height:0;overflow:hidden");
+  // Haint: brightness becomes a ramp from ink to paper; how blue a color is decides how much
+  // of a second ramp, deep Haint Blue to pale Haint Blue, shows through instead.
+  filters.innerHTML = `<filter id="haint-look" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+    <feColorMatrix in="SourceGraphic" type="matrix" result="paper" values="
+      0.1809 0.6086 0.0614 0 0.1137  0.1801 0.6058 0.0612 0 0.1098  0.1776 0.5974 0.0603 0 0.1020  0 0 0 1 0"/>
+    <feColorMatrix in="SourceGraphic" type="matrix" result="blue" values="
+      0.1351 0.4544 0.0459 0 0.0745  0.1251 0.4207 0.0425 0 0.2902  0.1167 0.3927 0.0396 0 0.3686  -2 -2 4 0 0"/>
+    <feComposite in="blue" in2="paper" operator="over" result="both"/>
+    <feComposite in="both" in2="SourceGraphic" operator="in"/>
+  </filter>`;
 
+  const lookStyle = document.createElement("style");
+  const LOOKS = {
+    haint: `html { filter: url(#haint-look) !important; }`,
+    paper: `html { filter: grayscale(1) contrast(1.05) !important; }`,
+  };
   const haintStyle = document.createElement("style");
   haintStyle.textContent = `
     ::selection { background: rgba(127, 182, 187, 0.45); }
-    input, textarea, [contenteditable] { caret-color: ${TEAL}; }
     .docs-title-input, #docs-title-widget, #docs-menubar .menu-button {
       font-family: "Libre Caslon Text", Georgia, serif !important; }`;
 
   const focusStyle = document.createElement("style");
-  focusStyle.textContent = FOCUS_HIDE.length ? FOCUS_HIDE.join(",\n") + " { display: none !important; }" : "";
-
-  // The Haint look: everything multiplied by paper, so white becomes paper and ink stays
-  // ink. One layer over the whole tab (iframes included), which clicks pass through.
-  let veil = null;
-  function makeVeil() {
-    veil = document.createElement("div");
-    veil.setAttribute("aria-hidden", "true");
-    veil.style.cssText = `position:fixed;inset:0;pointer-events:none;z-index:2147483646;
-      background:${PAPER};mix-blend-mode:multiply;`;
-  }
+  focusStyle.textContent = (FOCUS_HIDE.length ? FOCUS_HIDE.join(",\n") + " { display: none !important; }\n" : "") + `
+    .haint-focus-away { display: none !important; }
+    ${DOCS ? `.kix-appview-editor, #docs-editor, #docs-editor-container { background: ${DESK} !important; }
+              .kix-appview-editor { padding-top: 28px !important; box-sizing: border-box; }` : ""}`;
 
   let fontLoaded = false;
   function loadFont() {
@@ -70,20 +87,39 @@
     } catch (e) { /* no font: the fallback serif */ }
   }
 
-  // The ghost button: toolbar back, toolbar away.
+  // The ghost button: toolbar back, toolbar away. It lives in the page's top layer, so the
+  // look's filter doesn't gray it out.
   let button = null;
   function makeButton() {
     button = document.createElement("button");
     button.type = "button";
-    button.style.cssText = `position:fixed;right:18px;bottom:18px;width:44px;height:44px;border-radius:22px;
-      border:0;padding:0;margin:0;background:${INK};cursor:pointer;z-index:2147483647;opacity:0.82;
-      display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.25);`;
-    button.innerHTML = `<svg width="20" height="26" viewBox="0 0 150 194" aria-hidden="true"><path fill="${PORCH}" d="${GHOST}"/></svg>`;
+    button.className = "haint-ghost";
+    if ("popover" in button) button.setAttribute("popover", "manual");
+    button.style.cssText = `position:fixed;inset:auto 18px 18px auto;width:40px;height:40px;border-radius:20px;
+      border:1px solid rgba(255,255,255,.12);padding:0;margin:0;background:${INK};cursor:pointer;opacity:.55;
+      display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.18);
+      transition:opacity .2s;z-index:2147483647;overflow:visible;color-scheme:normal;`;
+    const svg = document.createElementNS(SVGNS, "svg");
+    svg.setAttribute("width", "18"); svg.setAttribute("height", "23"); svg.setAttribute("viewBox", "0 0 150 194");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(SVGNS, "path");
+    path.setAttribute("fill", HAINT); path.setAttribute("d", GHOST);
+    svg.appendChild(path); button.appendChild(svg);
     button.addEventListener("mouseenter", () => (button.style.opacity = "1"));
-    button.addEventListener("mouseleave", () => (button.style.opacity = "0.82"));
-    button.addEventListener("click", () => {
-      send({ q: "toolbar", show: !toolbarShown }, () => check());
+    button.addEventListener("mouseleave", () => (button.style.opacity = ".55"));
+    button.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      toolbarShown = !toolbarShown;              // at once; the background part remembers it
+      apply(last);
+      send({ q: "toolbar", show: toolbarShown });
     });
+  }
+  function showButton(on) {
+    if (on && !button.isConnected) {
+      document.documentElement.appendChild(button);
+      try { button.showPopover && button.showPopover(); } catch (e) { /* plain fixed button */ }
+    }
+    if (!on && button.isConnected) button.remove();
   }
 
   const root = () => document.head || document.documentElement;
@@ -92,53 +128,87 @@
     if (!on && el.isConnected) el.remove();
   };
 
-  let toolbarShown = false, focusOn = false, broken = false;
+  function writingEl() {
+    if (!WRITING) return null;
+    if (WORD_TOP) {   // the biggest frame on the page
+      let best = null, area = 0;
+      for (const f of document.querySelectorAll("iframe")) {
+        const r = f.getBoundingClientRect();
+        if (r.width * r.height > area) { area = r.width * r.height; best = f; }
+      }
+      return area > 200 * 200 ? best : null;
+    }
+    return document.querySelector(WRITING);
+  }
   function writingVisible() {
     if (!WRITING) return true;
-    const w = document.querySelector(WRITING);
+    const w = writingEl();
     if (!w) return false;
     const r = w.getBoundingClientRect();
     return r.height > 150 && r.width > 150;
   }
+  // Put away the bars that sit wholly above or below the writing area: at each level from
+  // the writing area up, its neighbors that are short and entirely outside its top or bottom.
+  function putAwayBars() {
+    const w = writingEl();
+    if (!w) return;
+    const wr = w.getBoundingClientRect();
+    for (let n = w; n && n.parentElement && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+      for (const s of n.parentElement.children) {
+        if (s === n || s === button || /^(SCRIPT|STYLE|LINK|svg)$/i.test(s.tagName) || s.classList.contains("haint-focus-away")) continue;
+        const r = s.getBoundingClientRect();
+        if (r.height <= 0 || r.width <= 0 || r.height > 220) continue;
+        if (r.bottom <= wr.top + 2 || (r.top >= wr.bottom - 2 && r.height < 80)) s.classList.add("haint-focus-away");
+      }
+    }
+  }
+  function bringBackBars() {
+    for (const e of document.querySelectorAll(".haint-focus-away")) e.classList.remove("haint-focus-away");
+  }
 
+  let toolbarShown = false, focusOn = false, broken = false, last = {};
   function apply(s) {
+    last = s;
     const look = s.look || "haint";
-    put(paperStyle, look === "paper");
+    if (TOP) {
+      if (look === "haint") put(filters, true, document.documentElement); else put(filters, false);
+      lookStyle.textContent = LOOKS[look] || "";
+      put(lookStyle, !!LOOKS[look]);
+    }
     put(haintStyle, look === "haint");
     if (look === "haint") loadFont();
-    if (TOP) {
-      if (!veil) makeVeil();
-      put(veil, look === "haint", document.documentElement);
-    }
     // Focus mode: only on the apps' own pages, only once the page has drawn itself.
-    toolbarShown = !!s.toolbar;
+    if (s.toolbar !== undefined && s.fromBackground) toolbarShown = !!s.toolbar;
     const wantFocus = FOCUS_APP && s.focus && !toolbarShown && !broken;
-    const ready = !DOCS || document.querySelector("#docs-editor");
+    const ready = !!writingEl();
     if (wantFocus && ready && !focusOn) {
       put(focusStyle, true);
       focusOn = true;
+      putAwayBars();
       window.dispatchEvent(new Event("resize"));   // the app lays itself out again
       setTimeout(() => {
-        if (focusOn && WRITING && document.querySelector(WRITING) && !writingVisible()) {
+        if (focusOn && !writingVisible()) {
           broken = true;                            // never hide the writing: give up for this page
-          put(focusStyle, false); focusOn = false;
+          put(focusStyle, false); bringBackBars(); focusOn = false;
           window.dispatchEvent(new Event("resize"));
         }
       }, 1500);
+    } else if (wantFocus && focusOn) {
+      putAwayBars();                                // the app may have drawn a bar again
     } else if (!wantFocus && focusOn) {
-      put(focusStyle, false);
+      put(focusStyle, false); bringBackBars();
       focusOn = false;
       window.dispatchEvent(new Event("resize"));
     }
     // The button, on the writing app's own page (not sign-in), when focus mode is chosen.
     if (TOP && (DOCS || WORD_TOP)) {
       if (!button) makeButton();
-      const show = s.focus && !broken && document.body;
+      const show = !!(s.focus && !broken && document.body);
       if (show) {
         button.title = toolbarShown ? "Hide the toolbar (focus mode)" : "Show the toolbar";
         button.setAttribute("aria-label", button.title);
       }
-      put(button, show, document.body);
+      showButton(show);
     }
   }
 
@@ -150,7 +220,7 @@
       });
     } catch (e) { /* the add-on is reloading */ }
   }
-  function check() { send({ q: "look" }, (s) => s && apply(s)); }
+  function check() { send({ q: "look" }, (s) => s && apply(Object.assign({ fromBackground: true }, s))); }
   check();
   setInterval(check, 2000);
   document.addEventListener("DOMContentLoaded", check);

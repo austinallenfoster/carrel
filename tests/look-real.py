@@ -109,6 +109,38 @@ with sync_playwright() as p:
           + ' ' + Math.round(e.getBoundingClientRect().height)).join('\\n')""")
     (OUT / "docs-structure.txt").write_text(html)
     (OUT / "console.txt").write_text("\n".join(logs))
+
+    # Word's page (the Office viewer, which shares Word's frame and writing area, since
+    # Word itself needs an account): what focus mode puts away there.
+    WORDDOC = "https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fcalibre-ebook.com%2Fdownloads%2Fdemos%2Fdemo.docx"
+    try:
+        state.update(look="color", focus=False)
+        page.goto(WORDDOC, wait_until="domcontentloaded", timeout=45000); time.sleep(15)
+        page.screenshot(path=str(OUT / "word-1-color.png"))
+        def frames_info():
+            out = []
+            for f in page.frames:
+                try:
+                    out.append(f.url[:90] + "\n" + f.evaluate("""() => {
+                      const w = document.querySelector("#WACViewPanel, #PageContentContainer, #WACViewPanel_EditingElement, [role='document']");
+                      const r = w ? w.getBoundingClientRect() : null;
+                      return 'writing ' + (w ? (w.id || w.getAttribute('role')) + ' ' + [Math.round(r.top), Math.round(r.height)] : 'none')
+                        + ' away ' + document.querySelectorAll('.haint-focus-away').length + '\n'
+                        + [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 300 && r.height > 20 && r.height < 200 && e.id; })
+                          .slice(0, 40).map((e) => '  #' + e.id + ' ' + Math.round(e.getBoundingClientRect().top) + '+' + Math.round(e.getBoundingClientRect().height)).join('\n');
+                    }"""))
+                except Exception as e:
+                    out.append(f.url[:90] + " (unreadable)")
+            return "\n".join(out)
+        (OUT / "word-structure-1.txt").write_text(frames_info())
+        state.update(look="haint", focus=True); time.sleep(6)
+        page.screenshot(path=str(OUT / "word-2-haint-focus.png"))
+        info = frames_info(); (OUT / "word-structure-2.txt").write_text(info)
+        check("focus mode puts bars away on Word's page", " away 0\n" not in info.split("writing")[-1] or "away" in info and any(
+              ln.startswith("writing") and not ln.rstrip().endswith("away 0") for ln in info.splitlines()), "see word-structure-2.txt")
+        print(info[:3000])
+    except Exception as e:
+        print(f"note: Word's page didn't open: {e}".splitlines()[0])
     ctx.close()
 
 print("ALL REAL-SITE CHECKS PASSED" if not fails else f"{len(fails)} FAILED: {', '.join(fails)}")

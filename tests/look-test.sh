@@ -1,6 +1,6 @@
 #!/bin/bash
 # The look add-on's page script (assets/paper-ext/look.js) in a headless browser, on a page
-# shaped like a Google Docs document: the Haint look, focus mode, the ghost button, the
+# shaped like a Google Docs document: the Haint look (its filter), focus mode, the ghost button, the
 # toolbar coming back, and focus mode giving up rather than hiding the writing.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -20,8 +20,8 @@ window.chrome = { runtime: { lastError: null, getURL: (p) => p,
 <pre id="out"></pre>
 <script>setTimeout(() => {
   const c = getComputedStyle(document.getElementById("docs-chrome")).display;
-  const veil = [...document.documentElement.children].some((e) => e.tagName === "DIV" && e.style.mixBlendMode === "multiply");
-  const button = !!document.querySelector("body > button[aria-label]");
+  const veil = !!document.getElementById("haint-look") && [...document.querySelectorAll("style")].some((s) => s.textContent.includes("url(#haint-look)"));
+  const button = !!document.querySelector("button.haint-ghost[aria-label]");
   const gray = [...document.querySelectorAll("style")].some((s) => s.textContent.includes("grayscale"));
   document.getElementById("out").textContent = "RESULT chrome=" + c + " veil=" + veil + " button=" + button + " gray=" + gray;
 }, 3500);</script></body></html>
