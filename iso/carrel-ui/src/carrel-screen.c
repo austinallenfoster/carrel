@@ -62,10 +62,11 @@ static void say(const char *fmt, ...) {
   va_list ap; va_start(ap, fmt); vsnprintf(line, sizeof line, fmt, ap); va_end(ap);
   char up[32] = "";
   FILE *u = fopen("/proc/uptime", "r");
-  if (u) { double t; if (fscanf(u, "%lf", &t) == 1) snprintf(up, sizeof up, "[%.1fs] ", t); fclose(u); }
-  printf("carrel-screen: %s%s\n", up, line); fflush(stdout);
+  if (u) { double t; if (fscanf(u, "%lf", &t) == 1) snprintf(up, sizeof up, "[%.1fs]", t); fclose(u); }
+  /* (the time goes last: the install steps look for "carrel-screen: ready") */
+  printf("carrel-screen: %s %s\n", line, up); fflush(stdout);
   int f = open("/dev/ttyS0", O_WRONLY | O_NOCTTY | O_NONBLOCK);
-  if (f >= 0) { dprintf(f, "carrel-screen: %s%s\r\n", up, line); close(f); }
+  if (f >= 0) { dprintf(f, "carrel-screen: %s %s\r\n", line, up); close(f); }
 }
 
 static void die(const char *fmt, ...) {
@@ -245,9 +246,19 @@ static int fb_open(int quiet) {
 static void fb_check(void) {
   struct stat st;
   if (stat("/dev/fb0", &st) != 0) return;
-  if (st.st_rdev == fbstat.st_rdev && st.st_ino == fbstat.st_ino) return;
-  if (fb_open(1) == 0) {
-    say("new frame buffer %dx%d", W, H);
+  int changed = st.st_rdev != fbstat.st_rdev || st.st_ino != fbstat.st_ino;
+  if (!changed) {
+    /* The same device name can come back as a different driver's screen (the firmware's,
+     * then the graphics driver's): compare what it is, not just its name. */
+    int f = open("/dev/fb0", O_RDONLY);
+    struct fb_fix_screeninfo x;
+    if (f >= 0 && ioctl(f, FBIOGET_FSCREENINFO, &x) == 0)
+      changed = strncmp(x.id, fi.id, sizeof x.id) != 0 || x.smem_start != fi.smem_start;
+    if (f >= 0) close(f);
+  }
+  if (changed && fb_open(1) == 0) {
+    say("new frame buffer %dx%d (%.16s)", W, H, fi.id);
+    ioctl(tty, KDSETMODE, KD_GRAPHICS);
     draw_all();
   }
 }
@@ -299,7 +310,7 @@ static int run(const char *cmdfile, const char *keyfile) {
   ioctl(tty, KDSETMODE, KD_GRAPHICS);
   tcflush(tty, TCIFLUSH);
   draw_all();
-  say("ready %dx%d, %u bits per pixel, scale %d", W, H, vi.bits_per_pixel, S);
+  say("ready %dx%d, %u bits per pixel, scale %d, %.16s", W, H, vi.bits_per_pixel, S, fi.id);
   fflush(stdout);
 
   off_t done = 0;
@@ -339,7 +350,7 @@ static int run(const char *cmdfile, const char *keyfile) {
         close(cf);
       }
     }
-    if (++ticks % 30 == 0) fb_check();   /* about once a second */
+    if (++ticks % 10 == 0) fb_check();   /* three times a second */
     if (ticks % 6 == 0) keep_vt();       /* five times a second */
     if (mode == 'p' && shown < target) {
       shown += (target - shown) * 0.06 + 0.0005;

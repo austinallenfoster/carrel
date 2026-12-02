@@ -229,7 +229,7 @@ def with_quill(blocks):
     return [quill] + blocks
 
 
-GAP = 18        # between the bar's items, in pixels: the same everywhere
+GAP = 14        # between the bar's items, in pixels: the same everywhere
 APP_GAP = GAP
 
 

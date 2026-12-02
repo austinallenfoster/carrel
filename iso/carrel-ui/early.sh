@@ -6,7 +6,9 @@
 # steps aside and the installer's own screen shows. No graphics yet: nothing happens here,
 # and confirm.sh starts the screen itself a little later.
 # Sourced (not run) by the installer: no exit, nothing left behind on failure.
-if ! grep -q 'carrel/ui=off' /proc/cmdline && [ -e /dev/fb0 ] && [ -x /usr/lib/carrel-ui/carrel-screen ]; then
+# Only once, even if the start-up steps run again.
+if ! grep -q 'carrel/ui=off' /proc/cmdline && [ -e /dev/fb0 ] && [ -x /usr/lib/carrel-ui/carrel-screen ] \
+   && ! { [ -f /tmp/carrel-ui/pid ] && kill -0 "$(cat /tmp/carrel-ui/pid)" 2>/dev/null; }; then
   mkdir -p /tmp/carrel-ui
   : > /tmp/carrel-ui/cmd
   : > /tmp/carrel-ui/keys
