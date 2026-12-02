@@ -1,4 +1,0 @@
-run 46818549529
-ref test/word
-commit 5cf23c71411a67a0d7ae7eb7e353b79172fb6528
-result vm success, installer image success

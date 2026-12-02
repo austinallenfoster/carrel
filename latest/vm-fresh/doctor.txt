@@ -13,19 +13,19 @@
   Bluetooth: no adapter found (optional; only needed for Bluetooth keyboards)
   [32m✓[0m Boot screen on
   Startup, this boot:
-    1.9s kernel: Console: switching to colour frame buffer device 160x50
-    1.9s kernel: fb0: VESA VGA frame buffer device
-    1.9s kernel: Console: switching to colour dummy device 80x25
-    1.9s kernel: fbcon: virtio_gpudrmfb (fb0) is primary device
-    1.9s kernel: Console: switching to colour frame buffer device 160x50
-    1.9s kernel: virtio-pci 0000:00:03.0: [drm] fb0: virtio_gpudrmfb frame buffer device
+    2.0s kernel: Console: switching to colour frame buffer device 160x50
+    2.0s kernel: fb0: VESA VGA frame buffer device
+    2.0s kernel: Console: switching to colour dummy device 80x25
+    2.0s kernel: fbcon: virtio_gpudrmfb (fb0) is primary device
+    2.0s kernel: Console: switching to colour frame buffer device 160x50
+    2.0s kernel: virtio-pci 0000:00:03.0: [drm] fb0: virtio_gpudrmfb frame buffer device
     2.1s systemd[1]: Starting plymouth-start.service - Show Plymouth Boot Screen...
-    2.1s systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
-    2.1s systemd[1]: systemd-ask-password-console.path - Dispatch Password Requests to Console Directory Watch
-    2.1s systemd[1]: Started systemd-ask-password-plymouth.path - Forward Password Requests to Plymouth Direct
+    2.2s systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
+    2.2s systemd[1]: systemd-ask-password-console.path - Dispatch Password Requests to Console Directory Watch
+    2.2s systemd[1]: Started systemd-ask-password-plymouth.path - Forward Password Requests to Plymouth Direct
     3.0s systemd[1]: Starting plymouth-read-write.service - Tell Plymouth To Write Out Runtime Data...
-    3.0s systemd[1]: Received SIGRTMIN+20 from PID 207 (plymouthd).
-    3.0s systemd[1]: Finished plymouth-read-write.service - Tell Plymouth To Write Out Runtime Data.
+    3.0s systemd[1]: Received SIGRTMIN+20 from PID 205 (plymouthd).
+    3.1s systemd[1]: Finished plymouth-read-write.service - Tell Plymouth To Write Out Runtime Data.
     3.7s systemd[1]: Starting plymouth-quit-wait.service - Hold until boot process finishes up...
   [32m✓[0m Warm-tint tool present
   [32m✓[0m Writing apps: docs word writer (opens at power-on: docs)

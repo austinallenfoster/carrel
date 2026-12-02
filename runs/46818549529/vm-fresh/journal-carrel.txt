@@ -1,6 +1,0 @@
-Dec 01 23:42:56 carrel-test systemd[1]: Started carrel-panel.service - Haint Blue panel (Wi-Fi, Bluetooth, paper mode, shut down) on 127.0.0.1:8099.
-Dec 01 23:42:56 carrel-test systemd[1]: Started greetd.service - Greeter daemon.
-Dec 01 23:42:56 carrel-test greetd[751]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
-Dec 01 23:48:35 carrel-test chpasswd[9917]: pam_unix(chpasswd:chauthtok): password changed for keeper
-Dec 01 23:48:35 carrel-test passwd[9932]: password for 'root' changed by 'root'
-Dec 01 23:48:35 carrel-test passwd[9937]: password for 'writer' changed by 'root'
