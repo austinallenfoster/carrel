@@ -27,7 +27,11 @@ WORD_PROBE = r"""() => {
     const b = e.getBoundingClientRect(); return b.width > 300 && b.height > 16 && b.height < 220 && e.id; })
     .slice(0, 40).map((e) => { const b = e.getBoundingClientRect();
       return "  #" + e.id + " " + Math.round(b.top) + "+" + Math.round(b.height) + (e.classList.contains("haint-focus-away") ? " AWAY" : ""); });
-  return "writing " + (w ? (w.id || w.getAttribute("role")) + " top " + Math.round(r.top) + " h " + Math.round(r.height) : "none")
+  let c = document.elementFromPoint(innerWidth / 2, innerHeight / 2), chain = [];
+  while (c && c !== document.body && chain.length < 12) { const b = c.getBoundingClientRect();
+    chain.push(c.tagName.toLowerCase() + (c.id ? "#" + c.id : "") + "[" + Math.round(b.top) + "+" + Math.round(b.height) + "]"); c = c.parentElement; }
+  return "middle " + chain.join(" < ") + "\n"
+    + "writing " + (w ? (w.id || w.getAttribute("role")) + " top " + Math.round(r.top) + " h " + Math.round(r.height) : "none")
     + " away " + document.querySelectorAll(".haint-focus-away").length + " filter " + !!document.getElementById("haint-look")
     + " styles " + document.querySelectorAll("style").length + "\n" + ids.join("\n");
 }"""
@@ -138,9 +142,9 @@ with sync_playwright() as p:
         state.update(look="haint", focus=True); time.sleep(6)
         page.screenshot(path=str(OUT / "word-2-haint-focus.png"))
         info = frames_info(); (OUT / "word-structure-2.txt").write_text(info)
-        wac = [ln for ln in info.splitlines() if ln.startswith("writing WAC") or ln.startswith("writing PageContent")]
         check("the look reaches Word's page", "filter true" in info, "see word-structure-2.txt")
-        check("focus mode puts bars away on Word's page", any(" away 0 " not in ln for ln in wac), "; ".join(wac) or "no writing area found")
+        check("focus mode puts Word's menus and status bar away", "#AppHeaderPanel" not in info and "#WACRibbonPanel" not in info
+              and "#WACStatusBarContainer" not in info, "see word-structure-2.txt")
         print(info[:3000])
     except Exception as e:
         print(f"note: Word's page didn't open: {e}".splitlines()[0])
