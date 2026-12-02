@@ -1,8 +1,10 @@
-## VM test: fresh (2026-12-02 19:31Z, package carrel_1.24_all.deb)
+## VM test: fresh (2026-12-02 20:17Z, package carrel_1.25_all.deb)
 
 - ✅ Debian 13 machine up
-- ✅ Haint Blue 1.24 package installed
-- ✅ Startup stays on paper after the boot screen (no dark moment caught)
+- ✅ Haint Blue 1.25 package installed
+- ✅ Broadcom Wi-Fi driver installed (kept) and built, on a Mac with a Broadcom chip
+- ✅ Without a Broadcom chip, no Broadcom driver (this test machine)
+- ⚠️ A dark moment during startup, pictures: 06 (pkg-boot-NN.png)
 - ✅ First start asks which app to open (panel showing)
 - ✅ Chose Docs for power-on
 - ✅ Paper look on the sign-in page (0 red pixels)
@@ -33,7 +35,7 @@
 - ✅ Paper-and-ink text console
 - ✅ Kernel updates held
 - ✅ writer has no admin rights
-- ✅ carrel version reports 1.24
+- ✅ carrel version reports 1.25
 - ✅ Browser can use Bluetooth (phone passkeys)
 - ✅ Google's passkey pages allowed
 - ✅ Cmd+Tab's switch opens Word on its own screen

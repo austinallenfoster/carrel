@@ -1,0 +1,11 @@
+carrel: cmdline: BOOT_IMAGE=(hd0,gpt3)/install/vmlinuz auto=true priority=critical preseed/file=/cdrom/preseed.cfg carrel/mode=app iso-scan/filename=/carrel-os.iso locale=en_US.UTF-8 keyboard-configuration/xkb-keymap=us netcfg/enable=false hostname=carrel domain= quiet loglevel=1 vt.default_red=29,58,47,138,233,90,90,246,201,120,47,138,90,90,90,255 vt.default_grn=28,56,93,133,229,86,86,244,196,60,93,133,86,86,86,255 vt.default_blu=26,51,80,123,220,78,78,239,184,50,80,123,78,78,78,255 ---
+carrel: install screen on (from the start): 1280x800, 32 bits per pixel, scale 1, virtio_gpudrmfb [1.4s]
+carrel: Erase confirmed
+carrel: mode=app cdrom=/dev/loop0 (loop0) hd-media=/dev/sda3 (sda)
+carrel: mounts: rootfs /;tmpfs /run;proc /proc;sysfs /sys;devtmpfs /dev;devpts /dev/pts;/dev/sda3 /hd-media;/dev/loop0 /cdrom;
+carrel: before: BYT;;/dev/sda:20480MiB:scsi:512:512:gpt:ATA QEMU HARDDISK:;;1:1.00MiB:201MiB:200MiB:fat32:EFI:boot, esp;;2:201MiB:15561MiB:15360MiB::Macintosh HD:;;3:15561MiB:20479MiB:4918MiB:fat32:CARRELINST:msftdata;;
+carrel: removing /dev/sda1 (partition 1)
+carrel: removing /dev/sda2 (partition 2)
+carrel: after: BYT;;/dev/sda:20480MiB:scsi:512:512:gpt:ATA QEMU HARDDISK:;;3:15561MiB:20479MiB:4918MiB:fat32:CARRELINST:msftdata;;
+carrel: installing Haint Blue into the new system
+carrel: Haint Blue installed

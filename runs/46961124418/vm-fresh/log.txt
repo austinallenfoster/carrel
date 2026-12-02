@@ -1,0 +1,84 @@
+20:17:38  Downloading the Debian 13 image
+20:17:45  Starting the virtual machine
+20:18:05  ssh ready after 20s
+20:18:06  PASS Debian 13 machine up
+20:18:06  Installing the Haint Blue package with the setup script
+20:19:22  PASS Haint Blue 1.25 package installed
+20:19:22  PASS Broadcom Wi-Fi driver installed (kept) and built, on a Mac with a Broadcom chip
+20:19:22  PASS Without a Broadcom chip, no Broadcom driver (this test machine)
+20:19:22  Handing the VM's network to NetworkManager, as on a laptop
+20:19:23  Rebooting; filming startup
+20:20:43  WARN dark startup frames: 06
+20:20:43  ssh ready after 0s
+20:22:14  Answering the first-start question
+20:22:14  PASS First start asks which app to open (panel showing)
+20:22:15  PASS Chose Docs for power-on
+20:23:27  PASS Paper look on the sign-in page (0 red pixels)
+20:23:27  Checking the running machine
+20:23:27  PASS Top bar visible on screen
+20:23:27  PASS Quill at the top left of the bar
+20:23:28  PASS Trackpad settings saved from the panel
+20:23:28  PASS greetd running
+20:23:28  PASS carrel-panel running
+20:23:28  PASS NetworkManager running
+20:23:29  PASS No failed services
+20:23:29  PASS Startup finished
+20:23:29  PASS Haint Blue screen (sway) running as writer
+20:23:29  PASS Docs (Chromium app window) running
+20:23:30  PASS Docs window on screen
+20:23:30  PASS Top bar showing
+20:23:31  PASS Top bar: app icons (Docs bright), Wi-Fi and the time
+20:23:31  PASS Paper-mode add-on installed in the browser
+20:23:31  PASS No sway error bar
+20:23:31  PASS Panel answers on 127.0.0.1:8099
+20:23:32  PASS Paper-mode add-on served
+20:23:32  PASS Paper look and focus mode on from the start
+20:23:32  PASS Browser lock in place
+20:23:32  PASS Internet pictures blocked
+20:23:32  PASS Boot screen set up
+20:23:32  PASS Maintenance entry in boot menu
+20:23:33  PASS Boot menu: 'Start Haint Blue' (no Debian entries)
+20:23:33  PASS Paper power-on screen set up (1280x800)
+20:23:33  PASS Paper-and-ink text console
+20:23:33  PASS Kernel updates held
+20:23:34  PASS writer has no admin rights
+20:23:34  PASS carrel version reports 1.25
+20:23:36  PASS Browser can use Bluetooth (phone passkeys)
+20:23:36  PASS Google's passkey pages allowed
+20:23:36  Switching to Word
+20:24:53  PASS Cmd+Tab's switch opens Word on its own screen
+20:24:54  PASS Word's screen is showing
+20:24:54  PASS Docs still open behind it
+20:24:54  PASS Word runs in its own browser profile
+20:24:54  PASS Look add-on 1.6 installed for Word
+20:24:54  Blocked on the way to Word's sign-in: 
+20:25:10  PASS Blocked-sites log records refused pages
+20:25:11  PASS Cmd+Tab bound to the app switcher
+20:25:11  PASS Bing image search blocked
+20:25:15  Opening Writer
+20:25:15  PASS Writer is one of the apps (local)
+20:26:02  PASS Writer opens on its own screen
+20:26:02  PASS No LibreOffice start screen
+20:26:02  PASS Writer runs without network (a network space of its own)
+20:26:03  PASS Writer's network space is empty
+20:26:03  PASS Only LibreOffice Writer installed (no Calc, Impress, Draw, Base, Math)
+20:26:03  PASS Writing folder with Backups
+20:26:03  PASS Writer set up for the paper look and focus mode
+20:26:03  PASS Macros and add-ons switched off for Writer
+20:26:10  PASS Panel finds the USB stick
+20:26:13  PASS Writer's documents copied to the USB stick (read back from the stick)
+20:26:13  PASS USB stick let go after the copy
+20:26:26  PASS Panel from the ghost opens at the left, under the bar
+20:26:38  PASS Panel from the wifi opens at the right, under the bar
+20:26:41  PASS Time zone set from the panel
+20:26:42  PASS Health check runs from the panel
+20:26:42  Locking from the panel
+20:26:42  PASS Panel refuses an empty keyholder password
+20:26:42  PASS Keyholder lock set from the panel
+20:26:43  PASS Panel won't lock twice
+20:26:43  PASS Normal boot stays password-free after locking
+20:26:43  Updating from the panel
+20:26:43  PASS Updates tab finds a newer Haint Blue
+20:26:44  PASS Update started with one click, no password ("locked": true)
+20:26:47  PASS Update ran from the panel and finished
+20:26:48  Done (passed)
