@@ -1,10 +1,17 @@
 [Unit]
-Description=Haint Blue: start in paper mode (if PAPER_AT_STARTUP=1)
+Description=Haint Blue: the starting look for Docs and Word (LOOK and FOCUS in carrel.conf)
 Before=greetd.service carrel-panel.service
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c '. /etc/carrel/carrel.conf; mkdir -p /var/lib/carrel; if [ "$${PAPER_AT_STARTUP:-1}" = 1 ]; then echo on > /var/lib/carrel/paper-mode; elif [ ! -f /var/lib/carrel/paper-mode ]; then echo off > /var/lib/carrel/paper-mode; fi; chmod 0644 /var/lib/carrel/paper-mode'
+# The writer's own choices (panel, welcome steps) stay; LOOK and FOCUS only fill in a Mac
+# that has none yet. LOOK_AT_STARTUP, if set, puts that look back at every start.
+ExecStart=/bin/sh -c '. /etc/carrel/carrel.conf; d=/var/lib/carrel; mkdir -p $$d; \
+  if [ -n "$${LOOK_AT_STARTUP:-}" ]; then echo "$$LOOK_AT_STARTUP" > $$d/look; \
+  elif [ ! -s $$d/look ]; then echo "$${LOOK:-haint}" > $$d/look; fi; \
+  if [ ! -s $$d/focus ]; then if [ "$${FOCUS:-1}" = 1 ]; then echo on; else echo off; fi > $$d/focus; fi; \
+  if [ "$$(cat $$d/look)" = paper ]; then echo on; else echo off; fi > $$d/paper-mode; \
+  chmod 0644 $$d/look $$d/focus $$d/paper-mode'
 
 [Install]
 WantedBy=multi-user.target

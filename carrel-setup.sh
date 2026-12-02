@@ -15,7 +15,7 @@
 # =============================================================================
 set -euo pipefail
 
-CARREL_VERSION="1.11"
+CARREL_VERSION="1.12"
 RELEASES="https://github.com/austinallenfoster/carrel/releases/download"
 DEB_NAME="carrel_${CARREL_VERSION}_all.deb"
 CACHE=/var/cache/carrel

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Carrel paper mode",
-  "version": "1.2",
-  "description": "Shows Google Docs and Word in grayscale when paper mode is on, and notes pages the Carrel lock blocked.",
+  "name": "Haint Blue look",
+  "version": "1.3",
+  "description": "Gives Google Docs and Word Haint Blue's look (or paper, or color) and its focus mode, and notes pages the Haint Blue lock blocked.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyi2GkOmOn8KV+HYB5vG3atoE+GcHbQ8EinOkfavpG+msRy/LGlCfol+qNmXFXmoLv9301dZWlDeW32OLqv0AmFn0N651uJFi9mE2FcPjtlajOwe9awtPNYax0VzQb+Jx9BSrFcxi7RED6ZYatiq5Zn++VUdBDbQFtCA+ZE0cXepAqRmDYflDW+eIOuWaKgFa3kHDuu8zG1gsnbfDbC7a0Nfwm0NXTaDtINKUfFPj2QfzhnABBUNSKhvQZcjqWQ7jnR3kAK7hIw0MYUaOR0X7Jsiuor4Qb748EF+BoZYrgQgHK76rAMoseSCuAsEqRU6K68ch6ea5qZKQZYMQgxDAfQIDAQAB",
   "host_permissions": [
     "http://127.0.0.1:@@PORT@@/*",
@@ -35,14 +35,34 @@
         "https://accounts.google.com/*"
       ],
       "js": [
-        "paper.js"
+        "look.js"
       ],
-      "run_at": "document_start"
+      "run_at": "document_start",
+      "all_frames": true
     }
   ],
   "update_url": "http://127.0.0.1:@@PORT@@/paper-update.xml",
   "permissions": [
     "scripting",
     "webNavigation"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "fonts/LibreCaslonText.woff2"
+      ],
+      "matches": [
+        "https://docs.google.com/*",
+        "https://word.cloud.microsoft/*",
+        "https://*.officeapps.live.com/*",
+        "https://onedrive.live.com/*",
+        "https://*.sharepoint.com/*",
+        "https://login.live.com/*",
+        "https://login.microsoftonline.com/*",
+        "https://login.microsoft.com/*",
+        "https://account.live.com/*",
+        "https://accounts.google.com/*"
+      ]
+    }
   ]
 }

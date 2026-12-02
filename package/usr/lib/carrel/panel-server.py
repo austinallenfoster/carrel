@@ -51,7 +51,10 @@ STATIC = {"/paper-update.xml": ("paper-update.xml", "text/xml"),
 RUN_DIR = os.environ.get("CARREL_RUN_DIR", "/run/carrel")
 PORTAL_FLAG = os.path.join(RUN_DIR, "portal-request")
 STATE_DIR = os.environ.get("CARREL_STATE_DIR", "/var/lib/carrel")
-PAPER_FILE = os.path.join(STATE_DIR, "paper-mode")
+PAPER_FILE = os.path.join(STATE_DIR, "paper-mode")   # before 1.12: "on" = the paper look
+LOOK_FILE = os.path.join(STATE_DIR, "look")           # haint, paper or color
+FOCUS_FILE = os.path.join(STATE_DIR, "focus")         # on: Docs and Word show just the page
+LOOKS = ("haint", "paper", "color")
 ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 APPS_DIR = os.environ.get("CARREL_APPS_DIR", os.path.join(LIB_DIR, "apps"))
 DEFAULT_APP_FILE = os.path.join(STATE_DIR, "default-app")
@@ -623,19 +626,50 @@ def forget(ssid):
     return {"ok": rc == 0, "error": "" if rc == 0 else friendly(err)}
 
 
-def paper_on():
+def _read_state(path, default):
     try:
-        with open(PAPER_FILE) as fh:
-            return fh.read().strip() == "on"
+        with open(path) as fh:
+            return fh.read().strip() or default
     except OSError:
-        return False
+        return default
+
+
+def _write_state(path, value):
+    os.makedirs(STATE_DIR, exist_ok=True)
+    tmp = path + ".new"
+    with open(tmp, "w") as fh:
+        fh.write(value + "\n")
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, path)
+
+
+def look_status():
+    """How Docs and Word look (the browser add-on asks every two seconds): the Haint look
+    (paper-toned, Haint Blue's), paper (grayscale, with a warm screen) or color (as they
+    come); and focus mode (just the page, no toolbars)."""
+    look = _read_state(LOOK_FILE, "haint")
+    if look not in LOOKS:
+        look = "haint"
+    return {"look": look, "focus": _read_state(FOCUS_FILE, "on") == "on", "looks": list(LOOKS)}
+
+
+def set_look(body):
+    if "look" in body:
+        if body["look"] not in LOOKS:
+            return {"ok": False, "error": "Unknown look."}
+        _write_state(LOOK_FILE, body["look"])
+        _write_state(PAPER_FILE, "on" if body["look"] == "paper" else "off")
+    if "focus" in body:
+        _write_state(FOCUS_FILE, "on" if body["focus"] else "off")
+    return dict(look_status(), ok=True)
+
+
+def paper_on():   # the pre-1.12 paper switch, kept for older add-ons and scripts
+    return look_status()["look"] == "paper"
 
 
 def set_paper(on):
-    os.makedirs(STATE_DIR, exist_ok=True)
-    with open(PAPER_FILE, "w") as fh:
-        fh.write("on\n" if on else "off\n")
-    os.chmod(PAPER_FILE, 0o644)
+    set_look({"look": "paper" if on else "haint"})
     return {"ok": True, "on": bool(on)}
 
 
@@ -1020,6 +1054,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, status())
         if url.path == "/api/paper":
             return self.send(200, {"on": paper_on()})
+        if url.path == "/api/look":
+            return self.send(200, look_status())
         if url.path == "/api/connectivity":
             args = ["nmcli", "networking", "connectivity"]
             if parse_qs(url.query).get("check") == ["1"]:
@@ -1067,6 +1103,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, forget(ssid))
         if path == "/api/paper":
             return self.send(200, set_paper(bool(body.get("on"))))
+        if path == "/api/look":
+            return self.send(200, set_look(body))
         if path == "/api/bt/power":
             return self.send(200, BT.power(bool(body.get("on"))))
         if path == "/api/bt/scan":
