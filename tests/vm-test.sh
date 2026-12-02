@@ -233,7 +233,7 @@ check_ui_update() {
   log "Updating from the panel"
   local sha url api='curl -fsS -H "X-Writerdeck: 1" -H "Content-Type: application/json"'
   sha=$(git rev-parse HEAD)
-  url="https://raw.githubusercontent.com/austinallenfoster/carrel/$sha/tests/fixtures/fake-update.sh"
+  url="https://raw.githubusercontent.com/austinallenfoster/haint-blue/$sha/tests/fixtures/fake-update.sh"
   vm "sudo sed -i 's#^UPDATE_URL=.*#UPDATE_URL=\"$url\"#' /etc/carrel/carrel.conf"
   vm "$api 'http://127.0.0.1:8099/api/update?check=1'" > "$OUT/update-check.json" 2>&1
   if grep -q '"available": "9.9"' "$OUT/update-check.json"; then pass "Updates tab finds a newer Haint Blue"; else flunk "Updates tab didn't find the update (see update-check.json)"; fi

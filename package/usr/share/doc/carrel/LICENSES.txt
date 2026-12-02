@@ -7,7 +7,7 @@ This file says what's in it, under which licenses, and where to get the source c
 Haint Blue itself
 -------------
 The Haint Blue scripts, panel, boot screen and settings are copyright (c) 2026 Austin Foster,
-released under the MIT License (below). Source: https://github.com/austinallenfoster/carrel
+released under the MIT License (below). Source: https://github.com/austinallenfoster/haint-blue
 
   Permission is hereby granted, free of charge, to any person obtaining a copy of this
   software and associated documentation files (the "Software"), to deal in the Software
@@ -48,7 +48,7 @@ Each package's own copyright and license is installed with it, in
 Source code: with every Haint Blue release, the complete source code for everything on that
 release's installer image (every Debian package at the exact version used, and Haint Blue's own
 source) is published next to it, as carrel-os-<version>-source.tar.part-* with a list in
-carrel-os-<version>-SOURCES.txt, at https://github.com/austinallenfoster/carrel/releases
+carrel-os-<version>-SOURCES.txt, at https://github.com/austinallenfoster/haint-blue/releases
 Debian also keeps every version at https://snapshot.debian.org. If you received Haint Blue on a
 device or USB stick and can't get it there, ask whoever gave it to you, or open an issue at
 the Haint Blue address above, for a copy of the complete corresponding source code of the GPL

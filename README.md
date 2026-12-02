@@ -14,7 +14,7 @@ It's one setup script that runs on a fresh Debian Linux install. Your writing st
 - **Docs and Word, side by side.** ⌘Tab (or their icons in the top bar) switches between them. Each app keeps its own screen, so switching back finds it exactly as you left it.
 - **Only those.** The browser can open Google Docs, Word for the web, OneDrive and the two sign-in pages, and nothing else. Sheets, Slides, Excel, PowerPoint, Outlook, Teams, Copilot and every other site are blocked.
 - **No pictures from the internet:** none in Google Docs, and no image search in Word.
-- **The Haint look and focus mode:** Docs and Word on paper-toned pages in Haint Blue's colors, with the menus and toolbars out of the way (a little ghost at the bottom right brings them back). Both are on from the start; the welcome steps ask about focus mode, and Settings switches between the Haint, Paper (grayscale, warm screen) and Color looks. ⌘⌥E switches the look. Your documents keep their own fonts and colors.
+- **Paper look and focus mode:** Docs and Word in grayscale, like e-ink, with Haint Blue wherever the app uses color, on a warm screen. Focus mode puts the menus and toolbars away: Docs opens in its own minimal editor, Word's ribbon and header are hidden, and a little ghost at the bottom right brings them back. Both are on from the start; the welcome steps ask about focus mode, and the panel switches between the Paper and Color looks (⌘⌥E too). Your documents keep their own fonts.
 - **A small panel** (⌘⌥W, or click the top bar):
   - Wi-Fi, including public Wi-Fi login pages
   - Bluetooth keyboards, mice and trackpads
@@ -56,7 +56,7 @@ You'll need:
 
 **With the installer image (no cables, no terminal):**
 
-1. Download `carrel-os-<version>.iso` from [Releases](https://github.com/austinallenfoster/carrel/releases) and flash it to a USB stick (2 GB or more) with [balenaEtcher](https://etcher.balena.io).
+1. Download `carrel-os-<version>.iso` from [Releases](https://github.com/austinallenfoster/haint-blue/releases) and flash it to a USB stick (2 GB or more) with [balenaEtcher](https://etcher.balena.io).
 2. Plug it into the Mac, hold **Option** at startup, and pick **EFI Boot**.
 3. Press Enter on **Erase this Mac and install Haint Blue**, then press **E** on the next screen to confirm (Q leaves the Mac as it is). It erases the Mac and installs by itself in 10–20 minutes, Wi-Fi driver included. No internet needed.
 4. Haint Blue starts and walks you through Wi-Fi, your time zone, and Docs or Word.
@@ -69,7 +69,7 @@ You'll need:
 
    ```
    sudo apt install -y curl
-   curl -fLO https://raw.githubusercontent.com/austinallenfoster/carrel/main/carrel-setup.sh
+   curl -fLO https://raw.githubusercontent.com/austinallenfoster/haint-blue/main/carrel-setup.sh
    sha256sum carrel-setup.sh
    sudo bash carrel-setup.sh install
    ```

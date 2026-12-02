@@ -4,7 +4,7 @@ Architecture: all
 Maintainer: Austin Foster <austinallenfoster@users.noreply.github.com>
 Section: misc
 Priority: optional
-Homepage: https://github.com/austinallenfoster/carrel
+Homepage: https://github.com/austinallenfoster/haint-blue
 Depends: sway, swaybg, greetd, dbus-user-session, libgl1-mesa-dri, libegl-mesa0,
  chromium, fonts-liberation2, fonts-noto-color-emoji, fonts-dejavu-core, fontconfig,
  network-manager, network-manager-config-connectivity-debian, wpasupplicant,

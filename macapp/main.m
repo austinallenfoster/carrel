@@ -11,7 +11,7 @@
 #import <Cocoa/Cocoa.h>
 #import <CommonCrypto/CommonDigest.h>
 
-static NSString *const kRepo = @"https://github.com/austinallenfoster/carrel/releases/download";
+static NSString *const kRepo = @"https://github.com/austinallenfoster/haint-blue/releases/download";
 
 typedef NS_ENUM(NSInteger, Stage) { StageWelcome, StageChecking, StageProblem, StageWarning,
     StageDownloading, StageVerifying, StagePreparing, StageDone, StageError };

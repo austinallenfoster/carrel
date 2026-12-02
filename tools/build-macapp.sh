@@ -76,7 +76,7 @@ to keep off this Mac first.
    (it isn't signed by an Apple-registered developer yet).
 3. Follow the steps. Keep the Mac plugged in.
 
-https://github.com/austinallenfoster/carrel
+https://github.com/austinallenfoster/haint-blue
 EOF
 ln -s /Applications "$stage/Applications"
 rm -f "dist/Install-Haint-Blue-$V.dmg"

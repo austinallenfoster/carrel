@@ -11,12 +11,12 @@
 #    sudo carrel update    Download and install the newest Haint Blue.
 #
 #  Haint Blue itself is a Debian package (carrel_<version>_all.deb) published with
-#  each release at https://github.com/austinallenfoster/carrel/releases
+#  each release at https://github.com/austinallenfoster/haint-blue/releases
 # =============================================================================
 set -euo pipefail
 
-CARREL_VERSION="1.20"
-RELEASES="https://github.com/austinallenfoster/carrel/releases/download"
+CARREL_VERSION="1.21"
+RELEASES="https://github.com/austinallenfoster/haint-blue/releases/download"
 DEB_NAME="carrel_${CARREL_VERSION}_all.deb"
 CACHE=/var/cache/carrel
 # For testing: CARREL_DEB=/path/to/carrel.deb installs that file instead of downloading.
