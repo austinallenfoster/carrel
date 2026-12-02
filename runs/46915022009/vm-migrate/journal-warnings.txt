@@ -1,0 +1,4 @@
+Dec 02 15:36:37 carrel-test kernel: acpi PNP0A03:00: fail to add MMCONFIG information, can't access extended configuration space under this bridge
+Dec 02 15:36:37 carrel-test systemd-ssh-generator[270]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+Dec 02 15:36:37 carrel-test (sd-exec-[260]: /usr/lib/systemd/system-generators/systemd-ssh-generator failed with exit status 1.
+Dec 02 15:41:04 carrel-test (uetoothd)[7703]: bluetooth.service: ConfigurationDirectory 'bluetooth' already exists but the mode is different. (File system: 755 ConfigurationDirectoryMode: 555)

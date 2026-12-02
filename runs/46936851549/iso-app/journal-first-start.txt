@@ -1,0 +1,15 @@
+[   13.592205] carrel systemd[1]: Starting carrel-installer-cleanup.service - Haint Blue: remove the installer partition left by the Mac app, and use its space...
+[   13.872932] carrel installer-cleanup[659]: Deleting the installer partition /dev/sda3 (number 3 on /dev/sda)
+[   13.887152] carrel installer-cleanup[736]: The partition table has been altered.
+[   13.905765] carrel installer-cleanup[659]: Giving its space to Haint Blue's system partition /dev/sda2
+[   14.041420] carrel systemd[1]: Started carrel-panel.service - Haint Blue panel (Wi-Fi, Bluetooth, paper mode, shut down) on 127.0.0.1:8099.
+[   14.254610] carrel systemd[1]: Started greetd.service - Greeter daemon.
+[   14.296356] carrel installer-cleanup[747]: CHANGED: partition=2 start=1050624 old: size=30818304 end=31868927 new: size=40892383 end=41943006
+[   14.360082] carrel greetd[796]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
+[   14.371209] carrel installer-cleanup[813]: resize2fs 1.47.2 (1-Jan-2025)
+[   14.613155] carrel installer-cleanup[813]: Filesystem at /dev/sda2 is mounted on /; on-line resizing required
+[   14.613155] carrel installer-cleanup[813]: old_desc_blocks = 2, new_desc_blocks = 3
+[   14.613155] carrel installer-cleanup[813]: The filesystem on /dev/sda2 is now 5111547 (4k) blocks long.
+[   14.629835] carrel installer-cleanup[659]: Done.
+[   14.630947] carrel systemd[1]: carrel-installer-cleanup.service: Deactivated successfully.
+[   14.631442] carrel systemd[1]: Finished carrel-installer-cleanup.service - Haint Blue: remove the installer partition left by the Mac app, and use its space.

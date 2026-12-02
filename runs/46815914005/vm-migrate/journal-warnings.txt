@@ -1,0 +1,6 @@
+Dec 02 05:26:53 carrel-test kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
+Dec 02 05:26:53 carrel-test kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
+Dec 02 05:26:53 carrel-test kernel: amd_pstate: the _CPC object is not present in SBIOS or ACPI disabled
+Dec 02 05:26:53 carrel-test systemd-ssh-generator[268]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+Dec 02 05:26:53 carrel-test (sd-exec-[258]: /usr/lib/systemd/system-generators/systemd-ssh-generator failed with exit status 1.
+Dec 02 05:31:22 carrel-test (uetoothd)[7701]: bluetooth.service: ConfigurationDirectory 'bluetooth' already exists but the mode is different. (File system: 755 ConfigurationDirectoryMode: 555)

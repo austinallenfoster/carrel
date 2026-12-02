@@ -1,0 +1,10 @@
+label: gpt
+label-id: 338A3098-A8A9-4B6C-A797-1050BC2E0715
+device: /home/runner/work/carrel/carrel/iso-work/app/disk.raw
+unit: sectors
+first-lba: 2048
+last-lba: 41943006
+sector-size: 512
+
+/home/runner/work/carrel/carrel/iso-work/app/disk.raw1 : start=        2048, size=     1048576, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=248BB6AE-4FBB-4286-91DE-A76D3D8F303C
+/home/runner/work/carrel/carrel/iso-work/app/disk.raw2 : start=     1050624, size=    40892383, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=2DCD8D88-3BD7-4A9E-8542-EB21B2A875EB

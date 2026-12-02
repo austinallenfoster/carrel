@@ -1,0 +1,75 @@
+16:54:39  Downloading the Debian 13 image
+16:54:45  Starting the virtual machine
+16:55:01  ssh ready after 16s
+16:55:01  PASS Debian 13 machine up
+16:55:01  Installing Haint Blue 1.4 (script version)
+16:56:28  PASS Haint Blue 1.4 installed
+16:56:28  Rebooting; filming startup
+16:57:49  PASS Startup stays on paper after the boot screen (no dark moment caught)
+16:57:50  ssh ready after 1s
+16:59:21  PASS 1.4 running before the update
+16:59:21  Locking (keyholder passwords)
+17:00:26  PASS Keyholder lock set
+17:00:26  Installing the Haint Blue package with the setup script
+17:00:44  PASS Haint Blue 1.22 package installed
+17:00:44  Handing the VM's network to NetworkManager, as on a laptop
+17:00:45  Rebooting; filming startup
+17:02:06  WARN dark startup frames: 04
+17:02:06  ssh ready after 0s
+17:03:37  Answering the first-start question
+17:03:37  PASS First start asks which app to open (panel showing)
+17:03:37  PASS Chose Docs for power-on
+17:04:54  PASS Paper look on the sign-in page (0 red pixels)
+17:04:54  Checking the running machine
+17:04:54  PASS Top bar visible on screen
+17:04:54  PASS Quill at the top left of the bar
+17:04:55  PASS Trackpad settings saved from the panel
+17:04:55  PASS greetd running
+17:04:55  PASS carrel-panel running
+17:04:56  PASS NetworkManager running
+17:04:56  PASS No failed services
+17:04:56  PASS Startup finished
+17:04:56  PASS Haint Blue screen (sway) running as writer
+17:04:56  PASS Docs (Chromium app window) running
+17:04:57  PASS Docs window on screen
+17:04:57  PASS Top bar showing
+17:05:01  PASS Top bar: app icons (Docs bright), Wi-Fi and the time
+17:05:01  PASS Paper-mode add-on installed in the browser
+17:05:01  PASS No sway error bar
+17:05:01  PASS Panel answers on 127.0.0.1:8099
+17:05:01  PASS Paper-mode add-on served
+17:05:02  PASS Paper look and focus mode on from the start
+17:05:02  PASS Browser lock in place
+17:05:02  PASS Internet pictures blocked
+17:05:02  PASS Boot screen set up
+17:05:02  PASS Maintenance entry in boot menu
+17:05:03  PASS Boot menu: 'Start Haint Blue' (no Debian entries)
+17:05:03  PASS Paper power-on screen set up (1280x800)
+17:05:03  PASS Paper-and-ink text console
+17:05:04  PASS Kernel updates held
+17:05:04  PASS writer has no admin rights
+17:05:04  PASS carrel version reports 1.22
+17:05:09  PASS Browser can use Bluetooth (phone passkeys)
+17:05:10  PASS Google's passkey pages allowed
+17:05:10  Switching to Word
+17:06:27  PASS Cmd+Tab's switch opens Word on its own screen
+17:06:27  PASS Word's screen is showing
+17:06:27  PASS Docs still open behind it
+17:06:27  PASS Word runs in its own browser profile
+17:06:27  PASS Look add-on 1.5 installed for Word
+17:06:28  Blocked on the way to Word's sign-in: 
+17:06:44  PASS Blocked-sites log records refused pages
+17:06:44  PASS Cmd+Tab bound to the app switcher
+17:06:45  PASS Bing image search blocked
+17:06:49  Checking the handover from 1.4
+17:06:49  PASS Old 1.4 files removed
+17:06:49  PASS carrel command is the package's
+17:06:49  PASS Keyholder boot password kept; normal boot still password-free
+17:06:49  PASS Admin account record kept
+17:06:50  PASS Browser profile (Google sign-in) kept
+17:06:50  PASS Saved Wi-Fi networks kept
+17:06:50  Updating from the panel
+17:06:50  PASS Updates tab finds a newer Haint Blue
+17:06:51  PASS Update started with one click, no password ("locked": true)
+17:06:55  PASS Update ran from the panel and finished
+17:06:55  Done (passed)

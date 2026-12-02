@@ -1,0 +1,11 @@
+label: gpt
+label-id: A3F67C2E-ADB1-4C59-B613-D97F617FD9D6
+device: /home/runner/work/carrel/carrel/iso-work/app/disk.raw
+unit: sectors
+first-lba: 2048
+last-lba: 41943006
+sector-size: 512
+
+/home/runner/work/carrel/carrel/iso-work/app/disk.raw1 : start=        2048, size=      409600, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=395BE6B9-A23C-4706-9779-7E4544E05443, name="EFI"
+/home/runner/work/carrel/carrel/iso-work/app/disk.raw2 : start=      411648, size=    31457280, type=7C3457EF-0000-11AA-AA11-00306543ECAC, uuid=C33FE20A-A8DC-4C96-90AB-BD8E7065AF7D, name="Macintosh HD"
+/home/runner/work/carrel/carrel/iso-work/app/disk.raw3 : start=    31868928, size=    10072064, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=EC41715F-D36B-4EBC-8A00-57FC145FE64F, name="CARRELINST"

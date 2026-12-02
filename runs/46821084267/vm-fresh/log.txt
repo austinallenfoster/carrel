@@ -1,0 +1,67 @@
+06:00:44  Downloading the Debian 13 image
+06:00:48  Starting the virtual machine
+06:01:09  ssh ready after 21s
+06:01:09  PASS Debian 13 machine up
+06:01:09  Installing the Haint Blue package with the setup script
+06:02:44  PASS Haint Blue 1.19 package installed
+06:02:44  Handing the VM's network to NetworkManager, as on a laptop
+06:02:45  Rebooting; filming startup
+06:04:06  ssh ready after 1s
+06:05:36  Answering the first-start question
+06:05:37  PASS First start asks which app to open (panel showing)
+06:05:37  PASS Chose Docs for power-on
+06:06:49  PASS Haint look on the sign-in page (340825 paper pixels)
+06:06:49  Checking the running machine
+06:06:49  PASS Top bar visible on screen
+06:06:49  PASS Quill at the top left of the bar
+06:06:50  PASS Trackpad settings saved from the panel
+06:06:50  PASS greetd running
+06:06:51  PASS carrel-panel running
+06:06:51  PASS NetworkManager running
+06:06:51  PASS No failed services
+06:06:51  PASS Startup finished
+06:06:51  PASS Haint Blue screen (sway) running as writer
+06:06:52  PASS Docs (Chromium app window) running
+06:06:53  PASS Docs window on screen
+06:06:53  PASS Top bar showing
+06:06:56  PASS Top bar: app icons (Docs bright), Wi-Fi and the time
+06:06:56  PASS Paper-mode add-on installed in the browser
+06:06:57  PASS No sway error bar
+06:06:57  PASS Panel answers on 127.0.0.1:8099
+06:06:57  PASS Paper-mode add-on served
+06:06:57  PASS Haint look and focus mode on from the start
+06:06:58  PASS Browser lock in place
+06:06:58  PASS Internet pictures blocked
+06:06:58  PASS Boot screen set up
+06:06:58  PASS Maintenance entry in boot menu
+06:06:58  PASS Boot menu: 'Start Haint Blue' (no Debian entries)
+06:06:59  PASS Paper power-on screen set up (1280x800)
+06:06:59  PASS Paper-and-ink text console
+06:06:59  PASS Kernel updates held
+06:07:00  PASS writer has no admin rights
+06:07:00  PASS carrel version reports 1.19
+06:07:06  PASS Browser can use Bluetooth (phone passkeys)
+06:07:06  PASS Google's passkey pages allowed
+06:07:06  Switching to Word
+06:08:23  PASS Cmd+Tab's switch opens Word on its own screen
+06:08:23  PASS Word's screen is showing
+06:08:23  PASS Docs still open behind it
+06:08:24  PASS Word runs in its own browser profile
+06:08:24  PASS Look add-on 1.4 installed for Word
+06:08:24  Blocked on the way to Word's sign-in: 
+06:08:40  PASS Blocked-sites log records refused pages
+06:08:41  PASS Cmd+Tab bound to the app switcher
+06:08:41  PASS Bing image search blocked
+06:08:46  PASS Time zone set from the panel
+06:08:46  PASS Health check runs from the panel
+06:08:46  Locking from the panel
+06:08:47  PASS Panel refuses an empty keyholder password
+06:08:48  PASS Keyholder lock set from the panel
+06:08:48  PASS Panel won't lock twice
+06:08:48  PASS Normal boot stays password-free after locking
+06:08:48  Updating from the panel
+06:08:49  PASS Updates tab finds a newer Haint Blue
+06:08:49  PASS Wrong keyholder password refused
+06:08:49  PASS Keyholder password accepted; update started
+06:08:53  PASS Update ran from the panel and finished
+06:08:53  Done (passed)

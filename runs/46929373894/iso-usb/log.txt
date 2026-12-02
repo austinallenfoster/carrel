@@ -1,0 +1,41 @@
+17:07:13  Installing (usb), no network
+17:09:22  PASS Install screen up from the installer's first moments
+17:09:22  PASS Haint Blue's install screen came up (the erase question on paper)
+17:11:25  PASS Paper the whole way from the boot menu into the install (no installer screen)
+17:11:45  PASS Installer finished and restarted (no network at all)
+17:11:45  PASS The install screen stayed up to the end
+carrel: cmdline: BOOT_IMAGE=/install.amd/vmlinuz auto=true priority=critical preseed/file=/cdrom/preseed.cfg carrel/mode=usb locale=en_US.UTF-8 keyboard-configuration/xkb-keymap=us netcfg/enable=false hostname=carrel domain= quiet loglevel=1 vt.default_red=29,58,47,138,233,90,90,246,201,120,47,138,90,90,90,255 vt.default_grn=28,56,93,133,229,86,86,244,196,60,93,133,86,86,86,255 vt.default_blu=26,51,80,123,220,78,78,239,184,50,80,123,78,78,78,255 ---
+carrel: install screen on (from the start): 1280x800, 32 bits per pixel, scale 1, virtio_gpudrmfb [1.2s]
+carrel: Erase confirmed
+carrel: mode=usb cdrom=/dev/sdb1 (sdb) hd-media= ()
+carrel: mounts: rootfs /;tmpfs /run;proc /proc;sysfs /sys;devtmpfs /dev;devpts /dev/pts;/dev/sdb1 /cdrom;
+carrel: candidate /dev/sda: 20 GB QEMU HARDDISK
+carrel: installing on /dev/sda (of 1 candidates)
+carrel: installing Haint Blue into the new system
+carrel: Haint Blue installed
+label: gpt
+label-id: 8EE83528-D7DA-4C6F-B95F-8B70050F77CB
+device: /home/runner/work/haint-blue/haint-blue/iso-work/usb/disk.raw
+unit: sectors
+first-lba: 34
+last-lba: 41943006
+sector-size: 512
+
+/home/runner/work/haint-blue/haint-blue/iso-work/usb/disk.raw1 : start=        2048, size=     1048576, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=EF8712C8-1DC2-4ED9-A0D7-4E9539F942E0
+/home/runner/work/haint-blue/haint-blue/iso-work/usb/disk.raw2 : start=     1050624, size=    40890368, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=9B67FBC5-BEDD-4625-9AEF-85DECDBA707C
+17:11:45  PASS macOS partitions gone
+17:11:45  PASS New layout: one EFI partition and Haint Blue's system partition
+17:11:59  PASS Haint Blue 1.22 installed
+17:11:59  PASS Broadcom Wi-Fi driver built for kernel 6.12.117+deb13-amd64
+17:11:59  PASS Kernel updates held
+17:11:59  PASS Debian's online sources set up for later updates
+17:11:59  PASS Package folders cleaned up
+17:11:59  PASS Keyholder account 'keeper' set up
+17:11:59  PASS Open-source notices and Broadcom's license on the machine
+17:11:59  First start
+17:12:34  PASS Paper power-on and startup screens (3 of 24 early screenshots)
+17:17:52  PASS Haint Blue's screen came up on first start
+17:17:52  PASS No Haint Blue service failed on first start
+17:17:52  Boot menu (Esc at power-on)
+17:18:09  PASS Esc at power-on shows Haint Blue's boot menu
+17:19:40  PASS Start Haint Blue from the boot menu works

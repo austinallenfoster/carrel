@@ -1,0 +1,62 @@
+## VM test: migrate (2026-12-02 15:30Z, package carrel_1.21_all.deb)
+
+- ✅ Debian 13 machine up
+- ✅ Haint Blue 1.4 installed
+- ✅ Startup stays on paper after the boot screen (no dark moment caught)
+- ✅ 1.4 running before the update
+- ✅ Keyholder lock set
+- ✅ Haint Blue 1.21 package installed
+- ✅ Startup stays on paper after the boot screen (no dark moment caught)
+- ✅ First start asks which app to open (panel showing)
+- ✅ Chose Docs for power-on
+- ✅ Paper look on the sign-in page (0 red pixels)
+- ✅ Top bar visible on screen
+- ✅ Quill at the top left of the bar
+- ✅ Trackpad settings saved from the panel
+- ✅ greetd running
+- ✅ carrel-panel running
+- ✅ NetworkManager running
+- ✅ No failed services
+- ✅ Startup finished
+- ✅ Haint Blue screen (sway) running as writer
+- ✅ Docs (Chromium app window) running
+- ✅ Docs window on screen
+- ✅ Top bar showing
+- ✅ Top bar: app icons (Docs bright), Wi-Fi and the time
+- ✅ Paper-mode add-on installed in the browser
+- ✅ No sway error bar
+- ✅ Panel answers on 127.0.0.1:8099
+- ✅ Paper-mode add-on served
+- ✅ Paper look and focus mode on from the start
+- ✅ Browser lock in place
+- ✅ Internet pictures blocked
+- ✅ Boot screen set up
+- ✅ Maintenance entry in boot menu
+- ✅ Boot menu: 'Start Haint Blue' (no Debian entries)
+- ✅ Paper power-on screen set up (1280x800)
+- ✅ Paper-and-ink text console
+- ✅ Kernel updates held
+- ✅ writer has no admin rights
+- ✅ carrel version reports 1.21
+- ✅ Browser can use Bluetooth (phone passkeys)
+- ✅ Google's passkey pages allowed
+- ✅ Cmd+Tab's switch opens Word on its own screen
+- ✅ Word's screen is showing
+- ✅ Docs still open behind it
+- ✅ Word runs in its own browser profile
+- ✅ Look add-on 1.5 installed for Word
+- ✅ Blocked-sites log records refused pages
+- ✅ Cmd+Tab bound to the app switcher
+- ✅ Bing image search blocked
+- ✅ Old 1.4 files removed
+- ✅ carrel command is the package's
+- ✅ Keyholder boot password kept; normal boot still password-free
+- ✅ Admin account record kept
+- ✅ Browser profile (Google sign-in) kept
+- ✅ Saved Wi-Fi networks kept
+- ✅ Updates tab finds a newer Haint Blue
+- ✅ Wrong keyholder password refused
+- ✅ Keyholder password accepted; update started
+- ✅ Update ran from the panel and finished
+
+**RESULT: PASSED**

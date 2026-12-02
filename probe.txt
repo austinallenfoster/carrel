@@ -1,0 +1,3 @@
+probe ok 2026-11-30T13:02:59Z
+crw-rw---- 1 root kvm 10, 232 Nov 30 12:59 /dev/kvm
+4

@@ -1,0 +1,47 @@
+
+[1m==> 1/4  Turning on the software sources the Wi-Fi driver needs (contrib, non-free)[0m
+
+[1m==> 2/4  Getting Haint Blue 1.21[0m
+  [32m✓[0m Haint Blue 1.21 package (fingerprint 3a42c4fb257a)
+
+[1m==> 3/4  Installing (10-20 minutes the first time; the Wi-Fi driver gets compiled)[0m
+Hit:1 http://deb.debian.org/debian trixie InRelease
+Hit:2 http://deb.debian.org/debian trixie-updates InRelease
+Hit:3 http://security.debian.org/debian-security trixie-security InRelease
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Calculating upgrade...
+0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following NEW packages will be installed:
+  carrel
+0 upgraded, 1 newly installed, 0 to remove and 0 not upgraded.
+Need to get 0 B/120 kB of archives.
+After this operation, 557 kB of additional disk space will be used.
+Get:1 /var/cache/carrel/carrel_1.21_all.deb carrel all 1.21 [120 kB]
+Selecting previously unselected package carrel.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 54213 files and directories currently installed.)
+Preparing to unpack .../carrel/carrel_1.21_all.deb ...
+Unpacking carrel (1.21) ...
+Setting up carrel (1.21) ...
+Haint Blue: moving the earlier install over to the Haint Blue package (sign-in, Wi-Fi and the lock stay as they are)
+Haint Blue: earlier install handed over
+Processing triggers for fontconfig (2.15.0-2.3) ...
+Processing triggers for systemd (257.13-1~deb13u1) ...
+Processing triggers for procps (2:4.0.4-9) ...
+Processing triggers for initramfs-tools (0.148.4) ...
+update-initramfs: Generating /boot/initrd.img-6.12.118+deb13-amd64
+W: plymouth: The plugin label-pango.so is missing, the selected theme might not work as expected.
+W: plymouth: You might want to install the plymouth-themes package to fix this.
+
+[1m==> 4/4  Finishing[0m
+  [32m✓[0m Kernel updates held back so they can't break Wi-Fi (keyholder: sudo carrel update-kernel)
+
+[1m==> Done.[0m
+
+  Haint Blue 1.21 installed. Still locked. Reboot to use it:  sudo reboot
+

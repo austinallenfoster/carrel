@@ -1,0 +1,8 @@
+Dec 02 10:56:35 carrel-test kernel: RETBleed: WARNING: Spectre v2 mitigation leaves CPU vulnerable to RETBleed attacks, data leaks possible!
+Dec 02 10:56:35 carrel-test kernel: acpi PNP0A03:00: fail to add MMCONFIG information, can't access extended configuration space under this bridge
+Dec 02 10:56:35 carrel-test systemd-ssh-generator[268]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+Dec 02 10:56:35 carrel-test (sd-exec-[258]: /usr/lib/systemd/system-generators/systemd-ssh-generator failed with exit status 1.
+Dec 02 11:00:12 carrel-test systemd-ssh-generator[7100]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+Dec 02 11:00:12 carrel-test (sd-exec-[7088]: /usr/lib/systemd/system-generators/systemd-ssh-generator failed with exit status 1.
+Dec 02 11:01:01 carrel-test (uetoothd)[8710]: bluetooth.service: ConfigurationDirectory 'bluetooth' already exists but the mode is different. (File system: 755 ConfigurationDirectoryMode: 555)
+Dec 02 11:02:32 carrel-test kernel: device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.

@@ -1,0 +1,5 @@
+18:12:47  Downloading the Debian 13 image
+18:12:54  Starting the virtual machine
+18:13:09  ssh ready after 15s
+18:13:10  PASS Debian 13 machine up
+18:13:10  Installing the Haint Blue package with the setup script

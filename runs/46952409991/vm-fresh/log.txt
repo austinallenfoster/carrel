@@ -1,0 +1,82 @@
+19:31:42  Downloading the Debian 13 image
+19:31:47  Starting the virtual machine
+19:32:02  ssh ready after 15s
+19:32:03  PASS Debian 13 machine up
+19:32:03  Installing the Haint Blue package with the setup script
+19:33:40  PASS Haint Blue 1.24 package installed
+19:33:40  Handing the VM's network to NetworkManager, as on a laptop
+19:33:41  Rebooting; filming startup
+19:35:01  PASS Startup stays on paper after the boot screen (no dark moment caught)
+19:35:01  ssh ready after 0s
+19:36:32  Answering the first-start question
+19:36:33  PASS First start asks which app to open (panel showing)
+19:36:33  PASS Chose Docs for power-on
+19:37:44  PASS Paper look on the sign-in page (0 red pixels)
+19:37:44  Checking the running machine
+19:37:44  PASS Top bar visible on screen
+19:37:44  PASS Quill at the top left of the bar
+19:37:45  PASS Trackpad settings saved from the panel
+19:37:45  PASS greetd running
+19:37:45  PASS carrel-panel running
+19:37:45  PASS NetworkManager running
+19:37:45  PASS No failed services
+19:37:46  PASS Startup finished
+19:37:46  PASS Haint Blue screen (sway) running as writer
+19:37:46  PASS Docs (Chromium app window) running
+19:37:47  PASS Docs window on screen
+19:37:47  PASS Top bar showing
+19:37:50  PASS Top bar: app icons (Docs bright), Wi-Fi and the time
+19:37:50  PASS Paper-mode add-on installed in the browser
+19:37:50  PASS No sway error bar
+19:37:51  PASS Panel answers on 127.0.0.1:8099
+19:37:51  PASS Paper-mode add-on served
+19:37:51  PASS Paper look and focus mode on from the start
+19:37:51  PASS Browser lock in place
+19:37:51  PASS Internet pictures blocked
+19:37:52  PASS Boot screen set up
+19:37:52  PASS Maintenance entry in boot menu
+19:37:52  PASS Boot menu: 'Start Haint Blue' (no Debian entries)
+19:37:52  PASS Paper power-on screen set up (1280x800)
+19:37:52  PASS Paper-and-ink text console
+19:37:53  PASS Kernel updates held
+19:37:53  PASS writer has no admin rights
+19:37:53  PASS carrel version reports 1.24
+19:37:59  PASS Browser can use Bluetooth (phone passkeys)
+19:37:59  PASS Google's passkey pages allowed
+19:37:59  Switching to Word
+19:39:16  PASS Cmd+Tab's switch opens Word on its own screen
+19:39:16  PASS Word's screen is showing
+19:39:16  PASS Docs still open behind it
+19:39:16  PASS Word runs in its own browser profile
+19:39:16  PASS Look add-on 1.6 installed for Word
+19:39:17  Blocked on the way to Word's sign-in: 
+19:39:32  PASS Blocked-sites log records refused pages
+19:39:33  PASS Cmd+Tab bound to the app switcher
+19:39:33  PASS Bing image search blocked
+19:39:37  Opening Writer
+19:39:38  PASS Writer is one of the apps (local)
+19:40:24  PASS Writer opens on its own screen
+19:40:24  PASS No LibreOffice start screen
+19:40:25  PASS Writer runs without network (a network space of its own)
+19:40:25  PASS Writer's network space is empty
+19:40:25  PASS Only LibreOffice Writer installed (no Calc, Impress, Draw, Base, Math)
+19:40:25  PASS Writing folder with Backups
+19:40:26  PASS Writer set up for the paper look and focus mode
+19:40:26  PASS Macros and add-ons switched off for Writer
+19:40:32  PASS Panel finds the USB stick
+19:40:35  PASS Writer's documents copied to the USB stick (read back from the stick)
+19:40:36  PASS USB stick let go after the copy
+19:40:49  PASS Panel from the ghost opens at the left, under the bar
+19:41:01  PASS Panel from the wifi opens at the right, under the bar
+19:41:04  PASS Time zone set from the panel
+19:41:04  PASS Health check runs from the panel
+19:41:04  Locking from the panel
+19:41:04  PASS Panel refuses an empty keyholder password
+19:41:05  PASS Keyholder lock set from the panel
+19:41:05  PASS Panel won't lock twice
+19:41:06  PASS Normal boot stays password-free after locking
+19:41:06  Updating from the panel
+19:41:06  PASS Updates tab finds a newer Haint Blue
+19:41:07  PASS Update started with one click, no password ("locked": true)
+19:41:10  PASS Update ran from the panel and finished
+19:41:11  Done (passed)
