@@ -172,19 +172,92 @@ def isolated(cmd):
     return cmd, False
 
 
-def watch_start_screen(proc, soffice, env):
-    """LibreOffice shows its start screen when the last document closes: open a new Writer
-    document instead (it takes the start screen's place)."""
+TITLE_TAIL = re.compile(r"\s+[-\u2013\u2014]\s+LibreOffice( Writer)?$")
+EXTENSIONS = re.compile(r"\.(docx|odt|doc|rtf|txt|fodt|md)$", re.I)
+
+
+def tab_name(title):
+    """A document's tab: its name, without "- LibreOffice Writer" or the file extension."""
+    name = EXTENSIONS.sub("", TITLE_TAIL.sub("", title or "")).strip() or "Untitled"
+    # Pango markup (sway's title_format), inside a quoted sway command.
+    name = name.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return name.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def sway(cmd):
+    try:
+        subprocess.run(["swaymsg", cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def writer_windows():
+    try:
+        tree = json.loads(subprocess.run(["swaymsg", "-t", "get_tree"], capture_output=True, text=True, timeout=5).stdout)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return []
+    found = []
+    def walk(n):
+        if (n.get("app_id") or "").startswith("libreoffice-"):
+            found.append(n)
+        for c in n.get("nodes", []) + n.get("floating_nodes", []):
+            walk(c)
+    walk(tree)
+    return found
+
+
+class Tabs:
+    """Each open document is a tab (sway.conf puts Writer's windows in a tabbed layout; the
+    tab bar only shows with two or more), named after the document. And LibreOffice's ✕
+    on the last document: LibreOffice would show its start screen, which is kept out of
+    sight and replaced by a new, empty document."""
+
+    def __init__(self, soffice, env):
+        self.soffice, self.env = soffice, env
+        self.names, self.hidden, self.opened_at = {}, set(), 0.0
+
+    def update(self):
+        for w in writer_windows():
+            cid, app = w["id"], w.get("app_id")
+            if app == "libreoffice-startcenter":
+                if cid not in self.hidden:
+                    sway(f"[con_id={cid}] opacity 0")
+                    self.hidden.add(cid)
+                if time.time() - self.opened_at > 8:
+                    log("last document closed: a new, empty document in its place")
+                    self.opened_at = time.time()
+                    subprocess.Popen(self.soffice, env=self.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                continue
+            if cid in self.hidden:                    # the start screen became the new document
+                sway(f"[con_id={cid}] opacity 1")
+                self.hidden.discard(cid)
+            if app == "libreoffice-writer" and not w.get("type") == "floating_con":
+                name = tab_name(w.get("name"))
+                if self.names.get(cid) != name:
+                    sway(f'[con_id={cid}] title_format "{name}"')
+                    self.names[cid] = name
+
+
+def watch_windows(proc, soffice, env):
+    """Keeps the tabs named and the start screen out of sight, as windows open, close or
+    change title (sway's window events; every 1.5 s if those aren't available)."""
+    tabs = Tabs(soffice, env)
+    tabs.update()
     while proc.poll() is None:
-        time.sleep(1.5)
         try:
-            tree = subprocess.run(["swaymsg", "-t", "get_tree"], capture_output=True, text=True, timeout=5).stdout
-        except (OSError, subprocess.SubprocessError):
-            continue
-        if '"app_id": "libreoffice-startcenter"' in tree:
-            log("start screen: opening a new Writer document")
-            subprocess.run(soffice, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            time.sleep(3)
+            events = subprocess.Popen(["swaymsg", "-t", "subscribe", "-m", '["window"]'],
+                                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        except OSError:
+            events = None
+        if events:
+            for _line in events.stdout:
+                if proc.poll() is not None:
+                    break
+                tabs.update()
+            events.kill()
+        if proc.poll() is None:
+            time.sleep(1.5)
+            tabs.update()
 
 
 GTK_CSS = """/* Haint Blue: selections in Haint Blue (LibreOffice Writer, file dialogs). */
@@ -226,7 +299,7 @@ def main():
     log(f"starting Writer (look {look}, focus {'on' if focus else 'off'}, {'no network' if iso else 'NOT isolated'})")
     os.chdir(WRITING)
     proc = subprocess.Popen(cmd, env=env)
-    threading.Thread(target=watch_start_screen, args=(proc, soffice, env), daemon=True).start()
+    threading.Thread(target=watch_windows, args=(proc, soffice, env), daemon=True).start()
     return proc.wait()
 
 

@@ -1,7 +1,9 @@
 #!/bin/bash
 # LibreOffice Writer with Haint Blue's settings, in a Debian 13 container (CI: writer-lab.yml):
 # that Writer starts with haint-blue.xcd, the settings it locks really hold (read back through
-# LibreOffice's own settings service), and pictures of focus mode and the paper look.
+# LibreOffice's own settings service), pictures of focus mode and the paper look, and, under
+# sway with Haint Blue's own settings and carrel-writer: documents as tabs, and closing the last
+# document giving a new empty one without the start screen.
 #   tests/writer-lab.sh OUTDIR     (as root, in debian:trixie)
 set -uo pipefail
 OUT=${1:-writer-lab}; mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
@@ -12,7 +14,7 @@ bad()  { echo "FAIL  $*"; fails=$((fails + 1)); }
 export DEBIAN_FRONTEND=noninteractive
 apt-get -qq update && apt-get -qq install -y --no-install-recommends libreoffice-writer libreoffice-gtk3 \
   libreoffice-style-colibre libreoffice-style-sifr hunspell-en-us python3 python3-uno xvfb xauth \
-  imagemagick fonts-dejavu-core fonts-liberation2 dbus-x11 procps >/dev/null || { echo "apt failed"; exit 1; }
+  imagemagick fonts-dejavu-core fonts-liberation2 dbus-x11 procps sway grim wtype >/dev/null || { echo "apt failed"; exit 1; }
 soffice --version | tee "$OUT/version.txt"
 install -m 0644 "$SRC/package/usr/lib/libreoffice/share/registry/haint-blue.xcd" /usr/lib/libreoffice/share/registry/
 mkdir -p /var/lib/carrel
@@ -90,14 +92,56 @@ for p in focus-paper regular-color; do
   n=$(convert "$OUT/$p.png" -format '%k' info: 2>/dev/null || echo 0)
   if (( n > 50 )); then ok "$p: Writer drew a window ($n colors)"; else bad "$p: empty screen"; fi
 done
-# Learning (not a test): what LibreOffice keeps when the status bar and the sidebar go off.
-rm -rf /tmp/learn-profile
-su writer -c "cd $H && DISPLAY=:99 SAL_USE_VCLPLUGIN=gtk3 GDK_BACKEND=x11 dbus-launch soffice -env:UserInstallation=file:///tmp/learn-profile --nologo --norestore --accept='socket,host=127.0.0.1,port=2003;urp;'" >/dev/null 2>&1 &
-sleep 10
-python3 "$SRC/tests/writer-learn.py" > "$OUT/learn.txt" 2>&1
-sleep 5; pkill -u writer -f soffice.bin
-grep -o '<item[^>]*>' /tmp/learn-profile/user/registrymodifications.xcu | grep -iE 'statusbar|sidebar|WindowState|dockingwindow' > "$OUT/learn-items.txt" 2>/dev/null
-grep -iE 'statusbar|sidebar|dockingwindow' /tmp/learn-profile/user/registrymodifications.xcu > "$OUT/learn-lines.txt" 2>/dev/null
-cp /tmp/learn-profile/user/registrymodifications.xcu "$OUT/learn-registry.xcu" 2>/dev/null
+# Documents as tabs, under sway with Haint Blue's own window settings and carrel-writer itself.
+XR=/tmp/xdg-writer; mkdir -p "$XR"; chown writer "$XR"; chmod 700 "$XR"
+{ echo 'output * bg #f6f4ef solid_color'; echo 'output HEADLESS-1 resolution 1366x768'
+  grep -E '^(default_border|default_floating_border|hide_edge_borders|client\.|font |titlebar_|title_align|for_window \[app_id="\^libreoffice)' \
+    "$SRC/package/usr/lib/carrel/sway.conf"; } > /tmp/sway-lab.conf
+cp /tmp/sway-lab.conf "$OUT/sway-lab.conf"
+su writer -c "XDG_RUNTIME_DIR=$XR WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 sway -c /tmp/sway-lab.conf" > "$OUT/sway.log" 2>&1 &
+sleep 4
+SOCK=$(compgen -G "$XR/sway-ipc.*.sock" | head -n 1)
+WD=$(cd "$XR" && for f in wayland-[0-9]*; do [[ $f == *.lock ]] || echo "$f"; done | head -n 1)
+[[ -n $SOCK && -n $WD ]] && ok "sway running headless" || bad "sway didn't start (sway.log)"
+asw() { su writer -c "XDG_RUNTIME_DIR=$XR SWAYSOCK=$SOCK WAYLAND_DISPLAY=$WD $*"; }
+shot() { asw "grim $OUT/$1.png"; }
+tree() { asw "swaymsg -t get_tree" > "$OUT/$1.json"; python3 - "$OUT/$1.json" <<'PY'
+import json, sys
+def walk(n, out):
+    if (n.get("app_id") or "").startswith("libreoffice"):
+        out.append(f'{n["app_id"]}|{n.get("name")}|tab={n.get("deco_rect", {}).get("height", 0)}|opacity={n.get("opacity", 1)}')
+    for c in n.get("nodes", []) + n.get("floating_nodes", []):
+        walk(c, out)
+    return out
+print("\n".join(walk(json.load(open(sys.argv[1])), [])))
+PY
+}
+# Two documents in the Writing folder (the newer one opens at start).
+su writer -c "mkdir -p $H/Writing && cd $H/Writing && printf 'Chapter one.\n' > 'Chapter One.txt' && printf 'Notes.\n' > 'Notes & Ideas.txt' \
+  && soffice -env:UserInstallation=file:///tmp/convert-profile --headless --convert-to odt 'Chapter One.txt' 'Notes & Ideas.txt' >/dev/null 2>&1 \
+  && rm -f *.txt && touch 'Notes & Ideas.odt'"
+ls "$H/Writing"
+settings paper on
+su writer -c "cd $H && HOME=$H XDG_RUNTIME_DIR=$XR SWAYSOCK=$SOCK WAYLAND_DISPLAY=$WD dbus-launch python3 -I $SRC/package/usr/lib/carrel/bin/carrel-writer" > "$OUT/carrel-writer.out" 2>&1 &
+sleep 40
+t=$(tree tabs-1); echo "$t" > "$OUT/tabs-1.txt"; shot tabs-1
+if [[ $(grep -c '^libreoffice-writer|' <<<"$t") == 1 ]] && grep -q 'tab=0|' <<<"$t"; then ok "One document: no tab bar"; else bad "One document: $t"; fi
+su writer -c "cd $H/Writing && HOME=$H XDG_RUNTIME_DIR=$XR WAYLAND_DISPLAY=$WD SAL_USE_VCLPLUGIN=gtk3 GDK_BACKEND=wayland soffice -env:UserInstallation=file://$H/.config/carrel-writer --nologo '$H/Writing/Chapter One.odt'" >/dev/null 2>&1 &
+sleep 15
+t=$(tree tabs-2); echo "$t" > "$OUT/tabs-2.txt"; shot tabs-2
+if [[ $(grep -c '^libreoffice-writer|' <<<"$t") == 2 ]] && ! grep -q 'tab=0|' <<<"$t"; then ok "Two documents: a tab each"; else bad "Two documents: $t"; fi
+# Close the front document (Ctrl+W, like LibreOffice's ✕), then the last one.
+asw "wtype -M ctrl w -m ctrl"; sleep 6
+t=$(tree tabs-3); echo "$t" > "$OUT/tabs-3.txt"; shot tabs-3
+if [[ $(grep -c '^libreoffice-writer|' <<<"$t") == 1 ]] && grep -q 'tab=0|' <<<"$t"; then ok "Back to one document: tab bar gone"; else bad "After closing one: $t"; fi
+asw "wtype -M ctrl w -m ctrl"
+for i in $(seq 1 30); do sleep 0.3; tree "close-$i" >> "$OUT/after-close.txt"; echo "--" >> "$OUT/after-close.txt"; [[ $i == 2 ]] && shot tabs-4a; done
+sleep 8
+t=$(tree tabs-5); echo "$t" > "$OUT/tabs-5.txt"; shot tabs-5
+if grep -q '^libreoffice-writer|' <<<"$t" && ! grep -q '^libreoffice-startcenter' <<<"$t" && ! grep -q 'opacity=0' <<<"$t"; then
+  ok "Closing the last document gives a new, empty one"; else bad "After closing the last document: $t"; fi
+if grep -q 'libreoffice-startcenter|.*opacity=1' "$OUT/after-close.txt"; then bad "The start screen showed (after-close.txt)"; else ok "The start screen never showed"; fi
+rm -f "$OUT"/close-*.json
+pkill -u writer -f soffice.bin; pkill -u writer sway
 
 echo; if (( fails )); then echo "$fails FAILED"; exit 1; else echo "ALL WRITER CHECKS PASSED"; fi
