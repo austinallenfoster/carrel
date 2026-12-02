@@ -378,7 +378,7 @@ def notices_page():
     return ("<!doctype html><meta charset=utf-8><title>Open source notices</title>"
             "<style>body{margin:0;font:13px/1.45 system-ui,sans-serif;background:#f6f4ef;color:#1d1c1a}"
             "header{position:sticky;top:0;background:#f6f4ef;padding:12px 18px;border-bottom:1px solid #dedad1}"
-            "a{color:#2f6b70}pre{white-space:pre-wrap;padding:6px 18px 18px;font:12px/1.45 ui-monospace,'DejaVu Sans Mono',monospace}</style>"
+            "a{color:#3d7c97}pre{white-space:pre-wrap;padding:6px 18px 18px;font:12px/1.45 ui-monospace,'DejaVu Sans Mono',monospace}</style>"
             "<header><a href='/#shortcuts'>&larr; Back</a> &nbsp; <b>Open source notices</b></header>"
             f"<pre>{body}</pre>"
             "<script>document.addEventListener('keydown',e=>{if(e.key==='Escape')location.href='/#shortcuts'})</script>").encode()

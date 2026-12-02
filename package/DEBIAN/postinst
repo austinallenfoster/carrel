@@ -42,7 +42,7 @@ fi
 # 4. Services. Enabling doesn't start anything; the next boot does.
 systemctl daemon-reload
 systemctl set-default graphical.target >/dev/null
-systemctl enable greetd.service carrel-panel.service carrel-paper-default.service carrel-installer-cleanup.service carrel-boot-screen.service NetworkManager.service >/dev/null 2>&1
+systemctl enable greetd.service carrel-panel.service carrel-paper-default.service carrel-installer-cleanup.service carrel-boot-screen.service carrel-startup-disk.service NetworkManager.service >/dev/null 2>&1
 # Mac fan control only on Macs (it fails elsewhere).
 if grep -qs Apple /sys/class/dmi/id/sys_vendor; then
   systemctl enable mbpfan.service >/dev/null 2>&1 || true

@@ -1,0 +1,133 @@
+#!/usr/bin/python3 -I
+"""Tell a Mac's firmware that Haint Blue's disk is the startup disk.
+
+A Mac remembers its startup disk (what macOS's Startup Disk setting chooses) in two of
+Apple's firmware variables. After Haint Blue erases macOS they still point at the macOS
+volume that's gone, so at every power-on the Mac looks for it, gives up, then searches all
+its disks: about ten seconds on the Apple logo before Haint Blue's boot screen. This points
+them at Haint Blue's boot partition instead (its standard boot file, \\EFI\\BOOT\\BOOTX64.EFI,
+the one the Mac finds by itself anyway), so the Mac goes straight there.
+
+Only on Apple hardware, only when the variables don't already say exactly this (so the
+firmware's memory isn't written on every start), and it keeps a copy of what was there in
+/var/lib/carrel/startup-disk.before. Holding Option at power-on still shows every disk, and
+resetting the Mac's NVRAM (Cmd+Option+P+R) clears the choice; Haint Blue still starts then,
+just after the search.
+    carrel-startup-disk [--dry-run]
+"""
+import os
+import struct
+import subprocess
+import sys
+import uuid
+
+APPLE = "7c436110-ab2a-4bbb-a880-fe41995c9f82"
+VARS = "/sys/firmware/efi/efivars"
+BOOT_FILE = "\\EFI\\BOOT\\BOOTX64.EFI"
+ATTRS = 0x7          # non-volatile, boot service and runtime access
+BEFORE = "/var/lib/carrel/startup-disk.before"
+
+
+def say(msg):
+    print(f"carrel-startup-disk: {msg}", flush=True)
+
+
+def is_mac():
+    try:
+        return open("/sys/class/dmi/id/sys_vendor").read().strip().startswith("Apple")
+    except OSError:
+        return False
+
+
+def esp():
+    """The boot partition's device, from the mount at /boot/efi."""
+    out = subprocess.run(["findmnt", "-n", "-o", "SOURCE", "/boot/efi"], capture_output=True, text=True).stdout.strip()
+    return os.path.realpath(out) if out else None
+
+
+def part_info(dev):
+    name = os.path.basename(dev)
+    sysdir = f"/sys/class/block/{name}"
+    number = int(open(f"{sysdir}/partition").read())
+    start = int(open(f"{sysdir}/start").read())          # 512-byte sectors
+    size = int(open(f"{sysdir}/size").read())
+    disk = os.path.basename(os.path.realpath(f"{sysdir}/.."))
+    lbs = int(open(f"/sys/class/block/{disk}/queue/logical_block_size").read())
+    start, size = start * 512 // lbs, size * 512 // lbs
+    guid = subprocess.run(["blkid", "-s", "PART_ENTRY_UUID", "-o", "value", dev],
+                          capture_output=True, text=True).stdout.strip()
+    if not guid:
+        raise RuntimeError(f"no partition id for {dev}")
+    return number, start, size, uuid.UUID(guid)
+
+
+def device_path(number, start, size, guid):
+    """UEFI device path: the partition (by its GPT id), then the file, then the end."""
+    hd = struct.pack("<BBHIQQ16sBB", 4, 1, 42, number, start, size, guid.bytes_le, 2, 2)
+    path = (BOOT_FILE + "\0").encode("utf-16-le")
+    file_node = struct.pack("<BBH", 4, 4, 4 + len(path)) + path
+    return hd + file_node + b"\x7f\xff\x04\x00"
+
+
+def plist(guid):
+    return ("<array><dict><key>IOMatch</key><dict><key>IOProviderClass</key><string>IOMedia</string>"
+            "<key>IOPropertyMatch</key><dict><key>UUID</key><string>" + str(guid).upper() + "</string>"
+            "</dict></dict><key>BLLastBSDName</key><string>disk0s1</string></dict>"
+            "<dict><key>IOEFIDevicePathType</key><string>MediaFilePath</string><key>Path</key><string>"
+            + BOOT_FILE + "</string></dict></array>").encode() + b"\0"
+
+
+def var_path(name):
+    return os.path.join(VARS, f"{name}-{APPLE}")
+
+
+def read_var(name):
+    try:
+        with open(var_path(name), "rb") as f:
+            return f.read()[4:]
+    except OSError:
+        return None
+
+
+def write_var(name, value):
+    p = var_path(name)
+    if os.path.exists(p):
+        subprocess.run(["chattr", "-i", p], check=False)
+    with open(p, "wb") as f:              # one write: attributes, then the value
+        f.write(struct.pack("<I", ATTRS) + value)
+
+
+def main():
+    dry = "--dry-run" in sys.argv
+    if not is_mac():
+        say("not a Mac: nothing to do"); return 0
+    if not os.path.isdir(VARS):
+        say("no firmware variables (not started in UEFI mode?)"); return 0
+    dev = esp()
+    if not dev:
+        say("no boot partition mounted at /boot/efi"); return 0
+    number, start, size, guid = part_info(dev)
+    want = {"efi-boot-device": plist(guid), "efi-boot-device-data": device_path(number, start, size, guid)}
+    have = {k: read_var(k) for k in want}
+    if all(have[k] == v for k, v in want.items()):
+        say(f"already starting from {dev}"); return 0
+    if dry:
+        for k, v in want.items():
+            say(f"would set {k}: {v.hex() if k.endswith('data') else v[:-1].decode()}")
+        return 0
+    if not os.path.exists(BEFORE):
+        os.makedirs(os.path.dirname(BEFORE), exist_ok=True)
+        with open(BEFORE, "w") as f:
+            for k, v in have.items():
+                f.write(f"{k}: {v.hex() if v is not None else '(none)'}\n")
+    for k, v in want.items():
+        try:
+            write_var(k, v)
+        except OSError as e:
+            say(f"couldn't set {k}: {e}"); return 0
+    say(f"startup disk set to {dev} (partition {number}, {guid})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

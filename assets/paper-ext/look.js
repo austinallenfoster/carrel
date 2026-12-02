@@ -74,7 +74,9 @@
   const focusStyle = document.createElement("style");
   focusStyle.textContent = (FOCUS_HIDE.length ? FOCUS_HIDE.join(",\n") + " { display: none !important; }\n" : "") + `
     .haint-focus-away { display: none !important; }
-    ${DOCS ? `.kix-appview-editor, #docs-editor, #docs-editor-container { background: ${DESK} !important; }
+    ${DOCS ? `html, body, .kix-appview-editor, #docs-editor, #docs-editor-container { background: ${DESK} !important; }
+              /* the page fills the screen once the menus are gone (Docs sized it for less) */
+              #docs-editor, .kix-appview-editor { height: 100vh !important; }
               .kix-appview-editor { padding-top: 28px !important; box-sizing: border-box; }` : ""}`;
 
   let fontLoaded = false;
@@ -110,7 +112,7 @@
     button.addEventListener("click", (e) => {
       e.preventDefault(); e.stopPropagation();
       toolbarShown = !toolbarShown;              // at once; the background part remembers it
-      apply(last);
+      apply(Object.assign({}, last, { toolbar: toolbarShown }));
       send({ q: "toolbar", show: toolbarShown });
     });
   }

@@ -16,7 +16,7 @@ window.chrome = { runtime: { lastError: null, getURL: (p) => p,
   sendMessage: (m, cb) => cb(m.q === "look" ? { look: "$2", focus: $3, toolbar: $4 } : { ok: true }) } };
 </script><script src="$PWD/assets/paper-ext/look.js"></script></head>
 <body><div id="docs-chrome" style="height:120px">menus</div>
-<div id="docs-editor-container"><div id="docs-editor" style="height:$5px">the page</div></div>
+<div id="docs-editor-container"><div id="docs-editor" style="height:$5">the page</div></div>
 <pre id="out"></pre>
 <script>setTimeout(() => {
   const c = getComputedStyle(document.getElementById("docs-chrome")).display;
@@ -33,9 +33,9 @@ run() {   # name, expected
     --virtual-time-budget=6000 --dump-dom "file://$T/$1.html" 2>/dev/null | grep -o 'RESULT chrome=[a-z][^<]*' | head -n 1 || true)
   if [[ $got == "RESULT $2" ]]; then echo "ok    $1: $2"; else echo "FAIL  $1: wanted '$2', got '$got'"; fail=1; fi
 }
-page haint-focus haint true false 600;   run haint-focus "chrome=none veil=true button=true gray=false"
-page paper-regular paper false false 600; run paper-regular "chrome=block veil=false button=false gray=true"
-page toolbar-back haint true true 600;   run toolbar-back "chrome=block veil=true button=true gray=false"
-page color-focus color true false 600;   run color-focus "chrome=none veil=false button=true gray=false"
-page writing-hidden haint true false 40; run writing-hidden "chrome=block veil=true button=false gray=false"
+page haint-focus haint true false 600px;   run haint-focus "chrome=none veil=true button=true gray=false"
+page paper-regular paper false false 600px; run paper-regular "chrome=block veil=false button=false gray=true"
+page toolbar-back haint true true 600px;   run toolbar-back "chrome=block veil=true button=true gray=false"
+page color-focus color true false 600px;   run color-focus "chrome=none veil=false button=true gray=false"
+page writing-hidden haint true false "40px !important"; run writing-hidden "chrome=block veil=true button=false gray=false"
 exit $fail
