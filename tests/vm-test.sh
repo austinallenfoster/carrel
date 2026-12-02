@@ -14,7 +14,7 @@ cd "$(dirname "$0")/.." || exit 1
 SCENARIO=${1:-fresh}
 OUT=${OUT:-$PWD/vm-results/$SCENARIO}
 # The look add-on version the package carries (the signed one, package/usr/lib/carrel/paper.crx).
-ADDON_VER=$(grep -o "version=.[0-9.]*" package/usr/lib/carrel/paper-update.xml | grep -o "[0-9.]*$")
+ADDON_VER=$(grep -o "updatecheck [^>]*version=.[0-9.]*" package/usr/lib/carrel/paper-update.xml | grep -o "[0-9.]*$")
 WORK=${WORK:-$PWD/vm-work/$SCENARIO}
 IMAGE_URL=${IMAGE_URL:-https://cloud.debian.org/images/cloud/trixie/latest/debian-13-generic-amd64.qcow2}
 DEB=$(ls dist/carrel_*_all.deb | tail -n 1)
@@ -271,7 +271,7 @@ check_running() {
   if python3 - "$OUT/bar-line.json" <<'PY'
 import json, sys
 b = {x["name"]: x for x in json.load(open(sys.argv[1]))}
-assert b["app:docs"]["color"] == "#ffffff" and b["app:word"]["color"] == "#8a857b", "app icons"
+assert b["app:docs"]["color"] == "#ffffff" and b["app:word"]["color"] == "#a8a397", "app icons"
 assert "wifi" in b and "clock" in b and "quill" in b, "wifi/clock/quill"
 assert not {"shortcuts", "paper"} & set(b), "old blocks still there"
 PY

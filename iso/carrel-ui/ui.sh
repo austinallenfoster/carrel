@@ -28,7 +28,8 @@ ui_start() {
   mkdir -p "$UI"
   : > "$UI/claimed"   # (an early screen that never came up: this one is ours now)
   : > "$UI/cmd"; : > "$UI/keys"
-  "$UI_SRC/carrel-screen" run "$UI_SRC/theme" "$UI/cmd" "$UI/keys" > /var/log/carrel-ui.log 2>&1 &
+  ss=; command -v setsid >/dev/null 2>&1 && ss=setsid   # its own session: outlives the step that started it
+  $ss "$UI_SRC/carrel-screen" run "$UI_SRC/theme" "$UI/cmd" "$UI/keys" > /var/log/carrel-ui.log 2>&1 &
   echo $! > "$UI/pid"
   i=0
   while [ $i -lt 10 ]; do

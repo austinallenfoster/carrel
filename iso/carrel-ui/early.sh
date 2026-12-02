@@ -10,7 +10,9 @@ if ! grep -q 'carrel/ui=off' /proc/cmdline && [ -e /dev/fb0 ] && [ -x /usr/lib/c
   mkdir -p /tmp/carrel-ui
   : > /tmp/carrel-ui/cmd
   : > /tmp/carrel-ui/keys
-  /usr/lib/carrel-ui/carrel-screen run /usr/lib/carrel-ui/theme /tmp/carrel-ui/cmd /tmp/carrel-ui/keys \
+  # In a session of its own, so nothing that ends the installer's start-up takes it along.
+  ss=; command -v setsid >/dev/null 2>&1 && ss=setsid
+  $ss /usr/lib/carrel-ui/carrel-screen run /usr/lib/carrel-ui/theme /tmp/carrel-ui/cmd /tmp/carrel-ui/keys \
     > /tmp/carrel-ui/early.log 2>&1 &
   echo $! > /tmp/carrel-ui/pid
   (

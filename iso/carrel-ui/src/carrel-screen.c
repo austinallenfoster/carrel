@@ -60,9 +60,12 @@ static const char *imgdir;
 static void say(const char *fmt, ...) {
   char line[256];
   va_list ap; va_start(ap, fmt); vsnprintf(line, sizeof line, fmt, ap); va_end(ap);
-  printf("carrel-screen: %s\n", line); fflush(stdout);
+  char up[32] = "";
+  FILE *u = fopen("/proc/uptime", "r");
+  if (u) { double t; if (fscanf(u, "%lf", &t) == 1) snprintf(up, sizeof up, "[%.1fs] ", t); fclose(u); }
+  printf("carrel-screen: %s%s\n", up, line); fflush(stdout);
   int f = open("/dev/ttyS0", O_WRONLY | O_NOCTTY | O_NONBLOCK);
-  if (f >= 0) { dprintf(f, "carrel-screen: %s\r\n", line); close(f); }
+  if (f >= 0) { dprintf(f, "carrel-screen: %s%s\r\n", up, line); close(f); }
 }
 
 static void die(const char *fmt, ...) {
@@ -82,7 +85,8 @@ static void restore(void) {
   if (c >= 0) { ioctl(c, VT_ACTIVATE, HOME_VT); ioctl(c, VT_WAITACTIVE, HOME_VT); }
 }
 
-static void on_signal(int s) { (void)s; stop = 2; }   /* 2: told to stop by a signal */
+static volatile sig_atomic_t got_signal;
+static void on_signal(int s) { got_signal = s; stop = 2; }   /* 2: told to stop by a signal */
 
 static img_t load(const char *name) {
   img_t im = {0, 0, NULL};
@@ -280,7 +284,10 @@ static int run(const char *cmdfile, const char *keyfile) {
 
   if ((tty = open("/dev/tty" "5", O_RDWR | O_NOCTTY)) < 0) die("no tty5: %s", strerror(errno));
   struct sigaction sa; memset(&sa, 0, sizeof sa); sa.sa_handler = on_signal;
-  sigaction(SIGTERM, &sa, NULL); sigaction(SIGINT, &sa, NULL); sigaction(SIGHUP, &sa, NULL);
+  sigaction(SIGTERM, &sa, NULL); sigaction(SIGINT, &sa, NULL);
+  /* A hang-up only means a session it was started from ended (the installer's start-up, or
+   * one of its steps): not a reason to leave the screen. */
+  signal(SIGHUP, SIG_IGN);
   if (tcgetattr(tty, &saved_tio) == 0) {
     have_tio = 1;
     struct termios t = saved_tio;
@@ -299,7 +306,14 @@ static int run(const char *cmdfile, const char *keyfile) {
   unsigned ticks = 0;
   char line[256]; size_t ll = 0;
   int kf = open(keyfile, O_WRONLY | O_CREAT | O_APPEND, 0644);
-  while (!stop) {
+  for (;;) {
+    if (stop == 1) break;
+    /* Until the install is done, a stray "everyone stop" from the installer is noted and
+     * passed over: Haint Blue's own steps take the screen down with "quit" (or kill -9). */
+    if (stop == 2) {
+      if (final_screen) break;
+      say("passed over signal %d", (int)got_signal); stop = 0; got_signal = 0;
+    }
     struct pollfd pf = { tty, POLLIN, 0 };
     poll(&pf, 1, 33);
     if (pf.revents & POLLIN) {
@@ -338,7 +352,7 @@ static int run(const char *cmdfile, const char *keyfile) {
    * on its way down shows), and the Mac restarts from Haint Blue's finished screen. */
   if (final_screen && stop == 2) { say("left up for the restart"); return 0; }
   restore();
-  say(stop == 2 ? "stopped by a signal" : "done");
+  if (stop == 2) say("stopped by signal %d", (int)got_signal); else say("done");
   return 0;
 }
 
