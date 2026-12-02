@@ -115,8 +115,18 @@ else
   flunk "Haint Blue's install screen didn't come up: $(grep -a 'carrel: install screen' "$OUT/serial-install.log" | tr -d '\r' | tail -n 1)"
   key down; key ret                         # the installer's own question: pick "Erase…"
 fi
-sleep 20; shot "3-installing"
+# Right after the answer the installer loads its parts and once switched the screen back to
+# its own blue one: every shot from here should still be Haint Blue's paper.
+for t in 03 08 14; do sleep 5; shot "3a-after-e-${t}s"; done
+sleep 5; shot "3-installing"
 sleep 100; shot "3-installing-2min"
+blue=""
+for n in 1b-starting 3a-after-e-03s 3a-after-e-08s 3a-after-e-14s 3-installing 3-installing-2min; do
+  m=$(convert "$OUT/$n.png" -resize 1x1\! -format '%[fx:int(255*r)]' info: 2>/dev/null || echo 0)
+  (( m > 200 )) || blue+=" $n"
+done
+if [[ -z $blue ]]; then pass "Paper the whole way from the boot menu into the install (no installer screen)"
+else flunk "The installer's own screen showed through:$blue"; fi
 if wait_off 2100 "4-install"; then pass "Installer finished and restarted (no network at all)"; else
   shot "4-install-stuck"; flunk "Installer didn't finish in 35 minutes"; mon quit; sleep 2; fi
 grep -a 'carrel:' "$OUT/serial-install.log" | tr -d '\r' > "$OUT/installer-carrel-serial.txt" || true
