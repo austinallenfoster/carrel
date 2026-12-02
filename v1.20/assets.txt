@@ -1,0 +1,6 @@
+carrel-mac-payload-1.20.tar.gz 42353007 2
+carrel-os-1.20.iso 1347354624 2
+carrel-setup.sh 7513 4
+carrel_1.20_all.deb 120104 3
+Install-Haint-Blue-1.20.dmg 43895990 2
+SHA256SUMS 444 2

@@ -1,0 +1,6 @@
+carrel-mac-payload-1.9.tar.gz 41699121 2
+carrel-os-1.9.iso 1346043904 3
+carrel-setup.sh 7460 2
+carrel_1.9_all.deb 53580 2
+Install-Carrel-1.9.dmg 43178422 2
+SHA256SUMS 436 2

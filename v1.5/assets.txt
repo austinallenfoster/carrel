@@ -1,0 +1,3 @@
+carrel-setup.sh 6007 2
+carrel_1.5_all.deb 36412 4
+SHA256SUMS 167 3

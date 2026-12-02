@@ -1,0 +1,6 @@
+carrel-mac-payload-1.11.tar.gz 41717820 2
+carrel-os-1.11.iso 1346043904 2
+carrel-setup.sh 7513 2
+carrel_1.11_all.deb 79620 2
+Install-Haint-Blue-1.11.dmg 43259729 2
+SHA256SUMS 444 2

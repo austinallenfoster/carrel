@@ -1,0 +1,9 @@
+carrel-mac-payload-1.21.tar.gz 42351875 1
+carrel-os-1.21-source.tar.part-aa 1992294400 1
+carrel-os-1.21-source.tar.part-ab 1171968000 1
+carrel-os-1.21-SOURCES.txt 11364 2
+carrel-os-1.21.iso 1347354624 1
+carrel-setup.sh 7521 1
+carrel_1.21_all.deb 120136 2
+Install-Haint-Blue-1.21.dmg 43895990 1
+SHA256SUMS 444 1

@@ -1,0 +1,5 @@
+carrel-mac-payload-1.7.tar.gz 40518052 2
+carrel-os-1.7.iso 1342504960 2
+carrel-setup.sh 7460 2
+carrel_1.7_all.deb 50648 2
+SHA256SUMS 347 2

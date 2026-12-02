@@ -1,0 +1,6 @@
+carrel-mac-payload-1.10.tar.gz 41699129 2
+carrel-os-1.10.iso 1346043904 2
+carrel-setup.sh 7461 2
+carrel_1.10_all.deb 61700 2
+Install-Carrel-1.10.dmg 43175187 2
+SHA256SUMS 440 2

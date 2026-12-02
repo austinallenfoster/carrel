@@ -1,0 +1,6 @@
+carrel-mac-payload-1.8.tar.gz 40518323 3
+carrel-os-1.8.iso 1342504960 4
+carrel-setup.sh 7460 1
+carrel_1.8_all.deb 53372 2
+Install-Carrel-1.8.dmg 41044770 3
+SHA256SUMS 436 3

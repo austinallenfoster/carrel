@@ -1,0 +1,6 @@
+carrel-mac-payload-1.19.tar.gz 42353032 2
+carrel-os-1.19.iso 1347354624 2
+carrel-setup.sh 7513 3
+carrel_1.19_all.deb 118980 3
+Install-Haint-Blue-1.19.dmg 43895986 2
+SHA256SUMS 444 2
