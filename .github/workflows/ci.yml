@@ -4,6 +4,10 @@ name: Haint Blue CI
 # Haint Blue. Results and startup screenshots go to the ci-results branch.
 # When the tests pass, the version in VERSION is published: from main or package as a release,
 # from a test/... branch as a pre-release (for trying on a real Mac; never marked "latest").
+# The public GitHub release carries what the free, do-it-yourself route needs (the package,
+# carrel-setup.sh, SHA256SUMS; sources.yml adds the source code). The one-click installer
+# (the Mac app and the installer image) goes to Haint Blue's private R2 bucket instead, which
+# haintblue.app hands out to buyers. The in-OS updater only uses the public package.
 on:
   push:
     branches: [main, package, 'test/**']
@@ -89,12 +93,16 @@ jobs:
             dist/carrel-os-*.iso.sha256
             dist/carrel-mac-payload-*.tar.gz
           compression-level: 0
+          # Artifacts of a public repository can be downloaded by any GitHub user: the
+          # installer files are only kept until the release job has put them in R2.
+          retention-days: 1
       - uses: actions/upload-artifact@v4
         with:
           name: iso-small
           path: |
             dist/carrel-os-*.iso.sha256
             dist/carrel-mac-payload-*.tar.gz
+          retention-days: 1
 
   macapp:
     # The Mac app (Install-Haint-Blue-<version>.dmg), built and self-tested on a Mac.
@@ -113,6 +121,7 @@ jobs:
         with:
           name: macapp
           path: dist/Install-Haint-Blue-*.dmg
+          retention-days: 1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -146,32 +155,6 @@ jobs:
           name: iso-${{ matrix.scenario }}
           path: iso-results/${{ matrix.scenario }}
 
-  sources:
-    # The source code for everything on the image (GPL), attached to the release once that
-    # version is final (main or package). Not on test branches: it takes a while, and the next
-    # test build waits for this run to finish.
-    needs: [iso, release]
-    if: always() && needs.iso.result == 'success' && (github.ref_name == 'main' || github.ref_name == 'package')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: iso
-          path: dist
-      - name: Tools
-        run: tests/ci-apt.sh xorriso
-      - name: Download the sources
-        run: tools/build-sources.sh
-      - name: Attach to the release
-        if: needs.release.result == 'success' && (github.ref_name == 'main' || github.ref_name == 'package')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          v=$(cat VERSION)
-          gh release upload "v$v" dist/carrel-os-"$v"-source.tar.part-* "dist/carrel-os-$v-SOURCES.txt" --clobber
-
   results:
     needs: [vm, iso-test, macapp]
     if: always()
@@ -179,7 +162,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: "{vm,iso,macapp}-*"
+          # Test results and screenshots only, never installer files.
+          pattern: "{vm-*,iso-usb,iso-app,macapp-screens}"
           path: results
       - name: Publish to the ci-results branch
         run: |
@@ -198,10 +182,14 @@ jobs:
 
   release:
     # Publishes a release for the version in VERSION, once its tests pass, if that
-    # version isn't released yet. (The tag is created here, on GitHub's side.)
+    # version isn't released yet. (The tag is created here, on GitHub's side.) Then the
+    # installer files go to R2, and their copies here are deleted.
     needs: [vm, iso-test, macapp]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write      # to delete this run's installer artifacts once R2 has them
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -216,35 +204,57 @@ jobs:
         with:
           name: macapp
           path: dist
-      - name: Publish the release
+      - name: Publish the release (the free route only)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           v=$(cat VERSION)
           test -f "dist/carrel_${v}_all.deb"
           grep -qx "CARREL_VERSION=\"$v\"" carrel-setup.sh
-          ( cd dist && sha256sum "carrel_${v}_all.deb" "carrel-os-${v}.iso" "carrel-mac-payload-${v}.tar.gz" "Install-Haint-Blue-${v}.dmg" ) > SHA256SUMS
-          sha256sum carrel-setup.sh >> SHA256SUMS
-          files=("dist/carrel_${v}_all.deb" carrel-setup.sh SHA256SUMS "dist/carrel-os-${v}.iso" "dist/carrel-mac-payload-${v}.tar.gz" "dist/Install-Haint-Blue-${v}.dmg")
+          cp carrel-setup.sh dist/
+          ( cd dist && sha256sum "carrel_${v}_all.deb" carrel-setup.sh ) > SHA256SUMS
+          files=("dist/carrel_${v}_all.deb" carrel-setup.sh SHA256SUMS)
           case "$GITHUB_REF_NAME" in main|package) final=1 ;; *) final=0 ;; esac
+          echo "final=$final" >> "$GITHUB_ENV"
           state=$(gh release view "v$v" --json isPrerelease --jq '.isPrerelease' 2>/dev/null || echo none)
-          if [ "$state" = false ]; then echo "Haint Blue $v is already released"; exit 0; fi
+          if [ "$state" = false ]; then echo "Haint Blue $v is already released"; echo "released=1" >> "$GITHUB_ENV"; exit 0; fi
           if [ "$state" = none ]; then
             if [ "$final" = 1 ]; then
               gh release create "v$v" "${files[@]}" --target "$GITHUB_SHA" --title "Haint Blue $v" \
-                --notes "Haint Blue $v. Install or update with carrel-setup.sh (see the README)."
+                --notes "Haint Blue $v. Install or update with carrel-setup.sh (see the README). The one-click Mac installer is at https://haintblue.app."
             else
               gh release create "v$v" "${files[@]}" --target "$GITHUB_SHA" --prerelease --title "Haint Blue $v (test)" \
                 --notes "Test build of Haint Blue $v from $GITHUB_REF_NAME. Not for everyday use yet."
             fi
-            exit 0
-          fi
-          # A pre-release already: refresh its files to this build; from main or package, make it final.
-          gh release upload "v$v" "${files[@]}" --clobber
-          if [ "$final" = 1 ]; then
-            gh release edit "v$v" --prerelease=false --latest --title "Haint Blue $v" \
-              --notes "Haint Blue $v. Install or update with carrel-setup.sh (see the README)."
           else
-            gh release edit "v$v" --title "Haint Blue $v (test)" \
-              --notes "Test build of Haint Blue $v from $GITHUB_REF_NAME ($GITHUB_SHA). Not for everyday use yet."
+            # A pre-release already: refresh its files to this build; from main or package, make it final.
+            gh release upload "v$v" "${files[@]}" --clobber
+            if [ "$final" = 1 ]; then
+              gh release edit "v$v" --prerelease=false --latest --title "Haint Blue $v" \
+                --notes "Haint Blue $v. Install or update with carrel-setup.sh (see the README). The one-click Mac installer is at https://haintblue.app."
+            else
+              gh release edit "v$v" --title "Haint Blue $v (test)" \
+                --notes "Test build of Haint Blue $v from $GITHUB_REF_NAME ($GITHUB_SHA). Not for everyday use yet."
+            fi
           fi
+          # The installer files never stay on a public release (older builds attached them).
+          for a in $(gh release view "v$v" --json assets --jq '.assets[].name' | grep -E '^(carrel-os-.*\.iso|carrel-mac-payload-.*|Install-.*\.dmg)$' || true); do
+            gh release delete-asset "v$v" "$a" --yes
+          done
+      - name: Installer files to R2 (private)
+        id: r2
+        if: env.released != '1'
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: tools/r2-publish.sh "$(cat VERSION)" "$final" dist
+      - name: Delete this run's installer artifacts (R2 has them now)
+        if: steps.r2.outputs.uploaded == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+                        --jq '.artifacts[] | select(.name == "iso" or .name == "iso-small" or .name == "macapp") | .id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && echo "deleted artifact $id"
+          done

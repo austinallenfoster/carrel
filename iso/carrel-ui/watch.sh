@@ -32,8 +32,9 @@ while :; do
       at=$(( (u + s) * 1000 / (2 * n) ))
       b=$(grep -n '^Setting up broadcom-sta-dkms' "$ilog" 2>/dev/null | cut -d: -f1)
       l=$(grep -n '^Setting up ' "$ilog" 2>/dev/null | tail -n 1 | cut -d: -f1)
-      [ -n "$b" ] && [ "$b" = "$l" ] && step=wifi
       grep -q '^Setting up carrel ' "$ilog" 2>/dev/null && { step=finish; lo=920; hi=960; at=-1; }
+      # Broadcom's driver is installed after Haint Blue itself, on Macs with a Broadcom chip.
+      [ -n "$b" ] && [ "$b" = "$l" ] && step=wifi
     fi
   else
     case $menu in

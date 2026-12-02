@@ -164,13 +164,18 @@ if [[ -n $rs && -n $rz ]]; then
   if grep -A2 -x 'Package: carrel' <<<"$status" | grep -q 'install ok installed'; then pass "Haint Blue $(grep -A8 -x 'Package: carrel' <<<"$status" | sed -n 's/^Version: //p') installed"; else flunk "Haint Blue not installed (see carrel-install.log)"; fi
   kver=$(df_ "ls /lib/modules" | grep -o '[0-9][^ ]*-amd64' | head -n 1)
   df_ "ls -l /lib/modules/$kver/updates/dkms" > "$OUT/dkms-modules.txt" 2>&1
-  if grep -q 'wl\.ko' "$OUT/dkms-modules.txt"; then pass "Broadcom Wi-Fi driver built for kernel $kver"; else flunk "No Wi-Fi driver (wl.ko) for kernel $kver"; fi
+  # Broadcom's driver only goes on Macs with a Broadcom Wi-Fi chip (its license); this virtual
+  # machine has none. (The image's build checks its folders can install it offline, and the
+  # VM test's fresh install checks it builds.)
+  if grep -q 'wl\.ko' "$OUT/dkms-modules.txt" || grep -A2 -x 'Package: broadcom-sta-dkms' <<<"$status" | grep -q 'ok installed'; then
+    flunk "Broadcom's Wi-Fi driver installed on a machine without a Broadcom chip"
+  else pass "No Broadcom driver without a Broadcom Wi-Fi chip"; fi
   if grep -A2 -x 'Package: linux-image-amd64' <<<"$status" | grep -q 'hold ok installed'; then pass "Kernel updates held"; else flunk "Kernel updates not held"; fi
   if df_ "cat /etc/apt/sources.list.d/debian.sources" | grep -q 'non-free'; then pass "Debian's online sources set up for later updates"; else flunk "Online sources missing"; fi
   if df_ "ls /var/cache" | grep -q 'carrel-repo\|carrel-wifi'; then flunk "Install leftovers in /var/cache"; else pass "Package folders cleaned up"; fi
   if df_ "cat /var/lib/carrel/admin-user" | grep -qx keeper && df_ "cat /etc/group" | grep -q '^sudo:.*keeper'; then pass "Keyholder account 'keeper' set up"; else flunk "Keyholder account missing"; fi
-  if df_ "cat /usr/share/doc/broadcom-sta-dkms/copyright" | grep -qi broadcom && df_ "stat /usr/share/doc/carrel/LICENSES.txt" | grep -q Inode; then
-    pass "Open-source notices and Broadcom's license on the machine"; else flunk "Notices missing"; fi
+  if df_ "stat /usr/share/doc/carrel/LICENSES.txt" | grep -q Inode; then
+    pass "Open-source notices on the machine"; else flunk "Notices missing"; fi
   rm -f "$WORK/root.img"
 else
   flunk "No Haint Blue system partition to look at"

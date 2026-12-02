@@ -1,0 +1,94 @@
+name: Source code
+# The source code for everything on a build's installer image (the GPL's requirement for every
+# copy handed out: final releases and test builds alike), attached to its public GitHub release
+# as carrel-os-<v>-source.tar.part-* and carrel-os-<v>-SOURCES.txt.
+#
+# Runs after each successful "Haint Blue CI" run, in a workflow of its own so a newer push
+# can't cancel it halfway. (GitHub only starts workflow_run workflows from the default
+# branch's copy of this file.) Pushing to ops/sources runs it for the newest successful CI
+# run of test/next, to try changes to this file.
+on:
+  workflow_run:
+    workflows: ["Haint Blue CI"]
+    types: [completed]
+  push:
+    branches: ['ops/sources']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: sources-${{ github.event.workflow_run.head_branch || 'test/next' }}
+  cancel-in-progress: false
+
+jobs:
+  sources:
+    if: github.event_name == 'push' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Which build
+        id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = workflow_run ]; then
+            echo "id=${{ github.event.workflow_run.id }}" >> "$GITHUB_OUTPUT"
+            echo "sha=${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_OUTPUT"
+          else
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=test/next&status=success&per_page=1" \
+              --jq '.workflow_runs[0] | "id=\(.id)\nsha=\(.head_sha)"' >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.run.outputs.sha }}
+      - name: Is there a release for it?
+        id: rel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(cat VERSION); echo "v=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" >/dev/null 2>&1; then echo "go=yes" >> "$GITHUB_OUTPUT"
+          else echo "No release v$v (tests failed or the release job was skipped): nothing to do."; echo "go=no" >> "$GITHUB_OUTPUT"; fi
+      - name: The installer image, from R2
+        if: steps.rel.outputs.go == 'yes'
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          v=${{ steps.rel.outputs.v }}; mkdir -p dist
+          [ -n "$R2_ACCOUNT_ID" ] || { echo "R2 not set up: using the CI run's artifact"; exit 0; }
+          ep="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          aws s3 cp "s3://haintblue-downloads/releases/v$v/carrel-os-$v.iso" dist/ --endpoint-url "$ep" --no-progress --only-show-errors || exit 0
+          aws s3 cp "s3://haintblue-downloads/releases/v$v/SHA256SUMS" /tmp/SHA256SUMS --endpoint-url "$ep" --only-show-errors
+          ( cd dist && grep " carrel-os-$v.iso\$" /tmp/SHA256SUMS | sha256sum -c - )
+      - name: The installer image, from the CI run (when R2 doesn't have it)
+        if: steps.rel.outputs.go == 'yes' && hashFiles('dist/carrel-os-*.iso') == ''
+        uses: actions/download-artifact@v4
+        with:
+          name: iso
+          path: dist
+          run-id: ${{ steps.run.outputs.id }}
+          github-token: ${{ github.token }}
+      - name: Tools
+        if: steps.rel.outputs.go == 'yes'
+        run: tests/ci-apt.sh xorriso
+      - name: Download the sources
+        if: steps.rel.outputs.go == 'yes'
+        run: tools/build-sources.sh
+      - name: Attach to the release
+        if: steps.rel.outputs.go == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=${{ steps.rel.outputs.v }}
+          # A newer build of the same version replaces the older build's source files.
+          for a in $(gh release view "v$v" --json assets --jq '.assets[].name' | grep -E "^carrel-os-$v-(source\.tar\.part-.*|SOURCES\.txt)\$" || true); do
+            gh release delete-asset "v$v" "$a" --yes
+          done
+          gh release upload "v$v" dist/carrel-os-"$v"-source.tar.part-* "dist/carrel-os-$v-SOURCES.txt" --clobber
+          gh release view "v$v" --json assets --jq '.assets[] | "\(.name) \(.size)"'

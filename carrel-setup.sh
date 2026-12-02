@@ -15,7 +15,7 @@
 # =============================================================================
 set -euo pipefail
 
-CARREL_VERSION="1.24"
+CARREL_VERSION="1.25"
 RELEASES="https://github.com/austinallenfoster/haint-blue/releases/download"
 DEB_NAME="carrel_${CARREL_VERSION}_all.deb"
 CACHE=/var/cache/carrel
@@ -43,6 +43,18 @@ admin_user() {
   [[ -n $u && $u != root ]] || die "Run this with sudo from the admin account you made during install (not as root directly)."
   [[ $u != writer ]] || die "Run this from the admin account, not 'writer'."
   echo "$u"
+}
+
+# Which Wi-Fi driver this machine needs: "broadcom" when it has a Broadcom Wi-Fi chip (PCI
+# vendor 14e4, class "network controller, other"; not Broadcom's Ethernet or card reader),
+# "none" otherwise. CARREL_WIFI_DRIVER=broadcom|none overrides it (tests, unusual hardware).
+wifi_driver() {
+  case ${CARREL_WIFI_DRIVER:-auto} in broadcom|none) echo "$CARREL_WIFI_DRIVER"; return ;; esac
+  local d
+  for d in "${CARREL_SYSFS:-/sys}"/bus/pci/devices/*; do
+    [[ $(cat "$d/vendor" 2>/dev/null) == 0x14e4 && $(cat "$d/class" 2>/dev/null) == 0x0280* ]] && { echo broadcom; return; }
+  done
+  echo none
 }
 
 download() {   # url file
@@ -75,7 +87,7 @@ cmd_install() {
     [[ -n $CARREL_DEB ]] || die "The package folders don't have Haint Blue $CARREL_VERSION"
   fi
 
-  say "1/4  Turning on the software sources the Wi-Fi driver needs (contrib, non-free)"
+  say "1/4  Turning on Debian's software sources (with non-free, for the MacBook Wi-Fi driver)"
   if [[ -f /etc/apt/sources.list ]] && grep -qE '^\s*deb ' /etc/apt/sources.list; then
     mv /etc/apt/sources.list /etc/apt/sources.list.carrel-backup
   fi
@@ -130,6 +142,16 @@ EOF
   apt-get "${apt_opts[@]}" install --no-install-recommends "${again[@]}" "$deb"
   # Driver build support for the kernel that's running right now (optional).
   apt-get "${apt_opts[@]}" install --no-install-recommends "linux-headers-$(uname -r)" >/dev/null 2>&1 || true
+  # Broadcom's Wi-Fi driver, only on a Mac with a Broadcom Wi-Fi chip: Broadcom's license
+  # allows it only for use with their chips. (Older versions installed it everywhere.)
+  if [[ $(wifi_driver) == broadcom ]]; then
+    apt-get "${apt_opts[@]}" install --no-install-recommends broadcom-sta-dkms
+    apt-mark manual broadcom-sta-dkms >/dev/null
+    ok "Broadcom Wi-Fi driver installed"
+  elif dpkg-query -W -f='${Status}' broadcom-sta-dkms 2>/dev/null | grep -q 'ok installed'; then
+    apt-get "${apt_opts[@]}" purge broadcom-sta-dkms >/dev/null || warn "Couldn't remove Broadcom's Wi-Fi driver"
+    ok "No Broadcom Wi-Fi chip here: Broadcom's driver removed"
+  fi
   rm -f /usr/sbin/policy-rc.d
   trap - EXIT
 
@@ -159,6 +181,7 @@ EOF
 
 case "${1:-}" in
   install) cmd_install ;;
+  wifi-driver) wifi_driver ;;   # which Wi-Fi driver this machine gets (broadcom or none)
   *)
     # Older habits (`sudo bash carrel-setup.sh doctor`, etc.) go to the carrel command.
     if [[ -n ${1:-} && -x /usr/sbin/carrel ]]; then exec /usr/sbin/carrel "$@"; fi

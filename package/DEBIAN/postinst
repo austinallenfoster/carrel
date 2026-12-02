@@ -105,7 +105,9 @@ if [ -f /etc/network/interfaces ] && grep -qE '^\s*(auto|allow-hotplug)\s+[^l]' 
 fi
 
 # 9. The MacBook Wi-Fi driver (Broadcom "wl"), in place of the open drivers that don't work.
-if grep -qs '^0x14e4$' /sys/bus/pci/devices/*/vendor; then
+# Only when Broadcom's driver is installed (carrel-setup.sh installs it on Macs with a Broadcom
+# Wi-Fi chip).
+if [ -d /usr/src ] && ls -d /usr/src/broadcom-sta-* >/dev/null 2>&1; then
   modprobe -r b43 bcma ssb brcmsmac 2>/dev/null || true
   modprobe wl 2>/dev/null || true
 fi

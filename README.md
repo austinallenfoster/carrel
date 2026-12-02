@@ -49,22 +49,16 @@ Not sure which you have? On the Mac, open the Apple menu → **About This Mac**.
 
 Tried Haint Blue on a model not listed as tested? Please [open an issue](../../issues) and say how it went, good or bad. Reports like that move models up the list.
 
-You'll need:
-- a USB stick
-- wired internet during setup, such as a USB Ethernet adapter or a phone's USB tethering (the script installs the MacBook's Wi-Fi driver, so Wi-Fi only works after setup)
-- optionally, a keyholder
-
 ## Install
 
-**With the installer image (no cables, no terminal):**
+**The easy way:** the one-click Mac installer and ready-to-boot USB sticks are at **https://haintblue.app**. The installer erases the Mac and sets everything up by itself, Wi-Fi driver included, with no internet needed after the download.
 
-1. Download `carrel-os-<version>.iso` from [Releases](https://github.com/austinallenfoster/haint-blue/releases) and flash it to a USB stick (2 GB or more) with [balenaEtcher](https://etcher.balena.io).
-2. Plug it into the Mac, hold **Option** at startup, and pick **EFI Boot**.
-3. Press Enter on **Erase this Mac and install Haint Blue**, then press **E** on the next screen to confirm (Q leaves the Mac as it is). It erases the Mac and installs by itself in 10–20 minutes, Wi-Fi driver included. No internet needed.
-4. Haint Blue starts and walks you through Wi-Fi, your time zone, and Docs or Word.
-5. **Optional, with your keyholder:** the last welcome step offers it, or any time later open the panel (⌘⌥W) → **Keyholder** → they choose a password and press **Lock Haint Blue**. The tab then shows how they set the Mac's firmware password.
+**Free, do it yourself, on Debian 13:**
 
-**On an existing Debian 13 install (the original way):**
+You'll need:
+- a USB stick, for Debian's installer
+- wired internet during setup, such as a USB Ethernet adapter or a phone's USB tethering (the script installs the MacBook's Wi-Fi driver, so Wi-Fi only works after setup)
+- optionally, a keyholder
 
 1. Install Debian 13 ("trixie") from the netinst image, with an admin user (for example `keeper`) and no desktop.
 2. Log in as that admin user and run:
@@ -77,11 +71,11 @@ You'll need:
    ```
 
    Check that the fingerprint matches the one posted for the current version.
-3. Reboot, follow the first-start steps, then lock from the panel's Keyholder tab as above (or with `sudo carrel lock` in Haint Blue maintenance).
+3. Reboot, follow the first-start steps (Wi-Fi, your time zone, and which app to open), then, if you like, lock it with your keyholder: open the panel (⌘⌥W) → **Keyholder** → they choose a password and press **Lock Haint Blue**. The tab then shows how they set the Mac's firmware password. (Or `sudo carrel lock` in Haint Blue maintenance.)
 
 ## Updates
 
-When a new Haint Blue is out, the top bar says **Update available** and the panel shows it at the top. Press **Update now**: no password, even with a keyholder lock on (the lock guards what Haint Blue allows, and an update can't change that). It takes 5 to 20 minutes, and you can keep writing meanwhile. Then restart. Nothing updates by itself.
+Every Haint Blue gets its updates from this repository's releases, however it was installed. When a new Haint Blue is out, the top bar says **Update available** and the panel shows it at the top. Press **Update now**: no password, even with a keyholder lock on (the lock guards what Haint Blue allows, and an update can't change that). It takes 5 to 20 minutes, and you can keep writing meanwhile. Then restart. Nothing updates by itself.
 
 The keyholder can also do it from **Haint Blue maintenance** in the boot menu with `sudo carrel update`. Either way it shows the version and the fingerprint, and keeps any lock in place. `sudo carrel rollback` goes back to the previous version.
 
@@ -102,7 +96,8 @@ Haint Blue is a Debian package (`carrel_<version>_all.deb`) plus a small setup s
 - `tools/build-deb.sh` builds the package.
 - `tests/static.sh` checks the scripts, the screen config (with sway's own checker), the service files and the settings writer.
 - `tests/vm-test.sh` boots real Debian 13 virtual machines, installs Haint Blue, reboots, and checks the machine comes up as Haint Blue. It runs both a fresh install and an update from the older script version, and films startup.
-- GitHub Actions runs all of this on every change. Versions that pass are published as releases, and `carrel-setup.sh` installs the release package. Work in progress on a `test/...` branch is published as a pre-release, for trying on a real Mac.
+- `tools/build-iso.sh` builds the installer image (the official Debian 13 netinst image plus every package Haint Blue needs, for installing with no internet), `tools/build-macapp.sh` the Mac app, and `tools/build-sources.sh` the complete source code of everything on the image.
+- GitHub Actions runs all of this on every change. Versions that pass are published as releases with the package and `carrel-setup.sh` (which installs it), and the complete source code of that version's installer image is attached to the same release. Work in progress on a `test/...` branch is published as a pre-release, for trying on a real Mac. The one-click installer files go to the download service behind haintblue.app.
 
 What can't be tested in a virtual machine (the MacBook Wi-Fi driver, lid sleep, Bluetooth hardware) is tested on real MacBooks before a release.
 
@@ -117,6 +112,16 @@ Haint Blue is built around one idea: **your writing apps, locked down.** Today t
 
 Have a request? Open an issue.
 
+## Your Mac, your keys
+
+Haint Blue never keeps a way in for anyone else. Whoever owns the Mac can always get full control of it:
+
+- **Not locked:** be your own keyholder: open the panel → **Keyholder** and set a password yourself. That's the admin password, and it opens **Haint Blue maintenance** in the boot menu (press Esc at startup), with full `sudo` rights.
+- **Locked:** the keyholder you chose has that password. Haint Blue doesn't set the Mac's firmware password; if one is set, the keyholder set it in macOS Recovery and can remove it there.
+- **Without the passwords:** hold Option at startup and start from a USB stick (unless a firmware password is set) to reinstall Debian, Haint Blue, or any changed version of them.
+
+Macs sold with Haint Blue already on them come unlocked and with no firmware password, or, if the buyer asks for them locked, with both passwords handed over.
+
 ## Good to know
 
 - **Setup erases the Mac.** Debian replaces macOS.
@@ -128,4 +133,4 @@ Have a request? Open an issue.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Haint Blue's own code is MIT: see [LICENSE](LICENSE). It runs on Debian's free software, each part under its own license, and MacBook Wi-Fi uses Broadcom's driver under Broadcom's license (installed only on Macs with a Broadcom Wi-Fi chip). [LICENSES.txt](package/usr/share/doc/carrel/LICENSES.txt) lists them, and says where to get the source code of every part.

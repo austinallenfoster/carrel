@@ -3,7 +3,8 @@
 # Runs on macOS (Xcode command-line tools). Needs, from tools/build-iso.sh:
 #   dist/carrel-os-<version>.iso.sha256       the app checks the download against it
 #   dist/carrel-mac-payload-<version>.tar.gz  the installer partition's boot files (inside the app)
-# The image itself isn't inside: the app downloads it from the matching GitHub release.
+# The image itself isn't inside: the app asks haintblue.app for a download link to it (stored in
+# Haint Blue's private R2 bucket) and checks what arrives against the fingerprint above.
 #
 # The app is unsigned (ad-hoc signature only) until there's an Apple Developer ID:
 # the first time, open it with right-click → Open.
@@ -67,8 +68,8 @@ cp -R "$APP" "$stage/"
 cat > "$stage/Read me first.txt" <<EOF
 Install Haint Blue $V
 
-Haint Blue turns an Intel MacBook (2011-2017) into a writing machine: Google Docs and
-Microsoft Word, nothing else. Installing it REPLACES macOS: copy anything you want
+Haint Blue turns an Intel MacBook (2011-2017) into a writing machine: Google Docs,
+Microsoft Word for the web and LibreOffice Writer, nothing else. Installing it REPLACES macOS: copy anything you want
 to keep off this Mac first.
 
 1. Drag "Install Haint Blue" to your Applications folder (or open it from here).
@@ -76,7 +77,12 @@ to keep off this Mac first.
    (it isn't signed by an Apple-registered developer yet).
 3. Follow the steps. Keep the Mac plugged in.
 
-https://github.com/austinallenfoster/haint-blue
+https://haintblue.app
+
+Haint Blue is free software, made almost entirely of other people's free software. Its
+source code, and the complete source code of everything on the installer it downloads
+(with each version's open-source notices), are at
+https://github.com/austinallenfoster/haint-blue/releases
 EOF
 ln -s /Applications "$stage/Applications"
 rm -f "dist/Install-Haint-Blue-$V.dmg"

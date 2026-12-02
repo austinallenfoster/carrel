@@ -44,26 +44,34 @@ Each package's own copyright and license is installed with it, in
   gammastep ................ GPL-3.0+         Python ..................... PSF License
   GNU C library ............ LGPL-2.1+        DejaVu, Liberation fonts ... free font licenses
   WebKitGTK, GTK ........... LGPL-2.1+        systemd .................... LGPL-2.1+
+  LibreOffice Writer ....... MPL-2.0          Hunspell dictionary ........ free licenses
 
-Source code: with every Haint Blue release, the complete source code for everything on that
-release's installer image (every Debian package at the exact version used, and Haint Blue's own
-source) is published next to it, as carrel-os-<version>-source.tar.part-* with a list in
-carrel-os-<version>-SOURCES.txt, at https://github.com/austinallenfoster/haint-blue/releases
-Debian also keeps every version at https://snapshot.debian.org. If you received Haint Blue on a
-device or USB stick and can't get it there, ask whoever gave it to you, or open an issue at
-the Haint Blue address above, for a copy of the complete corresponding source code of the GPL
-and LGPL parts; this offer is good for at least three years after you received it.
+Hardware firmware and processor microcode come from Debian's non-free-firmware section, each
+unmodified and under its own license (in its copyright file), as on Debian's own installer.
+
+Source code: for every Haint Blue installer image handed out (the one-click Mac installer, the
+USB sticks and the image on Macs sold with Haint Blue, final releases and test builds alike), the
+complete source code of everything on it (every Debian package at the exact version used, the
+Mac installer's boot files, and Haint Blue's own source) is published on that version's
+release, as carrel-os-<version>-source.tar.part-* with a list in carrel-os-<version>-SOURCES.txt,
+at https://github.com/austinallenfoster/haint-blue/releases
+Debian also keeps every version at https://snapshot.debian.org. If you can't get it there,
+contact Haint Blue through https://haintblue.app or open an issue at the Haint Blue address
+above: anyone who asks gets a copy of the complete corresponding source code of the GPL and
+LGPL parts, for no more than the cost of making the copy. This offer is good for at least three
+years after the last time that version was handed out.
 
 Broadcom Wi-Fi driver (not free software)
 -----------------------------------------
 MacBook Wi-Fi works through Broadcom's "wl" driver (Debian package broadcom-sta-dkms, from
-Debian's non-free section). It is included complete and unmodified, only for use with the
-Broadcom Wi-Fi chips in these MacBooks, under Broadcom's license agreement, which comes with
+Debian's non-free section). It is included complete and unmodified, and installed only on Macs
+with a Broadcom Wi-Fi chip, for use with that chip, under Broadcom's license agreement, which comes with
 it: /usr/share/doc/broadcom-sta-dkms/copyright on a Haint Blue, and carrel/notices/
 broadcom-sta-copyright on the installer image. Copyright Broadcom Corporation.
 
 Trademarks
 ----------
 Google Docs is a trademark of Google LLC. Microsoft Word is a trademark of Microsoft
-Corporation. MacBook is a trademark of Apple Inc. Haint Blue isn't affiliated with or endorsed
+Corporation. LibreOffice is a trademark of The Document Foundation. MacBook is a trademark of
+Apple Inc. Haint Blue isn't affiliated with or endorsed
 by any of them.

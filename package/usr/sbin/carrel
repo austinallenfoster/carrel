@@ -54,9 +54,18 @@ cmd_finish() {
   apt-mark hold "${KERNEL_PKGS[@]}" >/dev/null 2>&1 \
     && ok "Kernel updates held back so they can't break Wi-Fi (keyholder: sudo carrel update-kernel)" \
     || warn "Couldn't hold kernel updates."
-  if grep -qs '^0x14e4$' /sys/bus/pci/devices/*/vendor; then
+  if broadcom_wifi; then
     if lsmod | grep -q '^wl '; then ok "MacBook Wi-Fi driver loaded"; else warn "The Wi-Fi driver isn't loaded yet; it should be after a reboot (sudo carrel doctor will say)."; fi
   fi
+}
+
+# A Broadcom Wi-Fi chip (the MacBooks' Wi-Fi; Broadcom's Ethernet and card readers don't count).
+broadcom_wifi() {
+  local d
+  for d in /sys/bus/pci/devices/*; do
+    [[ $(cat "$d/vendor" 2>/dev/null) == 0x14e4 && $(cat "$d/class" 2>/dev/null) == 0x0280* ]] && return 0
+  done
+  return 1
 }
 
 # =============================================================================
@@ -182,7 +191,7 @@ cmd_doctor() {
   set +o pipefail
   say "Haint Blue health check (Haint Blue $(version))"
   if [[ -n $UPDATE_URL ]]; then ok "Updates: sudo carrel update"; else echo "  Updates: from the USB stick (no update source set)"; fi
-  if grep -qs '^0x14e4$' /sys/bus/pci/devices/*/vendor; then
+  if broadcom_wifi; then
     if lsmod | grep -q '^wl '; then ok "Wi-Fi driver (wl) loaded"; else bad "Wi-Fi driver (wl) not loaded. Try: sudo modprobe wl"; fi
     if dkms status 2>/dev/null | grep -q "$(uname -r).*installed"; then ok "Driver built for running kernel $(uname -r)"; else bad "Driver not built for kernel $(uname -r)"; fi
   fi
@@ -276,7 +285,7 @@ cmd_update_kernel() {
   local newest kver
   newest=$(ls -1 /boot/vmlinuz-* | sort -V | tail -n 1)
   kver=${newest#/boot/vmlinuz-}
-  if ! grep -qs '^0x14e4$' /sys/bus/pci/devices/*/vendor; then
+  if ! broadcom_wifi; then
     ok "Kernel $kver installed. Reboot when convenient."
   elif dkms status -k "$kver" 2>/dev/null | grep -q installed; then
     ok "Wi-Fi driver built for $kver. Reboot when convenient."

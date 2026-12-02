@@ -144,7 +144,11 @@ install_package() {
   log "Installing the Haint Blue package with the setup script"
   vmcp carrel-setup.sh "$DEB" keeper@127.0.0.1:/tmp/
   # Same path `carrel update` takes: the setup script's install, run as root from the admin account.
-  if vm "sudo cp /tmp/carrel-setup.sh /var/tmp/carrel-update.sh && sudo CARREL_DEB=/tmp/$(basename "$DEB") timeout 2700 bash /var/tmp/carrel-update.sh install" > "$OUT/install-package.log" 2>&1; then
+  # Broadcom's Wi-Fi driver goes only on Macs with a Broadcom Wi-Fi chip, which a virtual
+  # machine never has: the fresh install pretends it has one (to check the driver installs
+  # and builds), the update from 1.4 checks the driver 1.4 put everywhere comes off again.
+  local wifi=none; [[ $SCENARIO == fresh ]] && wifi=broadcom
+  if vm "sudo cp /tmp/carrel-setup.sh /var/tmp/carrel-update.sh && sudo CARREL_DEB=/tmp/$(basename "$DEB") CARREL_WIFI_DRIVER=$wifi timeout 2700 bash /var/tmp/carrel-update.sh install" > "$OUT/install-package.log" 2>&1; then
     pass "Haint Blue $(cat VERSION) package installed"
   else
     flunk "Package install failed (see install-package.log)"
@@ -437,6 +441,16 @@ if [[ $SCENARIO == migrate ]]; then
 fi
 
 install_package || { cp "$WORK/serial.log" "$OUT/"; exit 1; }
+if [[ $SCENARIO == fresh ]]; then
+  if vm "apt-mark showmanual" | grep -qx broadcom-sta-dkms && vm "ls /lib/modules/\$(uname -r)/updates/dkms/" | grep -q 'wl\.ko'; then
+    pass "Broadcom Wi-Fi driver installed (kept) and built, on a Mac with a Broadcom chip"
+  else flunk "Broadcom Wi-Fi driver not installed or not built"; fi
+  if vm "bash /var/tmp/carrel-update.sh wifi-driver" | grep -qx none; then pass "Without a Broadcom chip, no Broadcom driver (this test machine)"; else flunk "Driver choice wrong"; fi
+else
+  if vm "dpkg-query -W -f='\${Status}' broadcom-sta-dkms 2>/dev/null" | grep -q 'ok installed'; then
+    flunk "Broadcom's driver still on a machine without a Broadcom chip"
+  else pass "Broadcom's driver (installed everywhere by 1.4) removed: no Broadcom chip here"; fi
+fi
 laptop_network
 reboot_and_film "pkg"
 first_start

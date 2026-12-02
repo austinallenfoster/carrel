@@ -11,7 +11,7 @@ Depends: sway, swaybg, greetd, dbus-user-session, libgl1-mesa-dri, libegl-mesa0,
  wireless-regdb, dnsmasq-base, ca-certificates, python3, python3-gi,
  gir1.2-gtk-3.0, gir1.2-webkit2-4.1, brightnessctl, brightness-udev, gammastep,
  plymouth, initramfs-tools, grub2-common, bluez, procps, unattended-upgrades,
- linux-headers-amd64, dkms, broadcom-sta-dkms, mbpfan, fdisk, cloud-guest-utils,
+ linux-headers-amd64, dkms, mbpfan, fdisk, cloud-guest-utils,
  systemd-timesyncd, libreoffice-writer, libreoffice-gtk3, libreoffice-style-colibre,
  libreoffice-style-sifr, hunspell-en-us
 Description: locked-down writerdeck: your writing apps and nothing else

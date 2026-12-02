@@ -22,7 +22,7 @@
 # the kernel headers match the kernel the installer puts on the Mac exactly. Security updates
 # arrive later, online, through unattended-upgrades.
 #
-# Needs: docker, xorriso, grub-efi-amd64-bin (grub-mkstandalone), curl, file. Run after
+# Needs: docker, xorriso, curl, file. Run after
 # tools/build-deb.sh. Downloads are kept in $WORK (default: build/iso) between runs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -62,6 +62,7 @@ rm -rf "$WORK/repo" "$WORK/wifi" "$WORK/udeb" "$WORK/hd-media" "$WORK/notices" "
 mkdir -p "$WORK/repo" "$WORK/wifi" "$WORK/udeb" "$WORK/hd-media" "$WORK/notices" "$WORK/ui"
 cp "$DEB" "$WORK/carrel.deb"
 cp iso/carrel-ui/src/carrel-screen.c "$WORK/carrel-screen.c"
+cp iso/grub-app-embedded.cfg "$WORK/grub-app-embedded.cfg"
 docker run --rm -e ABI="$abi" -e MIRROR="$MIRROR" -e HOST_UID="$(id -u)" \
   -v "$WORK:/work" debian:trixie bash -euo pipefail -c '
   rm -f /etc/apt/sources.list /etc/apt/sources.list.d/*
@@ -77,7 +78,7 @@ docker run --rm -e ABI="$abi" -e MIRROR="$MIRROR" -e HOST_UID="$(id -u)" \
   mkdir -p /tmp/state /work/repo/partial
   : > /tmp/state/status
   apt-get -qq -o Dir::State::status=/tmp/state/status -o Dir::Cache::archives=/work/repo/ \
-    -o APT::Install-Recommends=false --download-only -y install /work/carrel.deb "linux-headers-$ABI" >/dev/null
+    -o APT::Install-Recommends=false --download-only -y install /work/carrel.deb "linux-headers-$ABI" broadcom-sta-dkms >/dev/null
   rm -rf /work/repo/partial /work/repo/lock
   cp /work/carrel.deb "/work/repo/carrel_$(dpkg-deb -f /work/carrel.deb Version)_all.deb"
   # Broadcom'"'"'s driver goes in its own folder, with its license (from the package, unmodified).
@@ -87,6 +88,15 @@ docker run --rm -e ABI="$abi" -e MIRROR="$MIRROR" -e HOST_UID="$(id -u)" \
   for d in /work/repo /work/wifi; do
     (cd "$d" && dpkg-scanpackages --multiversion . /dev/null 2>/dev/null | gzip -9 > Packages.gz)
   done
+  # The driver isn'"'"'t a dependency of Haint Blue any more (it'"'"'s installed only on Macs with a
+  # Broadcom Wi-Fi chip), so check that the two folders alone can install and build it.
+  mkdir -p /tmp/off/lists/partial
+  printf "deb [trusted=yes] file:/work/repo ./\ndeb [trusted=yes] file:/work/wifi ./\n" > /tmp/off/offline.list
+  off=(-o Dir::Etc::SourceList=/dev/null -o Dir::Etc::SourceParts=/tmp/off -o Dir::State::Lists=/tmp/off/lists)
+  apt-get -qq "${off[@]}" update
+  apt-get -qq "${off[@]}" -s --no-install-recommends install /work/carrel.deb broadcom-sta-dkms "linux-headers-$ABI" >/dev/null \
+    || { echo "the image'"'"'s package folders can'"'"'t install the Wi-Fi driver"; exit 1; }
+  echo "Wi-Fi driver installable from the image'"'"'s folders"
   # Every package'"'"'s name, version and source package, for the open-source notices.
   for f in /work/repo/*.deb /work/wifi/*.deb; do
     dpkg-deb -f "$f" Package Version Source | paste -sd"|"
@@ -108,14 +118,20 @@ docker run --rm -e ABI="$abi" -e MIRROR="$MIRROR" -e HOST_UID="$(id -u)" \
   done
   # The install screen (iso/carrel-ui): carrel-screen, built here against the release'"'"'s own
   # C library, libpng and zlib, statically, so it runs inside the installer as it is.
-  apt-get -qq install -y --no-install-recommends gcc libc6-dev libpng-dev zlib1g-dev >/dev/null 2>&1
+  apt-get -qq install -y --no-install-recommends gcc libc6-dev libpng-dev zlib1g-dev grub-efi-amd64-bin grub-common >/dev/null 2>&1
+  # The Mac app'"'"'s boot loader and the boot menu'"'"'s font, from the same Debian release (so the
+  # image'"'"'s source bundle covers them; the build machine'"'"'s own GRUB may be another distribution'"'"'s).
+  grub-mkstandalone -O x86_64-efi -o /work/ui/BOOTX64.EFI \
+    --modules="part_gpt part_msdos fat search search_label normal configfile linux all_video efi_gop efi_uga echo halt gfxterm gfxmenu png font test" \
+    "boot/grub/grub.cfg=/work/grub-app-embedded.cfg"
+  cp /usr/share/grub/unicode.pf2 /work/ui/unicode.pf2
   gcc -O2 -Wall -static -o /work/ui/carrel-screen /work/carrel-screen.c -lpng16 -lz -lm 2>&1 \
     | grep -v "statically linked applications requires" || true
   [ -x /work/ui/carrel-screen ] || { echo "carrel-screen did not build"; exit 1; }
   # What went into it, for the notices and the source bundle.
-  dpkg-query -W -f "Package: \${Package}\nVersion: \${Version}\nSource: \${source:Package} (\${source:Version})\n\n" libc6-dev libpng-dev zlib1g-dev \
+  dpkg-query -W -f "Package: \${Package}\nVersion: \${Version}\nSource: \${source:Package} (\${source:Version})\n\n" libc6-dev libpng-dev zlib1g-dev grub-efi-amd64-bin grub-common \
     | gzip -9 > /work/ui/Packages-ui.gz
-  dpkg-query -W -f "\${Package}|\${Version}|\${source:Package}\n" libc6-dev libpng-dev zlib1g-dev >> /work/notices/packages.txt
+  dpkg-query -W -f "\${Package}|\${Version}|\${source:Package}\n" libc6-dev libpng-dev zlib1g-dev grub-efi-amd64-bin grub-common >> /work/notices/packages.txt
   sort -u -o /work/notices/packages.txt /work/notices/packages.txt
   echo "install screen: carrel-screen $(du -h /work/ui/carrel-screen | cut -f1)"
   chown -R "$HOST_UID" /work/repo /work/wifi /work/notices /work/udeb /work/hd-media /work/ui
@@ -138,8 +154,8 @@ log "Open-source notices"
 echo "$(wc -l < "$WORK/notices/packages.txt") packages listed"
 
 # The boot menu's font (GRUB's Unifont), for the paper theme.
-FONT=$(ls /usr/share/grub/unicode.pf2 2>/dev/null || true)
-[[ -n $FONT ]] || die "no GRUB font (/usr/share/grub/unicode.pf2): install grub-common"
+FONT=$WORK/ui/unicode.pf2   # Debian's, from the container above
+[[ -s $FONT ]] || die "no GRUB font from the Debian container"
 
 # Haint Blue's install screen from the installer's first moments: an extra piece for the
 # installer's own start-up (iso/carrel-ui/early.sh, with carrel-screen and its pictures),
@@ -207,9 +223,7 @@ echo "$(du -h "$out" | cut -f1)  $out"
 log "carrel-mac-payload-$V.tar.gz"
 p=$WORK/payload
 rm -rf "$p"; mkdir -p "$p/EFI/BOOT" "$p/boot/grub" "$p/install"
-grub-mkstandalone -O x86_64-efi -o "$p/EFI/BOOT/BOOTX64.EFI" \
-  --modules="part_gpt part_msdos fat search search_label normal configfile linux all_video efi_gop efi_uga echo halt gfxterm gfxmenu png font test" \
-  "boot/grub/grub.cfg=iso/grub-app-embedded.cfg"
+cp "$WORK/ui/BOOTX64.EFI" "$p/EFI/BOOT/BOOTX64.EFI"
 cp iso/grub-app.cfg "$p/boot/grub/grub.cfg"
 cp -R iso/grub-theme "$p/boot/grub/carrel"
 cp "$FONT" "$p/boot/grub/carrel/font.pf2"

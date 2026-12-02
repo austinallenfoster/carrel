@@ -1,14 +1,15 @@
 name: Mac app
 # A change to the Mac app alone (macapp/): rebuild Install-Haint-Blue-<version>.dmg against the
-# installer image already published with that version, self-test it on a Mac, and replace the
-# app on the release. The image itself isn't rebuilt, so copies people already downloaded
-# (and the app's built-in fingerprint) still match.
+# installer image already stored in R2 for that version, self-test it on a Mac, and replace the
+# app in R2 (releases/v<v>/, and latest/ when that version is a final release). The image itself
+# isn't rebuilt, so copies people already downloaded (and the app's built-in fingerprint) still
+# match. Needs the R2 secrets (see tools/r2-publish.sh).
 on:
   push:
     branches: [main, package, 'test/**']
     paths: ['macapp/**', '.github/workflows/macapp.yml']
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: macapp-${{ github.ref }}
   cancel-in-progress: true
@@ -17,32 +18,51 @@ jobs:
   macapp:
     runs-on: macos-15-intel
     timeout-minutes: 30
+    env:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
     steps:
       - uses: actions/checkout@v4
-      - name: The release's image fingerprint and installer files
+      - name: The image's fingerprint and installer files, from R2
+        id: get
         run: |
-          v=$(cat VERSION)
+          if [ -z "$R2_ACCOUNT_ID" ]; then
+            echo "::warning::R2 isn't set up, so the Mac app can't be rebuilt against a stored image here (Haint Blue CI still builds and tests it with each full build)."
+            echo "go=no" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          v=$(cat VERSION); ep="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
           mkdir -p dist
-          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/v$v"
-          curl -fsSL "$base/SHA256SUMS" -o SHA256SUMS.release
+          aws s3 cp "s3://haintblue-downloads/releases/v$v/SHA256SUMS" SHA256SUMS.release --endpoint-url "$ep" --only-show-errors
           grep " carrel-os-$v.iso\$" SHA256SUMS.release > "dist/carrel-os-$v.iso.sha256"
-          curl -fsSL "$base/carrel-mac-payload-$v.tar.gz" -o "dist/carrel-mac-payload-$v.tar.gz"
+          aws s3 cp "s3://haintblue-downloads/releases/v$v/carrel-mac-payload-$v.tar.gz" dist/ --endpoint-url "$ep" --only-show-errors
           # The payload must be the one listed with that image.
           ( cd dist && grep " carrel-mac-payload-$v.tar.gz\$" ../SHA256SUMS.release | shasum -a 256 -c - )
+          echo "go=yes" >> "$GITHUB_OUTPUT"
       - name: Build and self-test the Mac app
+        if: steps.get.outputs.go == 'yes'
         run: tools/build-macapp.sh
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.get.outputs.go == 'yes'
         with:
           name: macapp-screens
           path: build/macapp/screens
-      - name: Replace the app on the release
+      - name: Replace the app in R2
+        if: steps.get.outputs.go == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          v=$(cat VERSION)
+          v=$(cat VERSION); ep="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
           new=$(cd dist && shasum -a 256 "Install-Haint-Blue-$v.dmg")
           grep -v " Install-Haint-Blue-$v.dmg\$" SHA256SUMS.release > SHA256SUMS
           echo "$new" >> SHA256SUMS
-          gh release upload "v$v" "dist/Install-Haint-Blue-$v.dmg" SHA256SUMS --clobber
+          aws s3 cp "dist/Install-Haint-Blue-$v.dmg" "s3://haintblue-downloads/releases/v$v/Install-Haint-Blue-$v.dmg" --endpoint-url "$ep" --only-show-errors
+          aws s3 cp SHA256SUMS "s3://haintblue-downloads/releases/v$v/SHA256SUMS" --endpoint-url "$ep" --only-show-errors
+          # A final release's app is also the latest one.
+          if [ "$(gh release view "v$v" -R "$GITHUB_REPOSITORY" --json isPrerelease --jq .isPrerelease 2>/dev/null)" = false ]; then
+            aws s3 cp "dist/Install-Haint-Blue-$v.dmg" "s3://haintblue-downloads/latest/Install-Haint-Blue.dmg" --endpoint-url "$ep" --only-show-errors
+          fi
           cat SHA256SUMS

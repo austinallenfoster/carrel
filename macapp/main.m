@@ -1,6 +1,8 @@
 // Install Haint Blue: a small Mac app that turns this Mac into a Haint Blue.
 //
-// It checks the Mac, downloads the Haint Blue installer image, makes room for it on the
+// It checks the Mac, downloads the Haint Blue installer image (haintblue.app hands out a
+// short-lived download link for it; the app checks what arrives against the image's SHA-256,
+// built into the app), makes room for it on the
 // Mac's own drive (a FAT32 partition named CARRELINST, made by carrel-mac-helper with
 // the administrator password), and explains the one restart (holding Option). From there
 // the Haint Blue installer replaces macOS. Nothing is erased until the person confirms again
@@ -11,7 +13,10 @@
 #import <Cocoa/Cocoa.h>
 #import <CommonCrypto/CommonDigest.h>
 
-static NSString *const kRepo = @"https://github.com/austinallenfoster/haint-blue/releases/download";
+// Where the app asks for the image's download link: GET <this>?v=<version> answers
+// {"url": "https://..."} (a short-lived signed link) or {"error": "words for the person"}.
+// Info.plist's CarrelImageAPI can point it elsewhere for testing.
+static NSString *const kImageAPI = @"https://haintblue.app/api/image";
 
 typedef NS_ENUM(NSInteger, Stage) { StageWelcome, StageChecking, StageProblem, StageWarning,
     StageDownloading, StageVerifying, StagePreparing, StageDone, StageError };
@@ -223,11 +228,35 @@ typedef NS_ENUM(NSInteger, Stage) { StageWelcome, StageChecking, StageProblem, S
     [self show:StageDownloading title:@"Downloading Haint Blue…" body:@"Starting the download." primary:nil secondary:@"Cancel"];
     self.bar.doubleValue = 0;
     if ([[NSFileManager defaultManager] fileExistsAtPath:self.isoPath]) { [self verify]; return; }
-    NSURL *url = [NSURL URLWithString:[NSString stringWithFormat:@"%@/v%@/carrel-os-%@.iso", kRepo, self.version, self.version]];
-    self.session = [NSURLSession sessionWithConfiguration:[NSURLSessionConfiguration defaultSessionConfiguration]
-                                                 delegate:self delegateQueue:[NSOperationQueue mainQueue]];
-    self.task = [self.session downloadTaskWithURL:url];
-    [self.task resume];
+    // First the download link, from haintblue.app; then the image itself.
+    NSString *api = [NSBundle mainBundle].infoDictionary[@"CarrelImageAPI"] ?: kImageAPI;
+    NSURLComponents *q = [NSURLComponents componentsWithString:api];
+    q.queryItems = @[[NSURLQueryItem queryItemWithName:@"v" value:self.version]];
+    NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:q.URL
+                                                       cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:30];
+    [req setValue:@"application/json" forHTTPHeaderField:@"Accept"];
+    NSURLSessionDataTask *ask = [[NSURLSession sharedSession] dataTaskWithRequest:req
+        completionHandler:^(NSData *data, NSURLResponse *resp, NSError *err) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (self.stage != StageDownloading) return;          // cancelled meanwhile
+            if (err) { [self fail:[NSString stringWithFormat:@"Couldn't reach haintblue.app: %@ Check the internet connection and try again.", err.localizedDescription]]; return; }
+            NSInteger code = [resp isKindOfClass:[NSHTTPURLResponse class]] ? ((NSHTTPURLResponse *)resp).statusCode : 0;
+            id json = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
+            NSDictionary *d = [json isKindOfClass:[NSDictionary class]] ? json : nil;
+            id link = d[@"url"], words = d[@"error"];
+            NSURL *url = [link isKindOfClass:[NSString class]] ? [NSURL URLWithString:link] : nil;
+            if (code != 200 || ![url.scheme isEqualToString:@"https"]) {
+                NSString *why = [words isKindOfClass:[NSString class]] && [words length] ? words
+                    : [NSString stringWithFormat:@"haintblue.app didn't give a download link (error %ld). Try again in a little while.", (long)code];
+                [self fail:why]; return;
+            }
+            self.session = [NSURLSession sessionWithConfiguration:[NSURLSessionConfiguration defaultSessionConfiguration]
+                                                         delegate:self delegateQueue:[NSOperationQueue mainQueue]];
+            self.task = [self.session downloadTaskWithURL:url];
+            [self.task resume];
+        });
+    }];
+    [ask resume];
 }
 
 - (void)URLSession:(NSURLSession *)s downloadTask:(NSURLSessionDownloadTask *)t didWriteData:(int64_t)w

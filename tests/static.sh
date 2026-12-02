@@ -25,6 +25,16 @@ for f in iso/carrel/*.sh iso/carrel-ui/*.sh; do check sh -n "$f"; done
 check shellcheck -s sh -S warning -e SC1091 iso/carrel/*.sh iso/carrel-ui/*.sh
 check grep -q 'preseed/late_command string sh /cdrom/carrel/late.sh' iso/preseed.cfg
 check tests/ui-watch.sh
+# Broadcom's Wi-Fi driver only for a Broadcom Wi-Fi chip (not Broadcom's Ethernet or card reader).
+wifi_case() {   # expected, then vendor:class pairs of a pretend machine
+  local want=$1 root d i=0; shift
+  root=$(mktemp -d)
+  for d in "$@"; do mkdir -p "$root/bus/pci/devices/$i"; echo "${d%%:*}" > "$root/bus/pci/devices/$i/vendor"; echo "${d##*:}" > "$root/bus/pci/devices/$i/class"; i=$((i + 1)); done
+  [[ $(CARREL_SYSFS=$root bash carrel-setup.sh wifi-driver) == "$want" ]]; local rc=$?; rm -rf "$root"; return $rc
+}
+check wifi_case broadcom 0x8086:0x060000 0x14e4:0x028000        # MacBook Air: Broadcom Wi-Fi
+check wifi_case none 0x14e4:0x020000 0x14e4:0x088000 0x8086:0x030000   # Broadcom Ethernet and card reader only
+check wifi_case none 0x1af4:0x010000                             # a virtual machine
 check tests/look-test.sh   # the look add-on on a Docs-shaped page (skips without a browser)
 # The signed add-on the package ships must be the add-on in assets/paper-ext (re-sign it with
 # tools/pack-paper.sh after any change there, and raise its version).
