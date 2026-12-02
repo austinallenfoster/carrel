@@ -25,7 +25,7 @@ fi
 export AWS_DEFAULT_REGION=auto
 # R2 doesn't take every checksum header newer AWS tools send by default.
 export AWS_REQUEST_CHECKSUM_CALCULATION=when_required AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
-EP=(--endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com")
+EP=(--endpoint-url "$("$(dirname "$0")/r2-endpoint.sh")")
 
 files=("Install-Haint-Blue-$V.dmg" "carrel-os-$V.iso" "carrel-mac-payload-$V.tar.gz")
 for f in "${files[@]}"; do [[ -f $DIR/$f ]] || { echo "missing $DIR/$f" >&2; exit 1; }; done
