@@ -14,7 +14,7 @@ bad()  { echo "FAIL  $*"; fails=$((fails + 1)); }
 export DEBIAN_FRONTEND=noninteractive
 apt-get -qq update && apt-get -qq install -y --no-install-recommends libreoffice-writer libreoffice-gtk3 \
   libreoffice-style-colibre libreoffice-style-sifr hunspell-en-us python3 python3-uno xvfb xauth \
-  imagemagick fonts-dejavu-core fonts-liberation2 dbus-x11 procps sway grim >/dev/null || { echo "apt failed"; exit 1; }
+  imagemagick fonts-dejavu-core fonts-liberation2 dbus-x11 procps sway grim wlrctl >/dev/null || { echo "apt failed"; exit 1; }
 soffice --version | tee "$OUT/version.txt"
 install -m 0644 "$SRC/package/usr/lib/libreoffice/share/registry/haint-blue.xcd" /usr/lib/libreoffice/share/registry/
 mkdir -p /var/lib/carrel
@@ -105,7 +105,11 @@ WD=$(cd "$XR" && for f in wayland-[0-9]*; do [[ $f == *.lock ]] || echo "$f"; do
 [[ -n $SOCK && -n $WD ]] && ok "sway running headless" || bad "sway didn't start (sway.log)"
 asw() { su writer -c "XDG_RUNTIME_DIR=$XR SWAYSOCK=$SOCK WAYLAND_DISPLAY=$WD $*"; }
 shot() { asw "grim /tmp/$1.png"; cp "/tmp/$1.png" "$OUT/"; }
-click() { asw "swaymsg seat seat0 cursor set $1 $2" >/dev/null; sleep 0.3; asw "swaymsg seat seat0 cursor press button1" >/dev/null; asw "swaymsg seat seat0 cursor release button1" >/dev/null; }
+# A click, from a virtual mouse (the headless screen has none of its own).
+click() { asw "swaymsg seat seat0 cursor set $1 $2" >/dev/null; sleep 0.3
+          asw "wlrctl pointer move 0 0" >/dev/null 2>&1; sleep 0.3
+          asw "swaymsg seat seat0 cursor set $1 $2" >/dev/null; sleep 0.3
+          asw "wlrctl pointer click left" > "$OUT/click.log" 2>&1; }
 tree() { asw "swaymsg -t get_tree" > "$OUT/$1.json"; python3 - "$OUT/$1.json" <<'PY'
 import json, sys
 def walk(n, out):
