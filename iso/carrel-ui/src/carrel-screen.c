@@ -55,6 +55,16 @@ static int have_tio;
 static volatile sig_atomic_t stop;
 static const char *imgdir;
 
+/* A line for the log, and for the serial port too where there is one (the test machines read
+ * it; a Mac has none). */
+static void say(const char *fmt, ...) {
+  char line[256];
+  va_list ap; va_start(ap, fmt); vsnprintf(line, sizeof line, fmt, ap); va_end(ap);
+  printf("carrel-screen: %s\n", line); fflush(stdout);
+  int f = open("/dev/ttyS0", O_WRONLY | O_NOCTTY | O_NONBLOCK);
+  if (f >= 0) { dprintf(f, "carrel-screen: %s\r\n", line); close(f); }
+}
+
 static void die(const char *fmt, ...) {
   va_list ap; va_start(ap, fmt);
   fprintf(stderr, "carrel-screen: "); vfprintf(stderr, fmt, ap); fprintf(stderr, "\n");
@@ -233,7 +243,7 @@ static void fb_check(void) {
   if (stat("/dev/fb0", &st) != 0) return;
   if (st.st_rdev == fbstat.st_rdev && st.st_ino == fbstat.st_ino) return;
   if (fb_open(1) == 0) {
-    printf("carrel-screen: new frame buffer %dx%d\n", W, H); fflush(stdout);
+    say("new frame buffer %dx%d", W, H);
     draw_all();
   }
 }
@@ -244,11 +254,21 @@ static void fb_check(void) {
  * the installer's own questions, this has already quit. */
 static void keep_vt(void) {
   struct vt_stat vs;
-  if (ioctl(tty, VT_GETSTATE, &vs) != 0 || vs.v_active == OWN_VT) return;
-  if (ioctl(tty, VT_ACTIVATE, OWN_VT) == 0 && ioctl(tty, VT_WAITACTIVE, OWN_VT) == 0) {
+  if (ioctl(tty, VT_GETSTATE, &vs) == 0 && vs.v_active != OWN_VT) {
+    if (ioctl(tty, VT_ACTIVATE, OWN_VT) == 0 && ioctl(tty, VT_WAITACTIVE, OWN_VT) == 0) {
+      ioctl(tty, KDSETMODE, KD_GRAPHICS);
+      draw_all();
+      say("took the screen back from tty%u", vs.v_active);
+    }
+    return;
+  }
+  /* The installer's own screen writes to whichever console is in front (/dev/tty0), which
+   * is this one, and setting up its keyboard or font there can switch it back to text. */
+  int m = KD_GRAPHICS;
+  if (ioctl(tty, KDGETMODE, &m) == 0 && m != KD_GRAPHICS) {
     ioctl(tty, KDSETMODE, KD_GRAPHICS);
     draw_all();
-    printf("carrel-screen: took the screen back from tty%u\n", vs.v_active); fflush(stdout);
+    say("back to graphics after a switch to text");
   }
 }
 
@@ -272,7 +292,7 @@ static int run(const char *cmdfile, const char *keyfile) {
   ioctl(tty, KDSETMODE, KD_GRAPHICS);
   tcflush(tty, TCIFLUSH);
   draw_all();
-  printf("carrel-screen: ready %dx%d, %u bits per pixel, scale %d\n", W, H, vi.bits_per_pixel, S);
+  say("ready %dx%d, %u bits per pixel, scale %d", W, H, vi.bits_per_pixel, S);
   fflush(stdout);
 
   off_t done = 0;
@@ -316,9 +336,9 @@ static int run(const char *cmdfile, const char *keyfile) {
   /* Once the install is done, the installer ends everything with a signal before the
    * restart: leave the screen as it is (still in graphics mode, so nothing the system prints
    * on its way down shows), and the Mac restarts from Haint Blue's finished screen. */
-  if (final_screen && stop == 2) { printf("carrel-screen: left up for the restart\n"); return 0; }
+  if (final_screen && stop == 2) { say("left up for the restart"); return 0; }
   restore();
-  printf("carrel-screen: done\n");
+  say(stop == 2 ? "stopped by a signal" : "done");
   return 0;
 }
 
