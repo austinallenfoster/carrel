@@ -196,7 +196,7 @@ cmd_doctor() {
   if [[ -f /etc/NetworkManager/dnsmasq.d/carrel-no-pictures.conf ]]; then
     if getent ahostsv4 encrypted-tbn0.gstatic.com 2>/dev/null | grep -q '^0\.0\.0\.0'; then ok "Internet pictures blocked"; else bad "Picture block configured but not active (reboot, or check NetworkManager)"; fi
   fi
-  ok "Paper mode: currently $(cat "$STATE/paper-mode" 2>/dev/null || echo off)"
+  ok "Look: $(cat "$STATE/look" 2>/dev/null || echo haint), focus mode $(cat "$STATE/focus" 2>/dev/null || echo on)"
   if command -v bluetoothctl >/dev/null && timeout 5 bluetoothctl list 2>/dev/null | grep -q Controller; then
     ok "Bluetooth adapter found (pair keyboards from the panel)"
   else

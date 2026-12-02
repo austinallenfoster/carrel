@@ -168,6 +168,9 @@ first_start() {
   writer_sway "'[app_id=\"io.carrel.panel\"] kill'" >/dev/null 2>&1 || true
   sleep 60                              # Docs opens and the add-ons install
   shot "pkg-desktop"
+  # The Haint look on Google's sign-in page: its white comes out as paper (#F6F4EF).
+  local paper; paper=$(convert "$OUT/pkg-desktop.png" -crop 1280x770+0+30 -depth 8 txt:- 2>/dev/null | grep -c '#F6F4EF' || true)
+  if (( ${paper:-0} > 40000 )); then pass "Haint look on the sign-in page ($paper paper pixels)"; else flunk "No Haint look on the sign-in page (see pkg-desktop.png)"; fi
 }
 
 # The other app: Cmd+Tab's command, then what the lock blocked on Word's way to Microsoft's sign-in.
@@ -193,7 +196,7 @@ PY2
     pass "Word's screen is showing"; else flunk "Word's screen isn't showing"; fi
   if grep -q '"app_id": "chrome-docs.google.com' <<<"$tree"; then pass "Docs still open behind it"; else flunk "Docs closed when switching"; fi
   if vm "pgrep -u writer -f 'chromium.*--user-data-dir=/home/writer/.config/carrel-word' >/dev/null"; then pass "Word runs in its own browser profile"; else flunk "Word not in its own profile"; fi
-  if vm "sudo test -d /home/writer/.config/carrel-word/Default/Extensions/ehcgponipmpiacffpejjhfacobbbnkoi/1.2_0"; then pass "Paper-mode add-on 1.2 installed for Word"; else flunk "Paper-mode add-on 1.2 not installed for Word"; fi
+  if vm "sudo test -d /home/writer/.config/carrel-word/Default/Extensions/ehcgponipmpiacffpejjhfacobbbnkoi/1.3_0"; then pass "Look add-on 1.3 installed for Word"; else flunk "Look add-on 1.3 not installed for Word"; fi
   vm "sudo cat /var/lib/carrel/blocked.json" > "$OUT/blocked-word-signin.json" 2>/dev/null || true
   log "Blocked on the way to Word's sign-in: $(tr -d '\n' < "$OUT/blocked-word-signin.json" | head -c 600)"
   # The blocked-sites log: open a page the lock refuses, and look for it in the log.
@@ -276,7 +279,8 @@ PY
   if vm "pgrep -u writer -x swaynag >/dev/null"; then flunk "sway is showing an error bar (config errors?)"; else pass "No sway error bar"; fi
   if vm "curl -fsS -H 'X-Writerdeck: 1' http://127.0.0.1:8099/api/status" > "$OUT/panel-status.json" 2>/dev/null; then pass "Panel answers on 127.0.0.1:8099"; else flunk "Panel not answering"; fi
   if vm "curl -fsS http://127.0.0.1:8099/paper-update.xml | grep -q ehcgponipmpiacffpejjhfacobbbnkoi"; then pass "Paper-mode add-on served"; else flunk "Paper-mode add-on not served"; fi
-  if vm "cat /var/lib/carrel/paper-mode" 2>/dev/null | grep -qx on; then pass "Paper mode on at startup"; else flunk "Paper mode not on at startup"; fi
+  vm "curl -fsS -H 'X-Writerdeck: 1' http://127.0.0.1:8099/api/look" > "$OUT/look.json" 2>&1 || true
+  if grep -q '"look": "haint"' "$OUT/look.json" && grep -q '"focus": true' "$OUT/look.json"; then pass "Haint look and focus mode on from the start"; else flunk "Look not Haint with focus mode (see look.json)"; fi
   if vm "test -f /etc/chromium/policies/managed/carrel.json && python3 -c 'import json; json.load(open(\"/etc/chromium/policies/managed/carrel.json\"))'"; then pass "Browser lock in place"; else flunk "Browser lock missing or broken"; fi
   if vm "getent ahostsv4 lh3.googleusercontent.com" 2>/dev/null | grep -q '^0\.0\.0\.0'; then pass "Internet pictures blocked"; else flunk "Picture block not active"; fi
   if vm "grep -q 'Theme=carrel' /etc/plymouth/plymouthd.conf && grep -qw splash /proc/cmdline"; then pass "Boot screen set up"; else flunk "Boot screen not set up"; fi

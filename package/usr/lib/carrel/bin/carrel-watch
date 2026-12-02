@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs inside the writer's session.
-#  * Keeps the warm screen tint in step with paper mode.
+#  * Keeps the warm screen tint in step with the Paper look.
 #  * Applies the trackpad settings from the panel (at start, and when they change).
 #  * Opens the Wi-Fi login window when a network wants you to log in first
 #    (once per network, or again when you press the button in the panel).

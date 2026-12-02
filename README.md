@@ -14,7 +14,7 @@ It's one setup script that runs on a fresh Debian Linux install. Your writing st
 - **Docs and Word, side by side.** ⌘Tab (or their icons in the top bar) switches between them. Each app keeps its own screen, so switching back finds it exactly as you left it.
 - **Only those.** The browser can open Google Docs, Word for the web, OneDrive and the two sign-in pages, and nothing else. Sheets, Slides, Excel, PowerPoint, Outlook, Teams, Copilot and every other site are blocked.
 - **No pictures from the internet:** none in Google Docs, and no image search in Word.
-- **Paper mode:** a warm tint plus grayscale pages for an E Ink feel. It's on by default; toggle it with ⌘⌥E.
+- **The Haint look and focus mode:** Docs and Word on paper-toned pages in Haint Blue's colors, with the menus and toolbars out of the way (a little ghost at the bottom right brings them back). Both are on from the start; the welcome steps ask about focus mode, and Settings switches between the Haint, Paper (grayscale, warm screen) and Color looks. ⌘⌥E switches the look. Your documents keep their own fonts and colors.
 - **A small panel** (⌘⌥W, or click the top bar):
   - Wi-Fi, including public Wi-Fi login pages
   - Bluetooth keyboards, mice and trackpads
@@ -86,7 +86,7 @@ The keyholder can also do it from **Haint Blue maintenance** in the boot menu wi
 The other keyholder commands are:
 - `sudo carrel doctor`: a health check
 - `sudo carrel update-kernel`: installs held-back kernel updates
-- `sudo carrel apply`: re-applies the settings after the keyholder edits `/etc/carrel/carrel.conf` (which apps, extra allowed sites, picture blocking, Mac or PC keyboard, paper mode at startup)
+- `sudo carrel apply`: re-applies the settings after the keyholder edits `/etc/carrel/carrel.conf` (which apps, extra allowed sites, picture blocking, Mac or PC keyboard, the starting look and focus mode)
 - `sudo carrel blocked`: pages the lock refused lately, to fine-tune what an app may open
 
 Only want Docs (or only Word)? The keyholder sets `APPS="docs"` in `/etc/carrel/carrel.conf` and runs `sudo carrel apply`. The other app disappears from the switcher.

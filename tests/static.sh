@@ -25,6 +25,7 @@ for f in iso/carrel/*.sh iso/carrel-ui/*.sh; do check sh -n "$f"; done
 check shellcheck -s sh -S warning -e SC1091 iso/carrel/*.sh iso/carrel-ui/*.sh
 check grep -q 'preseed/late_command string sh /cdrom/carrel/late.sh' iso/preseed.cfg
 check tests/ui-watch.sh
+check tests/look-test.sh   # the look add-on on a Docs-shaped page (skips without a browser)
 if [[ -f /usr/include/png.h ]]; then   # the install screen draws (built as tools/build-iso.sh does)
   check gcc -O2 -Wall -Werror -o "${TMPDIR:-/tmp}/carrel-screen" iso/carrel-ui/src/carrel-screen.c -lpng16 -lz -lm
   for c in q c "s:apps p:60"; do

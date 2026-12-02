@@ -75,7 +75,7 @@
   <button data-tab="wifi">Wi-Fi</button><button data-tab="bluetooth">Bluetooth</button><button data-tab="settings">Settings</button><button data-tab="apps">Apps</button><button data-tab="keyholder">Keyholder</button><button data-tab="shortcuts">Shortcuts</button>
 </nav>
 <nav class="steps" id="steps" hidden>
-  <span data-step="0">1 · Wi-Fi</span><span data-step="1">2 · Time zone</span><span data-step="2">3 · Writing app</span>
+  <span data-step="0">1 · Wi-Fi</span><span data-step="1">2 · Time zone</span><span data-step="2">3 · Writing app</span><span data-step="3">4 · Focus</span>
 </nav>
 <main>
 <div id="tab-wifi">
@@ -96,6 +96,14 @@
   Only keyboards, mice and trackpads can connect.</p>
 </div>
 <div id="tab-settings" hidden>
+  <section id="looksec">
+    <h2><span>How Docs and Word look</span></h2>
+    <div class="seg" id="lookseg"><button data-look="haint">Haint</button><button data-look="paper">Paper</button><button data-look="color">Color</button></div>
+    <p class="meta wrap" id="lookhint"></p>
+    <h2><span>Focus mode</span></h2>
+    <div class="seg" id="focusseg"><button data-focus="true">On: just the page</button><button data-focus="false">Off: Docs and Word as usual</button></div>
+    <p class="meta wrap">In focus mode, the little ghost at the bottom right of the page brings the toolbar back when you need it. <kbd>⌘</kbd><kbd>⌥</kbd><kbd>E</kbd> switches the look.</p>
+  </section>
   <section id="clocksec">
     <h2><span>Time zone</span></h2>
     <div class="status" id="tzstatus">Checking…</div>
@@ -125,6 +133,13 @@
     <div class="status"><b>Welcome to Haint Blue.</b> Which do you write in most? It opens every time you turn Haint Blue on.
       You can switch any time with <kbd>⌘</kbd><kbd>Tab</kbd> or the names in the top bar.</div>
     <div class="choices" id="choices"></div>
+  </section>
+  <section id="welcomefocus" hidden>
+    <div class="status"><b>One last thing: how should Docs and Word look?</b> You can change this any time in Settings.</div>
+    <div class="choices">
+      <button class="primary" id="pickfocus">Focus mode<small>Just the page. Menus and toolbars stay out of the way until you tap the ghost.</small></button>
+      <button id="pickregular">Regular<small>Docs and Word as they normally look.</small></button>
+    </div>
   </section>
   <section id="startpick">
     <h2><span>Open at power-on</span></h2>
@@ -182,7 +197,7 @@
     <h2><span>Haint Blue</span></h2>
     <table class="keys">
       <tr><td><kbd>⌘</kbd><kbd>⌥</kbd><kbd>W</kbd></td><td>Open or close this panel (Wi-Fi, Bluetooth, shortcuts)</td></tr>
-      <tr><td><kbd>⌘</kbd><kbd>⌥</kbd><kbd>E</kbd></td><td>Paper mode on or off</td></tr>
+      <tr><td><kbd>⌘</kbd><kbd>⌥</kbd><kbd>E</kbd></td><td>Next look: Haint, Paper, Color</td></tr>
       <tr class="multi"><td><kbd>⌘</kbd><kbd>Tab</kbd></td><td>Switch to your other writing app (or click its name in the top bar)</td></tr>
       <tr><td><kbd>Esc</kbd></td><td>Close this panel</td></tr>
       <tr><td><kbd>⌘</kbd><kbd>W</kbd></td><td>Close the document and go back to the app's home page (it reopens by itself)</td></tr>
@@ -232,7 +247,7 @@
 </main>
 <div class="stepnav" id="stepnav" hidden><button id="stepback">Back</button><button class="primary" id="stepnext">Next</button></div>
 <div class="msg" id="msg"></div>
-<footer><span>Esc closes this panel</span><span><button id="paper">Paper mode: off</button> <button id="restart">Restart</button> <button id="off">Shut down</button></span></footer>
+<footer><span>Esc closes this panel</span><span><button id="paper">Look: Haint</button> <button id="restart">Restart</button> <button id="off">Shut down</button></span></footer>
 
 <script>
 const HEADERS = { "X-Writerdeck": "1", "Content-Type": "application/json" };
@@ -382,24 +397,25 @@ function showTab(name) {
   $("tabs").hidden = false; $("steps").hidden = true; $("stepnav").hidden = true;
   $("welcome").hidden = true; $("welcomedone").hidden = true;
   $("startpick").hidden = false; $("blockedsec").hidden = false;
-  $("clocksec").hidden = false; $("trackpadsec").hidden = false;
+  $("clocksec").hidden = false; $("trackpadsec").hidden = false; $("looksec").hidden = false;
+  $("welcomefocus").hidden = true;
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
   msg("");
   if (name === "bluetooth") refreshBT();
   if (name === "apps") refreshApps();
-  if (name === "settings") { refreshTouchpad(); refreshTimezone(); }
+  if (name === "settings") { refreshTouchpad(); refreshTimezone(); refreshLook(); }
   if (name === "keyholder") { refreshKeyholder(); refreshUpdate(true); }
 }
 // First start, step by step.
 function showStep(i) {
   welcome = true; step = i;
-  const show = ["wifi", "settings", "apps"][i];
+  const show = ["wifi", "settings", "apps", "apps"][i];
   tab = show;
   for (const t of TABS) $("tab-" + t).hidden = t !== show;
-  $("tabs").hidden = true; $("steps").hidden = false; $("stepnav").hidden = i === 2;
+  $("tabs").hidden = true; $("steps").hidden = false; $("stepnav").hidden = i >= 2;
   document.querySelectorAll("nav.steps span").forEach((sp) => sp.classList.toggle("on", Number(sp.dataset.step) === i));
-  $("clocksec").hidden = false; $("trackpadsec").hidden = i === 1;
-  $("welcome").hidden = i !== 2; $("welcomedone").hidden = true;
+  $("clocksec").hidden = false; $("trackpadsec").hidden = i === 1; $("looksec").hidden = true;
+  $("welcome").hidden = i !== 2; $("welcomefocus").hidden = i !== 3; $("welcomedone").hidden = true;
   $("startpick").hidden = true; $("blockedsec").hidden = true;
   $("stepback").style.visibility = i === 0 ? "hidden" : "visible";
   msg("");
@@ -560,10 +576,7 @@ async function chooseApp(id) {
   const r = await api("/api/apps", { default: id });
   if (r && r.ok === false) { msg(r.error, true); return; }
   if (welcome) {
-    // Done: the app opens behind this; say what's next.
-    $("welcome").hidden = true;
-    $("welcomedone").hidden = false;
-    $("steps").hidden = true;
+    showStep(3);   // the app opens behind this; one last question
     return;
   }
   refreshApps();
@@ -696,15 +709,44 @@ function confirmButton(id, label, again, message, path) {
 }
 confirmButton("off", "Shut down", "Click again to shut down", "Shutting down… your writing is already saved online.", "/api/poweroff");
 confirmButton("restart", "Restart", "Click again to restart", "Restarting… your writing is already saved online.", "/api/reboot");
-async function refreshPaper() {
-  try { const p = await api("/api/paper"); $("paper").textContent = "Paper mode: " + (p.on ? "on" : "off"); } catch (e) {}
-}
-$("paper").onclick = async () => {
-  const p = await api("/api/paper");
-  await api("/api/paper", { on: !p.on });
-  refreshPaper();
+// ---- how Docs and Word look (the browser add-on draws it) and focus mode
+const LOOK_HINTS = {
+  haint: "Paper-toned pages in Haint Blue's colors. Your writing keeps its own fonts.",
+  paper: "Grayscale pages and a warm screen, easy on the eyes at night.",
+  color: "Docs and Word in their usual colors.",
 };
-refreshPaper();
+const LOOK_NAMES = { haint: "Haint", paper: "Paper", color: "Color" };
+function showLook(l) {
+  document.querySelectorAll("#lookseg button").forEach((b) => b.classList.toggle("on", b.dataset.look === l.look));
+  document.querySelectorAll("#focusseg button").forEach((b) => b.classList.toggle("on", b.dataset.focus === String(l.focus)));
+  $("lookhint").textContent = LOOK_HINTS[l.look] || "";
+  $("paper").textContent = "Look: " + (LOOK_NAMES[l.look] || l.look);
+}
+async function refreshLook() {
+  try { showLook(await api("/api/look")); } catch (e) {}
+}
+async function setLook(change) {
+  const r = await api("/api/look", change);
+  if (r && r.ok === false) { msg(r.error, true); return; }
+  showLook(r);
+}
+document.querySelectorAll("#lookseg button").forEach((b) => (b.onclick = () => setLook({ look: b.dataset.look })));
+document.querySelectorAll("#focusseg button").forEach((b) => (b.onclick = () => setLook({ focus: b.dataset.focus === "true" })));
+$("paper").onclick = async () => {
+  const order = ["haint", "paper", "color"];
+  let l = {};
+  try { l = await api("/api/look"); } catch (e) {}
+  await setLook({ look: order[(order.indexOf(l.look) + 1) % order.length] });
+};
+async function finishWelcome(focus) {
+  await setLook({ focus });
+  $("welcomefocus").hidden = true;
+  $("welcomedone").hidden = false;
+  $("steps").hidden = true;
+}
+$("pickfocus").onclick = () => finishWelcome(true);
+$("pickregular").onclick = () => finishWelcome(false);
+refreshLook();
 $("rescan").onclick = () => refreshNetworks(true);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") window.close(); });
 document.getElementById("close").addEventListener("click", () => window.close());

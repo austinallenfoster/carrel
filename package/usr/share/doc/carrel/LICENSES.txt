@@ -28,8 +28,8 @@ released under the MIT License (below). Source: https://github.com/austinallenfo
 The Haint Blue logo and the installer's words are set in Libre Caslon Display and Libre
 Caslon Text (copyright 2012 The Libre Caslon Display Authors and The Libre Caslon Text
 Project Authors), under the SIL Open Font License 1.1
-(https://openfontlicense.org). Only pictures made with them are on the Mac; the fonts
-themselves, with their license, are in the source (tools/logo/fonts).
+(https://openfontlicense.org). Libre Caslon Text itself ships inside the look add-on
+(paper.crx), with its license (fonts/OFL.txt); the source has both fonts (tools/logo/fonts).
 
 Debian
 ------
