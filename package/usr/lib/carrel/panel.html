@@ -71,7 +71,7 @@
   :root { --tile:#2a2824; --tile-hi:#33312c; }
   #date { color:var(--mut); font-size:13px; margin-top:2px; }
   .tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:6px 18px 4px; }
-  .tile { display:flex; align-items:center; gap:12px; text-align:left; min-height:62px; padding:10px 14px;
+  .tile { display:flex; align-items:center; gap:12px; text-align:left; min-height:56px; padding:9px 14px;
           border:0; border-radius:12px; background:var(--tile); color:var(--fg); }
   .tile:hover, .rows button:hover { background:var(--tile-hi); }
   .tile .ic { width:30px; height:30px; border-radius:15px; background:#3b3934; display:flex; align-items:center;
@@ -80,18 +80,25 @@
   .tile b { display:block; font-size:14px; font-weight:600; }
   .tile small { display:block; font-size:12.5px; color:var(--mut); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:170px; }
   .tile.on .ic { background:var(--acc); color:#13201f; }
-  .rows { margin:12px 18px 0; padding:0; list-style:none; background:var(--tile); border:0; border-radius:12px; overflow:hidden; max-height:none; }
+  .rows { margin:10px 18px 0; padding:0; list-style:none; background:var(--tile); border:0; border-radius:12px; overflow:hidden; max-height:none; }
   .rows li { padding:0; border-top:1px solid var(--line); }
   .rows li:first-child { border-top:0; }
-  .rows button { width:100%; display:flex; align-items:center; gap:10px; border:0; border-radius:0; padding:12px 14px;
+  .rows button { width:100%; display:flex; align-items:center; gap:10px; border:0; border-radius:0; padding:10px 14px;
                  background:transparent; font-size:14.5px; text-align:left; }
   .rows .lbl { flex:1; }
   .rows .val { color:var(--mut); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:220px; }
   .rows .chev { color:var(--mut); font-size:18px; line-height:1; }
+  .banner { display:flex; align-items:center; gap:12px; width:calc(100% - 36px); margin:6px 18px 4px; padding:12px 14px;
+            border:1px solid var(--acc); border-radius:12px; background:rgba(143,198,212,.10); text-align:left; }
+  .banner b { display:block; font-size:14px; } .banner small { display:block; color:var(--mut); font-size:12.5px; margin-top:1px; }
+  .banner > span:first-child { flex:1; }
+  .banner .bb { background:var(--acc); color:#13201f; border-radius:8px; padding:6px 12px; font-weight:600; font-size:13px; }
   nav.crumb { display:flex; align-items:center; gap:6px; padding:2px 12px 10px; border-bottom:1px solid var(--line); }
   nav.crumb button { border:0; font-size:14px; color:var(--acc); padding:4px 8px; }
   nav.crumb b { font-size:17px; font-weight:600; }
   footer button { background:var(--tile); border-color:transparent; }
+  footer button.link { background:transparent; padding:4px 0; color:var(--mut); }
+  footer button.link:hover { color:var(--fg); }
   kbd { font:12px/1 system-ui, sans-serif; border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:2px 6px; margin-right:2px; display:inline-block; }
 </style>
 </head>
@@ -102,10 +109,11 @@
   <button data-tab="wifi">Wi-Fi</button><button data-tab="bluetooth">Bluetooth</button><button data-tab="settings">Settings</button><button data-tab="apps">Apps</button><button data-tab="keyholder">Keyholder</button><button data-tab="shortcuts">Shortcuts</button>
 </nav>
 <nav class="steps" id="steps" hidden>
-  <span data-step="0">1 · Wi-Fi</span><span data-step="1">2 · Time zone</span><span data-step="2">3 · Writing app</span><span data-step="3">4 · Focus</span>
+  <span data-step="0">1 · Wi-Fi</span><span data-step="1">2 · Time zone</span><span data-step="2">3 · Writing app</span><span data-step="3">4 · Focus</span><span data-step="4">5 · Keyholder</span>
 </nav>
 <main>
 <div id="tab-home" hidden>
+  <button class="banner" id="updbanner" data-go="updates" hidden><span><b id="updbannertitle">An update is ready</b><small>Nothing installs until you press Update.</small></span><span class="bb">Update</span></button>
   <section class="tiles">
     <button class="tile" id="t-wifi" data-go="wifi"><span class="ic">&#xE001;</span><span><b>Wi-Fi</b><small id="tv-wifi">…</small></span></button>
     <button class="tile" id="t-focus"><span class="ic">&#xE000;</span><span><b>Focus mode</b><small id="tv-focus">…</small></span></button>
@@ -117,8 +125,8 @@
     <li><button data-go="apps"><span class="lbl">Writing apps</span><span class="val" id="rv-apps"></span><span class="chev">›</span></button></li>
     <li><button data-go="time"><span class="lbl">Time zone</span><span class="val" id="rv-time"></span><span class="chev">›</span></button></li>
     <li><button data-go="trackpad"><span class="lbl">Trackpad</span><span class="val" id="rv-trackpad"></span><span class="chev">›</span></button></li>
-    <li><button data-go="keyholder"><span class="lbl">Keyholder and updates</span><span class="val" id="rv-keyholder"></span><span class="chev">›</span></button></li>
-    <li><button data-go="shortcuts"><span class="lbl">Keyboard shortcuts</span><span class="val"></span><span class="chev">›</span></button></li>
+    <li><button data-go="updates"><span class="lbl">Updates</span><span class="val" id="rv-updates"></span><span class="chev">›</span></button></li>
+    <li><button data-go="keyholder"><span class="lbl">Keyholder</span><span class="val" id="rv-keyholder"></span><span class="chev">›</span></button></li>
   </ul>
 </div>
 <div id="tab-wifi">
@@ -169,8 +177,9 @@
 </div>
 <div id="tab-apps" hidden>
   <section id="welcomedone" hidden>
-    <div class="status"><b>All set.</b> Your writing app is opening. When you're ready, hand Haint Blue to your keyholder: they lock it from the <b>Keyholder</b> tab (<kbd>⌘</kbd><kbd>⌥</kbd><kbd>W</kbd> opens this panel).</div>
-    <div class="choices"><button class="primary" id="startwriting">Start writing</button></div>
+    <div class="status"><b>All set. Want someone to hold the key?</b> It's optional. A keyholder (a friend, a partner, a parent) chooses a password you won't know, and Haint Blue's writing-only rules stay put until they unlock them. Most people skip this; you can set it up any time from the panel.</div>
+    <div class="choices"><button class="primary" id="startwriting">Start writing<small>No keyholder for now.</small></button>
+      <button id="wantkeyholder">Set up a keyholder<small>Hand Haint Blue to them for a minute.</small></button></div>
   </section>
   <section id="welcome" hidden>
     <div class="status"><b>Welcome to Haint Blue.</b> Which do you write in most? It opens every time you turn Haint Blue on.
@@ -200,7 +209,7 @@
     <h2><span>Lock</span></h2>
     <div class="status" id="lockstatus">Checking…</div>
     <div id="lockform" hidden>
-      <p class="meta wrap">Hand Haint Blue to your keyholder now. They choose one password and keep it somewhere safe (a password manager is ideal). It unlocks maintenance mode at startup, the admin account, and updates. You won't know it, and that's the point.</p>
+      <p class="meta wrap">Hand Haint Blue to your keyholder now. They choose one password and keep it somewhere safe (a password manager is ideal). It unlocks maintenance mode at startup, the admin account, and changes to what Haint Blue allows. You won't know it, and that's the point. (Updates don't need it: anyone can install those.)</p>
       <div class="form"><input id="lockpw1" type="password" placeholder="Keyholder's password" autocomplete="off"></div>
       <div class="form"><input id="lockpw2" type="password" placeholder="Same password again" autocomplete="off"><button class="primary" id="lockgo">Lock Haint Blue</button></div>
     </div>
@@ -216,23 +225,24 @@
     </div>
   </section>
   <section>
+    <h2><span>Health check</span><button id="docgo">Run</button></h2>
+    <pre class="log" id="doclog" hidden></pre>
+  </section>
+</div>
+<div id="tab-updates" hidden>
+  <section>
     <h2><span>Updates</span></h2>
     <div class="status" id="updstatus">Checking…</div>
   </section>
   <section id="updinstall" hidden>
     <h2><span>Install it</span></h2>
-    <p class="meta wrap" id="updwho">Your keyholder types their password to install it. It takes 5 to 20 minutes;
-      keep Haint Blue plugged in and on Wi-Fi. You can keep writing meanwhile.</p>
-    <div class="form"><input id="updpass" type="password" placeholder="Keyholder's password" autocomplete="off">
-      <button class="primary" id="updgo">Install</button></div>
+    <p class="meta wrap" id="updwho">It takes 5 to 20 minutes; keep Haint Blue plugged in and on Wi-Fi. You can keep
+      writing meanwhile, and it finishes when you next restart. Your settings and any lock stay as they are.</p>
+    <div class="form" style="justify-content:flex-end"><button class="primary" id="updgo">Update now</button></div>
   </section>
   <section id="updprogress" hidden>
     <h2><span>Progress</span></h2>
     <pre class="log" id="updlog"></pre>
-  </section>
-  <section>
-    <h2><span>Health check</span><button id="docgo">Run</button></h2>
-    <pre class="log" id="doclog" hidden></pre>
   </section>
 </div>
 <div id="tab-shortcuts" hidden>
@@ -291,7 +301,7 @@
 </main>
 <div class="stepnav" id="stepnav" hidden><button id="stepback">Back</button><button class="primary" id="stepnext">Next</button></div>
 <div class="msg" id="msg"></div>
-<footer><span>Esc closes this panel</span><span><button id="paper" hidden>Look: Paper</button> <button id="restart">Restart</button> <button id="off">Shut down</button></span></footer>
+<footer><span><button class="link" data-go="shortcuts">Keyboard shortcuts</button></span><span><button id="paper" hidden>Look: Paper</button> <button id="restart">Restart</button> <button id="off">Shut down</button></span></footer>
 
 <script>
 // Close the panel window: through its message handler (carrel-panel-window), or the plain way.
@@ -435,7 +445,7 @@ async function refreshNetworks(rescan) {
 // ---- tabs (the top bar opens the panel on the right one: #wifi, #bluetooth, #settings,
 // #apps, #keyholder, #shortcuts; #trackpad and #updates are older names). #welcome is the
 // first start: three steps (Wi-Fi, time zone, writing app) instead of the tabs.
-const TABS = ["home", "wifi", "bluetooth", "settings", "apps", "keyholder", "shortcuts"];
+const TABS = ["home", "wifi", "bluetooth", "settings", "apps", "updates", "keyholder", "shortcuts"];
 // Pages: a tab, its title, and (for the three settings pages) which section of it shows.
 const PAGES = {
   home: { tab: "home", title: "" },
@@ -445,10 +455,11 @@ const PAGES = {
   time: { tab: "settings", title: "Time zone", only: "clocksec" },
   trackpad: { tab: "settings", title: "Trackpad", only: "trackpadsec" },
   apps: { tab: "apps", title: "Writing apps" },
-  keyholder: { tab: "keyholder", title: "Keyholder and updates" },
+  updates: { tab: "updates", title: "Updates" },
+  keyholder: { tab: "keyholder", title: "Keyholder" },
   shortcuts: { tab: "shortcuts", title: "Keyboard shortcuts" },
 };
-const ALIASES = { settings: "home", updates: "keyholder" };
+const ALIASES = { settings: "home" };
 let tab = "home", page = "home", welcome = false, step = 0;
 function showTab(name) {
   name = ALIASES[name] || name;
@@ -470,7 +481,8 @@ function showTab(name) {
   if (tab === "bluetooth") refreshBT();
   if (tab === "apps") refreshApps();
   if (tab === "settings") { refreshTouchpad(); refreshTimezone(); refreshLook(); }
-  if (tab === "keyholder") { refreshKeyholder(); refreshUpdate(true); }
+  if (tab === "keyholder") refreshKeyholder();
+  if (tab === "updates") refreshUpdate(true);
 }
 $("back").onclick = () => { if (location.hash === "#home") showTab("home"); else location.hash = "home"; };
 document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { location.hash = b.dataset.go; }));
@@ -478,8 +490,14 @@ document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { locat
 const TP = { slowest: "Slowest", slow: "Slow", normal: "Normal", fast: "Fast", fastest: "Fastest" };
 async function refreshHome() {
   const get = (p) => api(p).catch(() => null);
-  const [st, lk, tz, tp, ap, kh, b] = await Promise.all(["/api/status", "/api/look", "/api/timezone", "/api/touchpad",
-    "/api/apps", "/api/keyholder", "/api/bt"].map(get));
+  const [st, lk, tz, tp, ap, kh, b, up] = await Promise.all(["/api/status", "/api/look", "/api/timezone", "/api/touchpad",
+    "/api/apps", "/api/keyholder", "/api/bt", "/api/update"].map(get));
+  if (up) {
+    const ready = up.available && !up.running && up.result == null;
+    $("rv-updates").textContent = up.running ? "Updating…" : up.result === 0 ? "Restart to finish" : ready ? `${up.available} available` : `${up.installed}, up to date`;
+    $("updbanner").hidden = !(ready || up.result === 0);
+    $("updbannertitle").textContent = up.result === 0 ? "Update installed: restart to finish" : `Haint Blue ${up.available} is ready`;
+  }
   if (st) {
     $("tv-wifi").textContent = !st.wifi_ok ? "Not found" : st.ssid ? st.ssid : "Not connected";
     $("t-wifi").classList.toggle("on", !!st.ssid);
@@ -575,7 +593,7 @@ async function refreshKeyholder() {
   $("adminname").textContent = k.admin || "the admin";
   if (k.locked) {
     const since = k.since ? new Date(k.since).toLocaleDateString([], { year: "numeric", month: "long", day: "numeric" }) : "";
-    $("lockstatus").innerHTML = `<b>Locked</b>${since ? " since " + esc(since) : ""}. Your keyholder's password is needed for maintenance mode and updates.`;
+    $("lockstatus").innerHTML = `<b>Locked</b>${since ? " since " + esc(since) : ""}. Your keyholder's password is needed for maintenance mode and to change what's allowed. Updates install without it.`;
     $("lockform").hidden = true;
     $("fwsteps").hidden = false;
   } else {
@@ -631,29 +649,20 @@ async function refreshUpdate(check) {
   if ($("updcheck")) $("updcheck").onclick = async () => { st.textContent = "Checking…"; updChecked = false; refreshUpdate(true); };
   if ($("updrestart")) $("updrestart").onclick = async () => { msg("Restarting…"); await api("/api/reboot", {}); };
   $("updinstall").hidden = !(u.available && !u.running && u.result !== 0);
-  // Not locked yet: there's no keyholder password to ask for.
-  $("updpass").hidden = !u.locked;
-  if (!u.locked) $("updwho").textContent = "It takes 5 to 20 minutes; keep Haint Blue plugged in and on Wi-Fi. You can keep writing meanwhile.";
   if (u.available && u.result != null && u.result !== 0) $("updinstall").hidden = false;
   $("updprogress").hidden = !u.log.length;
   $("updlog").textContent = u.log.join("\n");
   $("updlog").scrollTop = 1e6;
-  if (u.wait) msg(`Too many wrong passwords. Try again in ${Math.ceil(u.wait / 60)} minutes.`, true);
 }
 $("updgo").onclick = async () => {
-  const pw = $("updpass").value;
-  if (!pw && !$("updpass").hidden) { msg("Type the keyholder's password first.", true); return; }
   $("updgo").disabled = true;
-  msg("Checking the password…");
-  const r = await api("/api/update/install", { password: pw });
+  const r = await api("/api/update/install", {});
   $("updgo").disabled = false;
-  $("updpass").value = "";
   if (!r.ok) { msg(r.error, true); return; }
   msg("Update started.");
   refreshUpdate(false);
 };
-$("updpass").addEventListener("keydown", (e) => { if (e.key === "Enter") $("updgo").click(); });
-setInterval(() => { if (tab === "keyholder") refreshUpdate(false); }, 3000);
+setInterval(() => { if (tab === "updates") refreshUpdate(false); }, 3000);
 
 // ---- trackpad
 function showTouchpad(t) {
@@ -844,10 +853,12 @@ async function finishWelcome(focus) {
   await setLook({ focus });
   $("welcomefocus").hidden = true;
   $("welcomedone").hidden = false;
-  $("steps").hidden = true;
+  step = 4;
+  document.querySelectorAll("nav.steps span").forEach((sp) => sp.classList.toggle("on", Number(sp.dataset.step) === 4));
 }
 $("pickfocus").onclick = () => finishWelcome(true);
 $("pickregular").onclick = () => finishWelcome(false);
+$("wantkeyholder").onclick = () => { location.hash = "keyholder"; showTab("keyholder"); };
 refreshLook();
 $("rescan").onclick = () => refreshNetworks(true);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePanel(); });

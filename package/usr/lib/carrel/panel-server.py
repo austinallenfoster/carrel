@@ -112,7 +112,10 @@ def set_touchpad(body):
     return {"ok": True, **settings}
 
 
-# ---- updates: checked here, installed with the keyholder's password ----------------------
+# ---- updates: checked here, installed with one click by whoever is writing --------------
+# (The keyholder's lock guards the rules: maintenance mode, what's allowed, removing Haint
+# Blue. Updates can't loosen any of that: they only install the published release whose
+# fingerprint matches, with the same rules. So they need no password.)
 # The check runs `carrel update --check` (same download and checks as the keyholder's
 # command). Installing runs `carrel update --yes` as its own system job, so it carries on
 # if the panel restarts (the update itself restarts it) and the lid can't put it to sleep.
@@ -246,18 +249,7 @@ def locked():
     return os.path.exists("/etc/grub.d/01_carrel_password") or os.path.exists("/etc/grub.d/01_writerdeck_password")
 
 
-def install_update(password):
-    if not locked():
-        # No keyholder yet (Haint Blue isn't locked): nobody to ask.
-        return start_update()
-    wait = password_wait()
-    if wait:
-        return {"ok": False, "error": f"Too many wrong passwords. Try again in {wait // 60 + 1} minutes."}
-    user = admin_user()
-    if not user or not password_ok(user, str(password)):
-        _note_try(False)
-        return {"ok": False, "error": "That isn't the keyholder's password."}
-    _note_try(True)
+def install_update(_password=None):
     return start_update()
 
 

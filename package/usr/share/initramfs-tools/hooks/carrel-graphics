@@ -1,0 +1,10 @@
+#!/bin/sh
+# Haint Blue: the Intel graphics driver in the startup image, so the boot screen (Plymouth)
+# comes up on it right away. Without it the boot screen waits for the driver to load from
+# the disk later on, and anything printed meanwhile (the disk check's line) briefly shows as
+# text on a blank page before the logo.
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in prereqs) prereqs; exit 0 ;; esac
+. /usr/share/initramfs-tools/hook-functions
+manual_add_modules i915

@@ -228,7 +228,8 @@ PY2
 }
 
 # The panel's Updates tab, end to end: a stand-in "newer Haint Blue" from this commit's
-# tests/fixtures, the keyholder's password typed into the panel, the update job, the result.
+# tests/fixtures, one click in the panel (no password, even on a locked Haint Blue), the update
+# job, the result.
 check_ui_update() {
   log "Updating from the panel"
   local sha url api='curl -fsS -H "X-Writerdeck: 1" -H "Content-Type: application/json"'
@@ -237,10 +238,9 @@ check_ui_update() {
   vm "sudo sed -i 's#^UPDATE_URL=.*#UPDATE_URL=\"$url\"#' /etc/carrel/carrel.conf"
   vm "$api 'http://127.0.0.1:8099/api/update?check=1'" > "$OUT/update-check.json" 2>&1
   if grep -q '"available": "9.9"' "$OUT/update-check.json"; then pass "Updates tab finds a newer Haint Blue"; else flunk "Updates tab didn't find the update (see update-check.json)"; fi
-  if vm "$api -d '{\"password\": \"wrong\"}' http://127.0.0.1:8099/api/update/install" | grep -q "isn't the keyholder"; then
-    pass "Wrong keyholder password refused"; else flunk "Wrong keyholder password not refused"; fi
-  if vm "$api -d '{\"password\": \"admin-pass\"}' http://127.0.0.1:8099/api/update/install" | grep -q '"ok": true'; then
-    pass "Keyholder password accepted; update started"; else flunk "Keyholder password not accepted"; fi
+  local locked; locked=$(vm "$api http://127.0.0.1:8099/api/keyholder" | grep -o '"locked": [a-z]*' || true)
+  if vm "$api -d '{}' http://127.0.0.1:8099/api/update/install" | grep -q '"ok": true'; then
+    pass "Update started with one click, no password ($locked)"; else flunk "Update didn't start with one click ($locked)"; fi
   local i
   for i in $(seq 1 30); do vm "sudo test -f /var/lib/carrel/update/result" && break; sleep 3; done
   vm "$api http://127.0.0.1:8099/api/update" > "$OUT/update-status.json" 2>&1

@@ -4,7 +4,7 @@
 
 ![Haint Blue boot screen](docs/boot-screen.png)
 
-Haint Blue turns an old Intel MacBook (2011–2017) into a laptop that can only open Google Docs and Microsoft Word for the web. There's no browser, desktop, messaging or apps, and no way to wander off. Someone you trust, your **keyholder**, holds the passwords, so you can't undo the lock in a weak moment.
+Haint Blue turns an old Intel MacBook (2011–2017) into a laptop that can only open Google Docs and Microsoft Word for the web. There's no browser, desktop, messaging or apps, and no way to wander off. If you want it to stay that way even on a bad night, an optional **keyholder** (someone you trust) holds the password, so you can't undo the lock in a weak moment.
 
 It's one setup script that runs on a fresh Debian Linux install. Your writing stays in Google Docs or OneDrive, so there's nothing to copy off the machine.
 
@@ -20,14 +20,14 @@ It's one setup script that runs on a fresh Debian Linux install. Your writing st
   - Bluetooth keyboards, mice and trackpads
   - trackpad speed, scroll direction and tap to click
   - which app opens at power-on, and a list of pages the lock refused
-  - the keyholder's lock, updates (their password installs them) and a health check
+  - updates (one click, when you choose), the optional keyholder lock and a health check
   - time zone
   - a list of shortcuts
   - Restart and Shut down
 - **A thin, quiet top bar**: the Haint Blue ghost at the left; at the right, small icons for your apps (the one you're in is bright), Wi-Fi and the battery, and the time. Click an app to switch to it, or the ghost (or anything else) to open the panel. A ✕ Close button appears whenever a pop-up opens.
 - **Haint Blue from power-on to the page.** After the Apple logo it's one paper page with the Haint Blue logo through the whole startup, never Linux's text. For maintenance, the keyholder presses Esc while "Press Esc for maintenance" shows.
 - **Sleeps when you close the lid,** and wakes when you open it.
-- **Updates without a USB stick:** your keyholder types their password in the panel.
+- **Updates without a USB stick:** an alert when one is out, then one click. Nothing updates by itself.
 
 ![The Haint Blue panel](docs/panel.png)
 
@@ -50,7 +50,7 @@ Tried Haint Blue on a model not listed as tested? Please [open an issue](../../i
 You'll need:
 - a USB stick
 - wired internet during setup, such as a USB Ethernet adapter or a phone's USB tethering (the script installs the MacBook's Wi-Fi driver, so Wi-Fi only works after setup)
-- a keyholder
+- optionally, a keyholder
 
 ## Install
 
@@ -60,7 +60,7 @@ You'll need:
 2. Plug it into the Mac, hold **Option** at startup, and pick **EFI Boot**.
 3. Press Enter on **Erase this Mac and install Haint Blue**, then press **E** on the next screen to confirm (Q leaves the Mac as it is). It erases the Mac and installs by itself in 10–20 minutes, Wi-Fi driver included. No internet needed.
 4. Haint Blue starts and walks you through Wi-Fi, your time zone, and Docs or Word.
-5. **With your keyholder:** open the panel (⌘⌥W) → **Keyholder** → they choose a password and press **Lock Haint Blue**. The tab then shows how they set the Mac's firmware password.
+5. **Optional, with your keyholder:** the last welcome step offers it, or any time later open the panel (⌘⌥W) → **Keyholder** → they choose a password and press **Lock Haint Blue**. The tab then shows how they set the Mac's firmware password.
 
 **On an existing Debian 13 install (the original way):**
 
@@ -79,9 +79,9 @@ You'll need:
 
 ## Updates
 
-When a new Haint Blue is out, the top bar says **Update available**. Open the panel's **Updates** tab, and your keyholder types their password to install it. It takes 5 to 20 minutes, and you can keep writing meanwhile. Then restart.
+When a new Haint Blue is out, the top bar says **Update available** and the panel shows it at the top. Press **Update now**: no password, even with a keyholder lock on (the lock guards what Haint Blue allows, and an update can't change that). It takes 5 to 20 minutes, and you can keep writing meanwhile. Then restart. Nothing updates by itself.
 
-The keyholder can also do it from **Haint Blue maintenance** in the boot menu with `sudo carrel update`. Either way it shows the version and the fingerprint, and keeps the lock in place. `sudo carrel rollback` goes back to the previous version.
+The keyholder can also do it from **Haint Blue maintenance** in the boot menu with `sudo carrel update`. Either way it shows the version and the fingerprint, and keeps any lock in place. `sudo carrel rollback` goes back to the previous version.
 
 The other keyholder commands are:
 - `sudo carrel doctor`: a health check

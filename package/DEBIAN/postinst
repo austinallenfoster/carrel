@@ -63,7 +63,7 @@ systemd-tmpfiles --create --prefix /var/log/journal >/dev/null 2>&1 || true
 # 6. Boot screen. Rebuild the boot image only when the theme changed (it takes a while).
 mkdir -p /etc/plymouth
 printf '[Daemon]\nTheme=carrel\nShowDelay=0\nDeviceScale=1\n' > /etc/plymouth/plymouthd.conf
-theme_sum=$(cat /usr/share/plymouth/themes/carrel/* /etc/plymouth/plymouthd.conf | sha256sum | cut -d' ' -f1)
+theme_sum=$(cat /usr/share/plymouth/themes/carrel/* /etc/plymouth/plymouthd.conf /usr/share/initramfs-tools/hooks/carrel-graphics | sha256sum | cut -d' ' -f1)
 if [ "$(cat "$STATE/boot-screen.sum" 2>/dev/null)" != "$theme_sum" ] && command -v update-initramfs >/dev/null; then
   if update-initramfs -u >/dev/null 2>&1; then
     echo "$theme_sum" > "$STATE/boot-screen.sum"

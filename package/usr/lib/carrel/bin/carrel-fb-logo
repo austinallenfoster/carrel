@@ -42,6 +42,7 @@ def main():
     for y in range(h):
         fb.seek((y + yoff) * stride + xoff * 4)
         fb.write(px[y * row:(y + 1) * row])
+    print(f"carrel-fb-logo: logo on the {w}x{h} frame buffer")
     return 0
 
 

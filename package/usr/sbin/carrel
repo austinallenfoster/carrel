@@ -203,6 +203,12 @@ cmd_doctor() {
     echo "  Bluetooth: no adapter found (optional; only needed for Bluetooth keyboards)"
   fi
   if grep -qs '^Theme=carrel' /etc/plymouth/plymouthd.conf && grep -q splash /proc/cmdline; then ok "Boot screen on"; else bad "Boot screen not active (reboot after install)"; fi
+  # This start-up, in order (seconds since power-on): which screens the display went
+  # through on the way to Haint Blue's, for chasing any flash or black moment.
+  echo "  Startup, this boot:"
+  journalctl -b -o short-monotonic --no-pager 2>/dev/null \
+    | grep -E 'efifb|simpledrm|fbcon|Console: switching|i915 .*(fb0|Initialized|fbdev)|frame ?buffer device|plymouth|carrel-fb-logo|Started (greetd|plymouth)|Starting greetd|Finished plymouth' \
+    | grep -v 'audit' | head -n 14 | sed -E 's/^\[ *([0-9]+\.[0-9])[0-9]*\] [^ ]+ /    \1s /' | cut -c1-110
   if command -v gammastep >/dev/null; then ok "Warm-tint tool present"; else bad "Warm-tint tool (gammastep) missing"; fi
   ok "Writing apps: $(bash -c '. /usr/lib/carrel/apps.sh; carrel_apps' | tr '\n' ' ')(opens at power-on: $(cat "$STATE/default-app" 2>/dev/null || echo "not chosen yet"))"
   if [[ -f /etc/chromium/policies/managed/carrel.json ]]; then ok "Browser allowlist in place"; else bad "Browser allowlist missing (fix: sudo carrel apply)"; fi
