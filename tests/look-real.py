@@ -64,7 +64,8 @@ PROBE = """() => {
   return { minimal: new URLSearchParams(location.search).get("rm") === "minimal", chrome: vis("#docs-chrome"), toolbar: vis("#docs-toolbar-wrapper"), menubar: vis("#docs-menubar"),
            ruler: vis("#kix-horizontal-ruler"), header: vis("#docs-header"), banner: vis("#docs-titlebar-container"),
            editor: r ? [Math.round(r.top), Math.round(r.height), Math.round(r.width)] : null,
-           button: !!document.querySelector("button[aria-label*='toolbar' i]"),
+           button: !!document.querySelector("button.haint-ghost"),
+           label: (document.querySelector("button.haint-ghost .haint-ghost-label") || {}).textContent || null,
            styles: [...document.querySelectorAll("style")].filter((s) => /display: none !important|haint|grayscale/.test(s.textContent)).length,
            editorBg: ed ? getComputedStyle(document.querySelector(".kix-appview-editor") || ed).backgroundColor : null,
            bodyBg: getComputedStyle(document.body).backgroundColor };
@@ -110,11 +111,22 @@ with sync_playwright() as p:
     check("focus mode keeps the writing", bool(c["editor"]) and c["editor"][1] > 300, str(c["editor"]))
     check("the ghost button is there", c["button"])
     if c["button"]:
-        page.click("button[aria-label*='toolbar' i]"); time.sleep(12)
+        check("in focus mode the ghost says Exit focus mode", c["label"] == "Exit focus mode", str(c["label"]))
+        page.hover("button.haint-ghost"); time.sleep(0.6)
+        page.screenshot(path=str(OUT / "docs-3b-ghost-hover.png"))
+        op = page.evaluate("() => getComputedStyle(document.querySelector('.haint-ghost-label')).opacity")
+        check("hovering the ghost shows its label", float(op) > 0.9, op)
+        page.mouse.move(400, 400); time.sleep(0.6)
+        op = page.evaluate("() => getComputedStyle(document.querySelector('.haint-ghost-label')).opacity")
+        check("and the label goes away after", float(op) < 0.1, op)
+        page.click("button.haint-ghost"); time.sleep(12)
         d = page.evaluate(PROBE); page.screenshot(path=str(OUT / "docs-4-toolbar-back.png"))
         print(f"      4-toolbar-back: {json.dumps(d)}")
         check("the ghost button brings the toolbar back", d["chrome"].startswith("shown"), d["chrome"])
-        page.click("button[aria-label*='toolbar' i]"); time.sleep(12)
+        check("with the toolbar back the ghost says Focus mode", d["label"] == "Focus mode", str(d["label"]))
+        page.hover("button.haint-ghost"); time.sleep(0.6)
+        page.screenshot(path=str(OUT / "docs-4b-ghost-hover.png"))
+        page.click("button.haint-ghost"); time.sleep(12)
         e = page.evaluate(PROBE); page.screenshot(path=str(OUT / "docs-5-toolbar-away.png"))
         check("and takes it away again", e["chrome"] in ("hidden", "absent"), e["chrome"])
     shot("6-paper-focus", "paper", True, wait=8)
@@ -143,6 +155,12 @@ with sync_playwright() as p:
         (OUT / "word-structure-1.txt").write_text(frames_info())
         state.update(look="paper", focus=True); time.sleep(6)
         page.screenshot(path=str(OUT / "word-2-paper-focus.png"))
+        if page.query_selector("button.haint-ghost"):
+            page.hover("button.haint-ghost"); time.sleep(0.6)
+            page.screenshot(path=str(OUT / "word-2b-ghost-hover.png"))
+            check("Word's ghost says Exit focus mode on hover",
+                  page.evaluate("() => document.querySelector('.haint-ghost-label').textContent") == "Exit focus mode")
+            page.mouse.move(400, 400)
         info = frames_info(); (OUT / "word-structure-2.txt").write_text(info)
         check("the look reaches Word's page", "filter true" in info, "see word-structure-2.txt")
         check("focus mode puts Word's menus and status bar away", "#AppHeaderPanel" not in info and "#WACRibbonPanel" not in info

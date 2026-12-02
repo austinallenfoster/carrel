@@ -29,8 +29,10 @@ window.chrome = { runtime: { lastError: null, getURL: (p) => p,
   const veil = !!document.getElementById("haint-paper") && [...document.querySelectorAll("style")].some((s) => s.textContent.includes("url(#haint-paper)"));
   const button = !!document.querySelector("button.haint-ghost[aria-label]");
   const gray = false;
+  const lab = document.querySelector("button.haint-ghost .haint-ghost-label");
+  const label = lab ? lab.textContent.replace(/ /g, "_") : "none";
   const min = new URLSearchParams(location.search).get("rm") === "minimal";
-  document.getElementById("out").textContent = "RESULT min=" + min + " chrome=" + c + " veil=" + veil + " button=" + button + " gray=" + gray;
+  document.getElementById("out").textContent = "RESULT min=" + min + " chrome=" + c + " veil=" + veil + " button=" + button + " gray=" + gray + " label=" + label;
 }, 3500);</script></body></html>
 HTML
 }
@@ -40,10 +42,10 @@ run() {   # name, expected
     --virtual-time-budget=6000 --dump-dom "file://$T/$1.html" 2>/dev/null | grep -o 'RESULT min=[a-z]* chrome=[a-z][^<]*' | head -n 1 || true)
   if [[ $got == "RESULT $2" ]]; then echo "ok    $1: $2"; else echo "FAIL  $1: wanted '$2', got '$got'"; fail=1; fi
 }
-page paper-focus paper true false 600px;   run paper-focus "min=true chrome=none veil=true button=true gray=false"
-page old-haint haint true false 600px;     run old-haint "min=true chrome=none veil=true button=true gray=false"
-page paper-regular paper false false 600px; run paper-regular "min=false chrome=block veil=true button=false gray=false"
-page toolbar-back paper true true 600px;   run toolbar-back "min=false chrome=block veil=true button=true gray=false"
-page color-focus color true false 600px;   run color-focus "min=true chrome=none veil=false button=true gray=false"
-page writing-hidden paper true false "40px !important"; run writing-hidden "min=true chrome=block veil=true button=false gray=false"
+page paper-focus paper true false 600px;   run paper-focus "min=true chrome=none veil=true button=true gray=false label=Exit_focus_mode"
+page old-haint haint true false 600px;     run old-haint "min=true chrome=none veil=true button=true gray=false label=Exit_focus_mode"
+page paper-regular paper false false 600px; run paper-regular "min=false chrome=block veil=true button=false gray=false label=none"
+page toolbar-back paper true true 600px;   run toolbar-back "min=false chrome=block veil=true button=true gray=false label=Focus_mode"
+page color-focus color true false 600px;   run color-focus "min=true chrome=none veil=false button=true gray=false label=Exit_focus_mode"
+page writing-hidden paper true false "40px !important"; run writing-hidden "min=true chrome=block veil=true button=false gray=false label=none"
 exit $fail

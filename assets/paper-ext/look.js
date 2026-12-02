@@ -103,7 +103,7 @@
 
   // The ghost button: toolbar back, toolbar away. It lives in the page's top layer, so the
   // look's filter doesn't gray it out.
-  let button = null;
+  let button = null, label = null;
   function makeButton() {
     button = document.createElement("button");
     button.type = "button";
@@ -119,8 +119,27 @@
     const path = document.createElementNS(SVGNS, "path");
     path.setAttribute("fill", HAINT); path.setAttribute("d", GHOST);
     svg.appendChild(path); button.appendChild(svg);
-    button.addEventListener("mouseenter", () => (button.style.opacity = "1"));
-    button.addEventListener("mouseleave", () => (button.style.opacity = ".55"));
+    // A small label to its left on hover, so people know what the ghost does: "Focus mode"
+    // or "Exit focus mode". Drawn by the page rather than as a browser tooltip, which is slow
+    // to appear and easy to miss.
+    label = document.createElement("span");
+    label.className = "haint-ghost-label";
+    label.setAttribute("aria-hidden", "true");
+    label.style.cssText = `position:absolute;right:50px;top:50%;transform:translate(4px,-50%);
+      padding:6px 10px;border-radius:7px;background:${INK};color:#f4f1ea;border:1px solid rgba(255,255,255,.12);
+      font:500 12.5px/1.2 system-ui,"DejaVu Sans",sans-serif;letter-spacing:normal;text-transform:none;
+      white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s,transform .15s;
+      box-shadow:0 2px 10px rgba(0,0,0,.18);`;
+    button.appendChild(label);
+    const hover = (on) => {
+      button.style.opacity = on ? "1" : ".55";
+      label.style.opacity = on ? "1" : "0";
+      label.style.transform = on ? "translate(0,-50%)" : "translate(4px,-50%)";
+    };
+    button.addEventListener("mouseenter", () => hover(true));
+    button.addEventListener("mouseleave", () => hover(false));
+    button.addEventListener("focus", () => hover(true));
+    button.addEventListener("blur", () => hover(false));
     button.addEventListener("click", (e) => {
       e.preventDefault(); e.stopPropagation();
       toolbarShown = !toolbarShown;              // at once; the background part remembers it
@@ -264,8 +283,10 @@
       if (!button) makeButton();
       const show = !!(s.focus && !broken && document.body);
       if (show) {
-        button.title = toolbarShown ? "Hide the toolbar (focus mode)" : "Show the toolbar";
-        button.setAttribute("aria-label", button.title);
+        // The toolbar showing means focus mode is off for now.
+        const words = toolbarShown ? "Focus mode" : "Exit focus mode";
+        if (label.textContent !== words) label.textContent = words;
+        button.setAttribute("aria-label", words);
       }
       showButton(show);
     }
