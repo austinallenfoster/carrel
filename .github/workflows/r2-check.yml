@@ -1,0 +1,48 @@
+name: R2 check
+# One-off: puts 1.25's installer files (from CI run 46961124418's artifacts) in R2 with
+# tools/r2-publish.sh, reads them back, then deletes those artifacts.
+on:
+  push:
+    branches: ['ops/r2']
+permissions:
+  contents: read
+  actions: write
+jobs:
+  r2:
+    runs-on: ubuntu-24.04
+    env:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+    steps:
+      - uses: actions/checkout@v4
+      - name: The account ID and the bucket
+        run: |
+          . tools/r2-env.sh; ep=$R2_ENDPOINT
+          aws s3 ls "s3://haintblue-downloads/" --endpoint-url "$ep" && echo "bucket reachable"
+      - uses: actions/download-artifact@v4
+        with: { name: iso, path: dist, run-id: 46961124418, github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: macapp, path: dist, run-id: 46961124418, github-token: "${{ github.token }}" }
+      - name: The package (from the public release)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release download v1.25 -R "$GITHUB_REPOSITORY" -p 'carrel_1.25_all.deb' -D dist
+      - name: Upload with tools/r2-publish.sh (a test build, so not latest/)
+        run: tools/r2-publish.sh 1.25 0 dist
+      - name: Read back
+        run: |
+          . tools/r2-env.sh; ep=$R2_ENDPOINT
+          aws s3 ls "s3://haintblue-downloads/" --recursive --endpoint-url "$ep"
+          aws s3 cp "s3://haintblue-downloads/releases/v1.25/SHA256SUMS" - --endpoint-url "$ep"
+          aws s3 cp "s3://haintblue-downloads/releases/v1.25/carrel-mac-payload-1.25.tar.gz" /tmp/p.tgz --endpoint-url "$ep" --only-show-errors
+          cd /tmp && aws s3 cp "s3://haintblue-downloads/releases/v1.25/SHA256SUMS" S --endpoint-url "$ep" --only-show-errors \
+            && grep " carrel-mac-payload-1.25.tar.gz$" S | sed 's# carrel# p.tgz#; s#p.tgz.*#p.tgz#' | sha256sum -c -
+      - name: Delete the run's installer artifacts (R2 has them)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/46961124418/artifacts" --jq '.artifacts[] | select(.name == "iso" or .name == "iso-small" or .name == "macapp") | .id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && echo "deleted $id"
+          done
