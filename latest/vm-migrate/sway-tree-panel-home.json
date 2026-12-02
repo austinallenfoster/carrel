@@ -249,7 +249,7 @@
               "sticky": false,
               "floating": "auto_off",
               "scratchpad_state": "none",
-              "pid": 5558,
+              "pid": 5518,
               "app_id": "chrome-docs.google.com__document_u_0_-Default",
               "visible": true,
               "max_render_time": 0,
@@ -264,7 +264,7 @@
           ],
           "floating_nodes": [
             {
-              "id": 13,
+              "id": 14,
               "type": "floating_con",
               "orientation": "none",
               "percent": 0.35989717223650386,
@@ -307,7 +307,7 @@
               "sticky": false,
               "floating": "user_on",
               "scratchpad_state": "none",
-              "pid": 10812,
+              "pid": 10723,
               "app_id": "io.carrel.panel",
               "visible": true,
               "max_render_time": 0,
@@ -321,7 +321,7 @@
             }
           ],
           "focus": [
-            13,
+            14,
             7
           ],
           "fullscreen_mode": 1,
@@ -414,7 +414,7 @@
               "sticky": false,
               "floating": "auto_off",
               "scratchpad_state": "none",
-              "pid": 7376,
+              "pid": 7320,
               "app_id": "chrome-word.cloud.microsoft__-Default",
               "visible": false,
               "max_render_time": 0,
@@ -478,16 +478,16 @@
           "window": null,
           "nodes": [
             {
-              "id": 12,
+              "id": 13,
               "type": "con",
               "orientation": "none",
               "percent": 1.0,
               "urgent": false,
               "marks": [],
               "focused": false,
-              "layout": "none",
+              "layout": "tabbed",
               "border": "none",
-              "current_border_width": 2,
+              "current_border_width": 0,
               "rect": {
                 "x": 0,
                 "y": 22,
@@ -503,40 +503,88 @@
               "window_rect": {
                 "x": 0,
                 "y": 0,
-                "width": 1280,
-                "height": 778
+                "width": 0,
+                "height": 0
               },
               "geometry": {
                 "x": 0,
                 "y": 0,
-                "width": 1165,
-                "height": 700
+                "width": 0,
+                "height": 0
               },
-              "name": "Untitled 1 — LibreOffice Writer",
+              "name": null,
               "window": null,
-              "nodes": [],
+              "nodes": [
+                {
+                  "id": 12,
+                  "type": "con",
+                  "orientation": "none",
+                  "percent": 1.0,
+                  "urgent": false,
+                  "marks": [],
+                  "focused": false,
+                  "layout": "none",
+                  "border": "none",
+                  "current_border_width": 2,
+                  "rect": {
+                    "x": 0,
+                    "y": 22,
+                    "width": 1280,
+                    "height": 778
+                  },
+                  "deco_rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 0,
+                    "height": 0
+                  },
+                  "window_rect": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 1280,
+                    "height": 778
+                  },
+                  "geometry": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 1165,
+                    "height": 700
+                  },
+                  "name": "Untitled 1 — LibreOffice Writer",
+                  "window": null,
+                  "nodes": [],
+                  "floating_nodes": [],
+                  "focus": [],
+                  "fullscreen_mode": 0,
+                  "sticky": false,
+                  "floating": "auto_off",
+                  "scratchpad_state": "none",
+                  "pid": 9568,
+                  "app_id": "libreoffice-writer",
+                  "visible": false,
+                  "max_render_time": 0,
+                  "allow_tearing": false,
+                  "shell": "xdg_shell",
+                  "inhibit_idle": false,
+                  "idle_inhibitors": {
+                    "user": "none",
+                    "application": "none"
+                  }
+                }
+              ],
               "floating_nodes": [],
-              "focus": [],
+              "focus": [
+                12
+              ],
               "fullscreen_mode": 0,
               "sticky": false,
               "floating": "auto_off",
-              "scratchpad_state": "none",
-              "pid": 9644,
-              "app_id": "libreoffice-writer",
-              "visible": false,
-              "max_render_time": 0,
-              "allow_tearing": false,
-              "shell": "xdg_shell",
-              "inhibit_idle": false,
-              "idle_inhibitors": {
-                "user": "none",
-                "application": "none"
-              }
+              "scratchpad_state": "none"
             }
           ],
           "floating_nodes": [],
           "focus": [
-            12
+            13
           ],
           "fullscreen_mode": 1,
           "sticky": false,
@@ -544,7 +592,7 @@
           "scratchpad_state": null,
           "num": -1,
           "output": "Virtual-1",
-          "representation": "H[libreoffice-writer]"
+          "representation": "H[T[libreoffice-writer]]"
         }
       ],
       "floating_nodes": [],

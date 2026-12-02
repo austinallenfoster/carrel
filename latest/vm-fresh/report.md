@@ -1,7 +1,7 @@
-## VM test: fresh (2026-12-02 21:27Z, package carrel_1.25_all.deb)
+## VM test: fresh (2026-12-02 22:58Z, package carrel_1.26_all.deb)
 
 - ✅ Debian 13 machine up
-- ✅ Haint Blue 1.25 package installed
+- ✅ Haint Blue 1.26 package installed
 - ✅ Broadcom Wi-Fi driver installed (kept) and built, on a Mac with a Broadcom chip
 - ✅ Without a Broadcom chip, no Broadcom driver (this test machine)
 - ✅ Startup stays on paper after the boot screen (no dark moment caught)
@@ -35,7 +35,7 @@
 - ✅ Paper-and-ink text console
 - ✅ Kernel updates held
 - ✅ writer has no admin rights
-- ✅ carrel version reports 1.25
+- ✅ carrel version reports 1.26
 - ✅ Browser can use Bluetooth (phone passkeys)
 - ✅ Google's passkey pages allowed
 - ✅ Cmd+Tab's switch opens Word on its own screen

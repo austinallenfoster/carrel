@@ -1,8 +1,0 @@
-Dec 02 06:08:22 carrel kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
-Dec 02 06:08:22 carrel kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
-Dec 02 06:08:22 carrel kernel: amd_pstate: The CPPC feature is supported but currently disabled by the BIOS.
-                               Please enable it if your BIOS has the CPPC option.
-Dec 02 06:08:22 carrel kernel: amd_pstate: the _CPC object is not present in SBIOS or ACPI disabled
-Dec 02 06:08:22 carrel kernel: ata1.00: Model 'QEMU HARDDISK', rev '2.5+', applying quirks: bridgeok
-Dec 02 06:08:22 carrel kernel: ata1.00: LPM support broken, forcing max_power
-Dec 02 06:08:22 carrel kernel: ata1.00: LPM support broken, forcing max_power

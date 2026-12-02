@@ -1,0 +1,35 @@
+Dec 02 23:05:46 carrel kernel: RETBleed: WARNING: Spectre v2 mitigation leaves CPU vulnerable to RETBleed attacks, data leaks possible!
+Dec 02 23:05:46 carrel kernel: XFEATURE_XTILE_DATA: calculated size is 0 bytes, cpu state 8192 bytes
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 00]: eax=000600e7 ebx=00002b00 ecx=00002b00 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 01]: eax=0000001f ebx=000029c0 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 02]: eax=00000100 ebx=00000240 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 03]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 04]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 05]: eax=00000040 ebx=00000440 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 06]: eax=00000200 ebx=00000480 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 07]: eax=00000400 ebx=00000680 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 08]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 09]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 0a]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 0b]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 0c]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 0d]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 0e]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 0f]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 10]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 11]: eax=00000040 ebx=00000ac0 ecx=00000002 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 12]: eax=00002000 ebx=00000b00 ecx=00000006 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 13]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 14]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 15]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 16]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 17]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 18]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 19]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 1a]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 1b]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: CPUID[0d, 1c]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
+Dec 02 23:05:46 carrel kernel: ata1.00: Model 'QEMU HARDDISK', rev '2.5+', applying quirks: bridgeok
+Dec 02 23:05:46 carrel kernel: ata1.00: LPM support broken, forcing max_power
+Dec 02 23:05:46 carrel kernel: ata1.00: LPM support broken, forcing max_power
+Dec 02 23:05:59 carrel kernel: kauditd_printk_skb: 96 callbacks suppressed
