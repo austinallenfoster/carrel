@@ -1,0 +1,60 @@
+name: Installer image manifests
+# One-off: before the installer images come off the public releases, keep what each one
+# contained (every package list on it, its notices and its fingerprint), so the matching
+# source code can always be put together again from snapshot.debian.org with
+# tools/build-sources.sh. Results go to the image-manifests branch.
+on:
+  push:
+    branches: ['ops/manifests']
+permissions:
+  contents: write
+jobs:
+  manifests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Tools
+        run: sudo apt-get -qq update && sudo apt-get -qq install -y xorriso >/dev/null
+      - name: Each release's image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          for tag in $(gh api "repos/$R/releases?per_page=100" -q '.[].tag_name'); do
+            v=${tag#v}
+            d="out/$tag"; mkdir -p "$d"
+            gh api "repos/$R/releases/tags/$tag" -q '.assets[] | "\(.name) \(.size) \(.download_count)"' > "$d/assets.txt"
+            gh release download "$tag" -R "$R" -p SHA256SUMS -D "$d" 2>/dev/null || true
+            iso=$(awk '$1 ~ /^carrel-os-.*\.iso$/ {print $1}' "$d/assets.txt" | head -n 1)
+            if [ -z "$iso" ]; then echo "$tag: no image"; continue; fi
+            gh release download "$tag" -R "$R" -p "$iso" -D /tmp/img
+            sha256sum "/tmp/img/$iso" | sed "s#/tmp/img/##" > "$d/image.sha256"
+            for f in $(xorriso -indev "/tmp/img/$iso" -find / \( -name 'Packages.gz' -o -name 'Packages-ui.gz' \) 2>/dev/null | tr -d "'"); do
+              mkdir -p "$d/lists$(dirname "$f")"
+              xorriso -osirrox on -indev "/tmp/img/$iso" -extract "$f" "$d/lists$f" >/dev/null 2>&1
+            done
+            for f in /.disk/info /carrel/notices /LICENSES.txt; do
+              xorriso -osirrox on -indev "/tmp/img/$iso" -extract "$f" "$d/image$f" >/dev/null 2>&1 || true
+            done
+            echo "$tag: $(find "$d/lists" -type f | wc -l) package lists, $(cat "$d/image.sha256")"
+            rm -rf /tmp/img
+          done
+      - name: Keep them (branch image-manifests)
+        run: |
+          cd out
+          cat > README.md <<'MD'
+          # Installer image manifests
+          What each published Haint Blue installer image (carrel-os-<version>.iso) contained:
+          every package list on it (lists/), its notices and Debian installer version (image/),
+          its SHA-256 (image.sha256), and the release's files and download counts (assets.txt).
+          With these, tools/build-sources.sh can put together the image's complete source code
+          again (from deb.debian.org and snapshot.debian.org) for anyone who asks, as the GPL
+          requires for three years after a copy was handed out.
+          MD
+          sed -i 's/^          //' README.md
+          git init -q && git checkout -q -b image-manifests
+          git -c user.name=carrel-ci -c user.email=ci@users.noreply.github.com add -A
+          git -c user.name=carrel-ci -c user.email=ci@users.noreply.github.com commit -qm "Installer image manifests"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" image-manifests
