@@ -6,8 +6,8 @@
 //   color  as the app comes
 // The looks are one color filter over the whole tab, in the top page only (it covers the
 // app's frames too), so nothing inside the app has to be restyled.
-// Focus mode: just the page, on a quiet gray desk. The app's menus, toolbars and side panels
-// are hidden, and a small ghost button at the bottom right brings them back (for this page,
+// Focus mode: just the page, on a quiet gray desk. In Google Docs that's Docs' own minimal
+// editor (see docsGo); in Word the app's menus, toolbars and side panels are hidden, and a small ghost button at the bottom right brings them back (for this page,
 // until it's reloaded). It only hides what it finds; if the writing area would end up
 // hidden, it leaves the app as it is.
 (() => {
@@ -16,7 +16,7 @@
   const TOP = window.top === window;
   const HOST = window.__haintHost || location.host;       // (__haint*: tests/look-test.sh)
   const PATH = window.__haintPath || location.pathname;
-  const DOCS = HOST === "docs.google.com" && PATH.startsWith("/document/d/");
+  const DOCS = HOST === "docs.google.com" && /^\/document\/(u\/\d+\/)?d\//.test(PATH);
   const WORD_TOP = HOST === "word.cloud.microsoft" || HOST === "onedrive.live.com" || HOST.endsWith(".sharepoint.com");
   const WORD_FRAME = HOST.endsWith(".officeapps.live.com");
   const INK = "#1d1c1a", HAINT = "#7fb6bb", DESK = "#e3e0da";
@@ -118,6 +118,7 @@
     button.addEventListener("click", (e) => {
       e.preventDefault(); e.stopPropagation();
       toolbarShown = !toolbarShown;              // at once; the background part remembers it
+      if (DOCS) { try { sessionStorage.setItem("haintToolbar", toolbarShown ? "1" : ""); } catch (err) { /* */ } }
       apply(Object.assign({}, last, { toolbar: toolbarShown }));
       send({ q: "toolbar", show: toolbarShown });
     });
@@ -187,9 +188,36 @@
     for (const e of document.querySelectorAll(".haint-focus-away")) e.classList.remove("haint-focus-away");
   }
 
+  // Google Docs has a focused editor of its own: the same document with ?rm=minimal, no
+  // menus and no toolbar, still fully editable. Focus mode opens documents that way, and the
+  // ghost button reopens the document with the full toolbar (for this tab, until the button
+  // is pressed again). If Docs ever refuses the address, focus mode stays off for the tab
+  // instead of going round in circles.
+  const DOCS_EDIT = DOCS && TOP && /\/edit$/.test(PATH);
+  function docsMinimal() { return new URLSearchParams(location.search).get("rm") === "minimal"; }
+  function docsGo(minimal) {
+    const u = new URL(location.href);
+    if (minimal) u.searchParams.set("rm", "minimal"); else u.searchParams.delete("rm");
+    if (u.href === location.href) return;
+    try {
+      const now = Date.now(), t = JSON.parse(sessionStorage.getItem("haintHops") || "[]").filter((x) => now - x < 30000);
+      if (t.length >= 3) { broken = true; return; }
+      sessionStorage.setItem("haintHops", JSON.stringify(t.concat(now)));
+    } catch (err) { /* no storage: go anyway */ }
+    location.replace(u.href);
+  }
+  function docsToolbarWanted() {
+    try { return sessionStorage.getItem("haintToolbar") === "1"; } catch (err) { return false; }
+  }
+
   let toolbarShown = false, focusOn = false, broken = false, last = {};
   function apply(s) {
     last = s;
+    if (DOCS_EDIT && !broken) {
+      toolbarShown = docsToolbarWanted();
+      const minimal = !!s.focus && !toolbarShown;
+      if (minimal !== docsMinimal()) { docsGo(minimal); if (!broken) return; }
+    }
     const look = s.look || "haint";
     if (TOP) {
       if (look === "haint") put(filters, true, document.documentElement); else put(filters, false);
@@ -199,7 +227,7 @@
     put(haintStyle, look === "haint");
     if (look === "haint") loadFont();
     // Focus mode: only on the apps' own pages, only once the page has drawn itself.
-    if (s.toolbar !== undefined && s.fromBackground) toolbarShown = !!s.toolbar;
+    if (s.toolbar !== undefined && s.fromBackground && !DOCS) toolbarShown = !!s.toolbar;
     const wantFocus = FOCUS_APP && s.focus && !toolbarShown && !broken;
     const ready = !!writingEl();
     if (wantFocus && ready && !focusOn) {

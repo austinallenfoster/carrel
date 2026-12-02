@@ -13,6 +13,8 @@ set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 SCENARIO=${1:-fresh}
 OUT=${OUT:-$PWD/vm-results/$SCENARIO}
+# The look add-on version the package carries (the signed one, package/usr/lib/carrel/paper.crx).
+ADDON_VER=$(grep -o "version=.[0-9.]*" package/usr/lib/carrel/paper-update.xml | grep -o "[0-9.]*$")
 WORK=${WORK:-$PWD/vm-work/$SCENARIO}
 IMAGE_URL=${IMAGE_URL:-https://cloud.debian.org/images/cloud/trixie/latest/debian-13-generic-amd64.qcow2}
 DEB=$(ls dist/carrel_*_all.deb | tail -n 1)
@@ -196,7 +198,7 @@ PY2
     pass "Word's screen is showing"; else flunk "Word's screen isn't showing"; fi
   if grep -q '"app_id": "chrome-docs.google.com' <<<"$tree"; then pass "Docs still open behind it"; else flunk "Docs closed when switching"; fi
   if vm "pgrep -u writer -f 'chromium.*--user-data-dir=/home/writer/.config/carrel-word' >/dev/null"; then pass "Word runs in its own browser profile"; else flunk "Word not in its own profile"; fi
-  if vm "sudo test -d /home/writer/.config/carrel-word/Default/Extensions/ehcgponipmpiacffpejjhfacobbbnkoi/1.3_0"; then pass "Look add-on 1.3 installed for Word"; else flunk "Look add-on 1.3 not installed for Word"; fi
+  if vm "sudo test -d /home/writer/.config/carrel-word/Default/Extensions/ehcgponipmpiacffpejjhfacobbbnkoi/${ADDON_VER}_0"; then pass "Look add-on $ADDON_VER installed for Word"; else flunk "Look add-on $ADDON_VER not installed for Word"; fi
   vm "sudo cat /var/lib/carrel/blocked.json" > "$OUT/blocked-word-signin.json" 2>/dev/null || true
   log "Blocked on the way to Word's sign-in: $(tr -d '\n' < "$OUT/blocked-word-signin.json" | head -c 600)"
   # The blocked-sites log: open a page the lock refuses, and look for it in the log.

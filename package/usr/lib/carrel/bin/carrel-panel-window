@@ -32,7 +32,10 @@ class PanelApp(Gtk.Application):
         if self.win is not None:
             self.win.present()
             return
-        self.win = Gtk.ApplicationWindow(application=self, title="Haint Blue")
+        # The title tells sway where to put it (sway.conf): the welcome in the middle,
+        # the panel under the bar.
+        title = "Haint Blue welcome" if len(sys.argv) > 1 and sys.argv[1] == "welcome" else "Haint Blue"
+        self.win = Gtk.ApplicationWindow(application=self, title=title)
         self.win.set_default_size(560, 600)
         self.win.connect("key-press-event", self.on_key)
 
