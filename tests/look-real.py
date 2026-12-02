@@ -32,7 +32,7 @@ WORD_PROBE = r"""() => {
     chain.push(c.tagName.toLowerCase() + (c.id ? "#" + c.id : "") + "[" + Math.round(b.top) + "+" + Math.round(b.height) + "]"); c = c.parentElement; }
   return "middle " + chain.join(" < ") + "\n"
     + "writing " + (w ? (w.id || w.getAttribute("role")) + " top " + Math.round(r.top) + " h " + Math.round(r.height) : "none")
-    + " away " + document.querySelectorAll(".haint-focus-away").length + " filter " + !!document.getElementById("haint-look")
+    + " away " + document.querySelectorAll(".haint-focus-away").length + " filter " + !!document.getElementById("haint-paper")
     + " styles " + document.querySelectorAll("style").length + "\n" + ids.join("\n");
 }"""
 
@@ -102,8 +102,8 @@ with sync_playwright() as p:
 
     a = shot("1-color", "color", False)
     check("the page as Google draws it has its menus", a["chrome"].startswith("shown"), a["chrome"])
-    b = shot("2-haint", "haint", False)
-    c = shot("3-haint-focus", "haint", True, wait=12)
+    b = shot("2-paper", "paper", False)
+    c = shot("3-paper-focus", "paper", True, wait=12)
     check("focus mode opens Docs' own minimal editor", c["minimal"])
     check("focus mode hides the menus and toolbar", c["chrome"] in ("hidden", "absent") and not c["toolbar"].startswith("shown"),
           f'chrome {c["chrome"]}, toolbar {c["toolbar"]}')
@@ -141,13 +141,9 @@ with sync_playwright() as p:
                     out.append(f.url[:90] + " (unreadable: " + str(e).splitlines()[0] + ")")
             return "\n".join(out)
         (OUT / "word-structure-1.txt").write_text(frames_info())
-        state.update(look="haint", focus=True); time.sleep(6)
-        page.screenshot(path=str(OUT / "word-2-haint-focus.png"))
+        state.update(look="paper", focus=True); time.sleep(6)
+        page.screenshot(path=str(OUT / "word-2-paper-focus.png"))
         info = frames_info(); (OUT / "word-structure-2.txt").write_text(info)
-        px = page.evaluate("""() => new Promise((ok) => ok(null))""")
-        from PIL import Image
-        r, g, b = Image.open(OUT / "word-2-haint-focus.png").convert("RGB").getpixel((720, 600))[:3]
-        check("Word's page takes the Haint look (paper, not white)", (r, g, b) != (255, 255, 255) and r >= b, f"{r},{g},{b}")
         check("the look reaches Word's page", "filter true" in info, "see word-structure-2.txt")
         check("focus mode puts Word's menus and status bar away", "#AppHeaderPanel" not in info and "#WACRibbonPanel" not in info
               and "#WACStatusBarContainer" not in info, "see word-structure-2.txt")

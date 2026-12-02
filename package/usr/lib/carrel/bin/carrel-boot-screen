@@ -108,6 +108,15 @@ def make(size, out):
     menu = page(w, h)
     paste(menu, logo, lx, ly)
     write_png(os.path.join(out, "menu.png"), menu)
+    # The same picture as raw pixels, for carrel-fb-logo: it's put on the display's own frame
+    # buffer as the startup splash exits, so the moment before the Haint Blue screen is the
+    # logo on paper rather than black.
+    tmp = os.path.join(out, "logo-screen.rgb.gz.new")
+    with gzip.open(tmp, "wb", compresslevel=1) as f:
+        f.write(struct.pack("<II", w, h))
+        for r in menu:
+            f.write(r)
+    os.replace(tmp, os.path.join(out, "logo-screen.rgb.gz"))
     paste(menu, prompt, (w - prompt[0]) // 2, int(h * 0.84))
     write_png(os.path.join(out, "splash.png"), menu)
     for part in "cwe":
@@ -174,7 +183,8 @@ def main(args):
     text = f"{size[0]}x{size[1]}"
     if "--if-changed" in args:
         try:
-            same = open(SIZE_FILE).read().strip() == text and os.path.exists(os.path.join(OUT, "splash.png"))
+            same = (open(SIZE_FILE).read().strip() == text and os.path.exists(os.path.join(OUT, "splash.png"))
+                    and os.path.exists(os.path.join(OUT, "logo-screen.rgb.gz")))
         except OSError:
             same = False
         if same:

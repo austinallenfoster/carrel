@@ -1,13 +1,13 @@
 #!/bin/bash
-# Haint Blue's looks for Docs and Word: Haint (paper-toned, the default), Paper (grayscale,
-# with a warm screen) or Color. The browser add-on draws them; this keeps the warm screen
+# Haint Blue's looks for Docs and Word: Paper (the default: grayscale with Haint Blue
+# accents, and a warm screen) or Color. The browser add-on draws them; this keeps the warm screen
 # tint (gammastep) in step with the Paper look.
-#   carrel-paper toggle   next look: Haint, Paper, Color (Cmd+Option+E)
+#   carrel-paper toggle   the other look: Paper or Color (Cmd+Option+E)
 #   carrel-paper apply    match the screen tint to the saved look
 LOOK=/var/lib/carrel/look
 PORT=${CARREL_PANEL_PORT:-8099}   # fixed: the browser add-on is built to talk to this port
 
-look() { local l; l=$(cat "$LOOK" 2>/dev/null); echo "${l:-haint}"; }
+look() { local l; l=$(cat "$LOOK" 2>/dev/null); case $l in color) echo color ;; *) echo paper ;; esac; }
 
 apply() {
   if [[ $(look) == paper ]]; then
@@ -22,7 +22,7 @@ apply() {
 
 case "${1:-apply}" in
   toggle)
-    case $(look) in haint) new=paper ;; paper) new=color ;; *) new=haint ;; esac
+    case $(look) in paper) new=color ;; *) new=paper ;; esac
     python3 -I - "$PORT" "$new" <<'PY'
 import json, sys, urllib.request
 port, look = sys.argv[1], sys.argv[2]

@@ -1,0 +1,49 @@
+#!/usr/bin/python3 -I
+"""Put the Haint Blue logo on paper onto the display's own frame buffer (/dev/fb0).
+
+Run just before the startup splash (Plymouth) exits. While the splash is up, this picture
+isn't shown; when the splash lets go of the display, the graphics driver goes back to its own
+frame buffer, which was black, and stayed black until the Haint Blue screen started. Now it
+holds the same picture the splash was showing, so nothing changes on screen.
+The picture is made with the boot screen's (carrel-boot-screen: logo-screen.rgb.gz) at this
+screen's size; if it's missing or the size differs, this does nothing.
+"""
+import fcntl
+import gzip
+import struct
+import sys
+
+SRC = "/boot/grub/carrel/logo-screen.rgb.gz"
+FBIOGET_VSCREENINFO = 0x4600
+
+
+def main():
+    try:
+        raw = gzip.decompress(open(SRC, "rb").read())
+        fb = open("/dev/fb0", "r+b", buffering=0)
+    except OSError:
+        return 0
+    w, h = struct.unpack("<II", raw[:8])
+    rgb = raw[8:]
+    vinfo = fcntl.ioctl(fb, FBIOGET_VSCREENINFO, bytes(160))
+    xres, yres, _xv, _yv, xoff, yoff, bpp = struct.unpack("<7I", vinfo[:28])
+    red_off, green_off, blue_off = (struct.unpack("<I", vinfo[32 + 12 * i:36 + 12 * i])[0] for i in range(3))
+    try:
+        stride = int(open("/sys/class/graphics/fb0/stride").read())
+    except (OSError, ValueError):
+        stride = xres * bpp // 8
+    if (xres, yres) != (w, h) or bpp != 32 or sorted((red_off, green_off, blue_off)) != [0, 8, 16]:
+        print(f"carrel-fb-logo: frame buffer {xres}x{yres}/{bpp} doesn't match {w}x{h}: left alone")
+        return 0
+    px = bytearray(w * h * 4)
+    for off, src in ((red_off, 0), (green_off, 1), (blue_off, 2)):
+        px[off // 8::4] = rgb[src::3]
+    row = w * 4
+    for y in range(h):
+        fb.seek((y + yoff) * stride + xoff * 4)
+        fb.write(px[y * row:(y + 1) * row])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

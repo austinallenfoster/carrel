@@ -1,15 +1,17 @@
 // Haint Blue's look for Google Docs and Word (and their sign-in pages), asked of the panel
 // service every two seconds through the add-on's background part:
-//   haint  ink on paper, everything in warm grays, and whatever the app colors blue (links,
-//          selections, its buttons) in Haint Blue instead; Caslon in the app's title
-//   paper  grayscale, a touch more contrast (the screen also goes warm: carrel-paper)
+//   paper  (the default) grayscale, like e-ink, except whatever the app colors blue (links,
+//          selections, its blue buttons), which comes out in Haint Blue; the screen also
+//          goes warm (carrel-paper)
 //   color  as the app comes
-// The looks are a color filter over the page (and Word's editor frame), so nothing inside the
-// app has to be restyled.
+// The look is a color filter over the page (and Word's editor frame), so nothing inside the
+// app has to be restyled. ("haint", the old default, is the paper look now.)
 // Focus mode: just the page, on a quiet gray desk. In Google Docs that's Docs' own minimal
-// editor (see docsGo); in Word the app's menus, toolbars and side panels are hidden, and a small ghost button at the bottom right brings them back (for this page,
-// until it's reloaded). It only hides what it finds; if the writing area would end up
-// hidden, it leaves the app as it is.
+// editor (see docsGo); in Word the app's menus, toolbars and side panels are hidden. A small
+// ghost button at the bottom right brings them back. It only hides what it finds; if the
+// writing area would end up hidden, it leaves the app as it is.
+// Nothing here is built from HTML text: Google's signed-in pages only accept elements made
+// one by one (their Trusted Types rule), and one string of HTML stopped the whole add-on.
 (() => {
   if (window.__haintLook) return;            // injected twice (install, then page load)
   window.__haintLook = true;
@@ -46,25 +48,28 @@
     : WORD_TOP ? "iframe" : null;
   const FOCUS_APP = DOCS || WORD_TOP || WORD_FRAME;
 
-  // The looks: color filters on the whole page (top page only).
-  const filters = document.createElementNS(SVGNS, "svg");
-  filters.setAttribute("aria-hidden", "true");
-  filters.setAttribute("style", "position:absolute;width:0;height:0;overflow:hidden");
-  // Haint: brightness becomes a ramp from ink to paper; how blue a color is decides how much
-  // of a second ramp, deep Haint Blue to pale Haint Blue, shows through instead.
+  // The paper filter: brightness becomes a gray ramp, ink to white; how blue a color is
+  // decides how much of a second ramp, deep to pale Haint Blue, shows through instead.
   // (Its area is fixed and large, not the page's box: some pages, Word's, are only as tall as
   // their header, with the app in a frame that hangs below it.)
-  filters.innerHTML = `<filter id="haint-look" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="-100" y="-100" width="8000" height="6000">
-    <feColorMatrix in="SourceGraphic" type="matrix" result="paper" values="
-      0.1809 0.6086 0.0614 0 0.1137  0.1801 0.6058 0.0612 0 0.1098  0.1776 0.5974 0.0603 0 0.1020  0 0 0 1 0"/>
-    <feColorMatrix in="SourceGraphic" type="matrix" result="blue" values="
-      0.1351 0.4544 0.0459 0 0.0745  0.1251 0.4207 0.0425 0 0.2902  0.1167 0.3927 0.0396 0 0.3686  -2 -2 4 0 0"/>
-    <feComposite in="blue" in2="paper" operator="over" result="both"/>
-    <feComposite in="both" in2="SourceGraphic" operator="in"/>
-  </filter>`;
+  function svgEl(tag, attrs, parent) {
+    const e = document.createElementNS(SVGNS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  const filters = svgEl("svg", { "aria-hidden": "true", style: "position:absolute;width:0;height:0;overflow:hidden" });
+  const flt = svgEl("filter", { id: "haint-paper", "color-interpolation-filters": "sRGB", filterUnits: "userSpaceOnUse",
+                                x: "-100", y: "-100", width: "8000", height: "6000" }, filters);
+  svgEl("feColorMatrix", { in: "SourceGraphic", type: "matrix", result: "gray", values:
+    "0.1959 0.6591 0.0665 0 0.0784  0.1959 0.6591 0.0665 0 0.0784  0.1959 0.6591 0.0665 0 0.0784  0 0 0 1 0" }, flt);
+  svgEl("feColorMatrix", { in: "SourceGraphic", type: "matrix", result: "blue", values:
+    "0.1351 0.4544 0.0459 0 0.0745  0.1251 0.4207 0.0425 0 0.2902  0.1167 0.3927 0.0396 0 0.3686  -2 -2 4 0 0" }, flt);
+  svgEl("feComposite", { in: "blue", in2: "gray", operator: "over", result: "both" }, flt);
+  svgEl("feComposite", { in: "both", in2: "SourceGraphic", operator: "in" }, flt);
 
   const lookStyle = document.createElement("style");
-  const LOOKS = { haint: "url(#haint-look)", paper: "grayscale(1) contrast(1.05)" };
+  const LOOKS = { paper: "url(#haint-paper)" };
   // Where the filter goes. A page that holds the app in a big frame (Word, both its outer
   // page and the Office page around the editor) can't color that frame through its own
   // filter (the frame is laid out outside it), so the page filters everything but the frame,
@@ -82,11 +87,8 @@
     return bigFrame() ? `body > :not(iframe):not(:has(iframe)) { filter: ${v} !important; }`
                       : `html { filter: ${v} !important; }`;
   }
-  const haintStyle = document.createElement("style");
-  haintStyle.textContent = `
-    ::selection { background: rgba(127, 182, 187, 0.45); }
-    .docs-title-input, #docs-title-widget, #docs-menubar .menu-button {
-      font-family: "Libre Caslon Text", Georgia, serif !important; }`;
+  const accentStyle = document.createElement("style");
+  accentStyle.textContent = `::selection { background: rgba(127, 182, 187, 0.45); }`;
 
   const focusStyle = document.createElement("style");
   focusStyle.textContent = (FOCUS_HIDE.length ? FOCUS_HIDE.join(",\n") + " { display: none !important; }\n" : "") + `
@@ -98,16 +100,6 @@
     ${WORD_FRAME ? `/* Word places its parts by fixed offsets: close the gaps the bars leave */
               #application, #WACAppBase, #WACContainer { top: 0 !important; bottom: 0 !important; height: auto !important; }
               #WACScroller, #WACContainer, #WACAppBase, #application { background: ${DESK} !important; }` : ""}`;
-
-  let fontLoaded = false;
-  function loadFont() {
-    if (fontLoaded || !window.FontFace || !chrome.runtime || !chrome.runtime.getURL) return;
-    fontLoaded = true;
-    try {
-      const f = new FontFace("Libre Caslon Text", `url(${chrome.runtime.getURL("fonts/LibreCaslonText.woff2")})`);
-      f.load().then((ff) => document.fonts.add(ff)).catch(() => {});
-    } catch (e) { /* no font: the fallback serif */ }
-  }
 
   // The ghost button: toolbar back, toolbar away. It lives in the page's top layer, so the
   // look's filter doesn't gray it out.
@@ -202,16 +194,17 @@
     for (const e of document.querySelectorAll(".haint-focus-away")) e.classList.remove("haint-focus-away");
   }
 
-  // Google Docs has a focused editor of its own: the same document with ?rm=minimal, no
-  // menus and no toolbar, still fully editable. Focus mode opens documents that way, and the
-  // ghost button reopens the document with the full toolbar (for this tab, until the button
-  // is pressed again). If Docs ever refuses the address, focus mode stays off for the tab
-  // instead of going round in circles.
-  const DOCS_EDIT = DOCS && TOP && /\/edit$/.test(PATH);
-  function docsMinimal() { return new URLSearchParams(location.search).get("rm") === "minimal"; }
+  // Google Docs has a focused editor of its own: the document's /view?rm=minimal address,
+  // no title, menus or toolbar, still fully editable. Focus mode opens documents that way,
+  // and the ghost button reopens the document's usual /edit page (for this tab, until the
+  // button is pressed again). If Docs ever refuses the address, focus mode stays off for the
+  // tab instead of going round in circles.
+  const DOCS_PAGE = DOCS && TOP && /\/(edit|view)$/.test(PATH);
+  function docsMinimal() { return /\/view$/.test(PATH) && new URLSearchParams(location.search).get("rm") === "minimal"; }
   function docsGo(minimal) {
     const u = new URL(location.href);
-    if (minimal) u.searchParams.set("rm", "minimal"); else u.searchParams.delete("rm");
+    if (minimal) { u.pathname = u.pathname.replace(/\/edit$/, "/view"); u.searchParams.set("rm", "minimal"); }
+    else { u.pathname = u.pathname.replace(/\/view$/, "/edit"); u.searchParams.delete("rm"); }
     if (u.href === location.href) return;
     try {
       const now = Date.now(), t = JSON.parse(sessionStorage.getItem("haintHops") || "[]").filter((x) => now - x < 30000);
@@ -227,20 +220,22 @@
   let toolbarShown = false, focusOn = false, broken = false, last = {};
   function apply(s) {
     last = s;
-    if (DOCS_EDIT && !broken) {
+    if (DOCS_PAGE && !broken) {
       toolbarShown = docsToolbarWanted();
       const minimal = !!s.focus && !toolbarShown;
-      if (minimal !== docsMinimal()) { docsGo(minimal); if (!broken) return; }
+      // (A plain /view page, someone's read-only link, is left alone when focus is off.)
+      const onEdit = /\/edit$/.test(PATH);
+      if (minimal && onEdit) { docsGo(true); if (!broken) return; }
+      if (!minimal && docsMinimal()) { docsGo(false); if (!broken) return; }
     }
-    const look = s.look || "haint";
+    const look = s.look === "color" ? "color" : "paper";
     if (TOP || WORD_FRAME) {
-      if (look === "haint") put(filters, true, document.documentElement); else put(filters, false);
+      put(filters, look === "paper", document.documentElement);
       const css = lookCss(look);
       if (lookStyle.textContent !== css) lookStyle.textContent = css;
       put(lookStyle, !!css);
     }
-    put(haintStyle, look === "haint");
-    if (look === "haint") loadFont();
+    put(accentStyle, look === "paper");
     // Focus mode: only on the apps' own pages, only once the page has drawn itself.
     if (s.toolbar !== undefined && s.fromBackground && !DOCS) toolbarShown = !!s.toolbar;
     const wantFocus = FOCUS_APP && s.focus && !toolbarShown && !broken;

@@ -52,9 +52,9 @@ RUN_DIR = os.environ.get("CARREL_RUN_DIR", "/run/carrel")
 PORTAL_FLAG = os.path.join(RUN_DIR, "portal-request")
 STATE_DIR = os.environ.get("CARREL_STATE_DIR", "/var/lib/carrel")
 PAPER_FILE = os.path.join(STATE_DIR, "paper-mode")   # before 1.12: "on" = the paper look
-LOOK_FILE = os.path.join(STATE_DIR, "look")           # haint, paper or color
+LOOK_FILE = os.path.join(STATE_DIR, "look")           # paper or color
 FOCUS_FILE = os.path.join(STATE_DIR, "focus")         # on: Docs and Word show just the page
-LOOKS = ("haint", "paper", "color")
+LOOKS = ("paper", "color")
 ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 APPS_DIR = os.environ.get("CARREL_APPS_DIR", os.path.join(LIB_DIR, "apps"))
 DEFAULT_APP_FILE = os.path.join(STATE_DIR, "default-app")
@@ -644,17 +644,19 @@ def _write_state(path, value):
 
 
 def look_status():
-    """How Docs and Word look (the browser add-on asks every two seconds): the Haint look
-    (paper-toned, Haint Blue's), paper (grayscale, with a warm screen) or color (as they
-    come); and focus mode (just the page, no toolbars)."""
-    look = _read_state(LOOK_FILE, "haint")
+    """How Docs and Word look (the browser add-on asks every two seconds): paper (grayscale
+    with Haint Blue accents, and a warm screen) or color (as they come); and focus mode (just
+    the page, no toolbars). The old "haint" look is paper now."""
+    look = _read_state(LOOK_FILE, "paper")
     if look not in LOOKS:
-        look = "haint"
+        look = "paper"
     return {"look": look, "focus": _read_state(FOCUS_FILE, "on") == "on", "looks": list(LOOKS)}
 
 
 def set_look(body):
     if "look" in body:
+        if body["look"] == "haint":
+            body = dict(body, look="paper")
         if body["look"] not in LOOKS:
             return {"ok": False, "error": "Unknown look."}
         _write_state(LOOK_FILE, body["look"])
@@ -669,7 +671,7 @@ def paper_on():   # the pre-1.12 paper switch, kept for older add-ons and script
 
 
 def set_paper(on):
-    set_look({"look": "paper" if on else "haint"})
+    set_look({"look": "paper" if on else "color"})
     return {"ok": True, "on": bool(on)}
 
 

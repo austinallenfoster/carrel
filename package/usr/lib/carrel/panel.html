@@ -141,7 +141,7 @@
 <div id="tab-settings" hidden>
   <section id="looksec">
     <h2><span>How Docs and Word look</span></h2>
-    <div class="seg" id="lookseg"><button data-look="haint">Haint</button><button data-look="paper">Paper</button><button data-look="color">Color</button></div>
+    <div class="seg" id="lookseg"><button data-look="paper">Paper</button><button data-look="color">Color</button></div>
     <p class="meta wrap" id="lookhint"></p>
     <h2><span>Focus mode</span></h2>
     <div class="seg" id="focusseg"><button data-focus="true">On: just the page</button><button data-focus="false">Off: Docs and Word as usual</button></div>
@@ -240,7 +240,7 @@
     <h2><span>Haint Blue</span></h2>
     <table class="keys">
       <tr><td><kbd>⌘</kbd><kbd>⌥</kbd><kbd>W</kbd></td><td>Open or close this panel (Wi-Fi, Bluetooth, shortcuts)</td></tr>
-      <tr><td><kbd>⌘</kbd><kbd>⌥</kbd><kbd>E</kbd></td><td>Next look: Haint, Paper, Color</td></tr>
+      <tr><td><kbd>⌘</kbd><kbd>⌥</kbd><kbd>E</kbd></td><td>Switch the look: Paper or Color</td></tr>
       <tr class="multi"><td><kbd>⌘</kbd><kbd>Tab</kbd></td><td>Switch to your other writing app (or click its name in the top bar)</td></tr>
       <tr><td><kbd>Esc</kbd></td><td>Close this panel</td></tr>
       <tr><td><kbd>⌘</kbd><kbd>W</kbd></td><td>Close the document and go back to the app's home page (it reopens by itself)</td></tr>
@@ -291,9 +291,14 @@
 </main>
 <div class="stepnav" id="stepnav" hidden><button id="stepback">Back</button><button class="primary" id="stepnext">Next</button></div>
 <div class="msg" id="msg"></div>
-<footer><span>Esc closes this panel</span><span><button id="paper" hidden>Look: Haint</button> <button id="restart">Restart</button> <button id="off">Shut down</button></span></footer>
+<footer><span>Esc closes this panel</span><span><button id="paper" hidden>Look: Paper</button> <button id="restart">Restart</button> <button id="off">Shut down</button></span></footer>
 
 <script>
+// Close the panel window: through its message handler (carrel-panel-window), or the plain way.
+function closePanel() {
+  try { window.webkit.messageHandlers.carrel.postMessage("close"); } catch (e) { /* not in the panel window */ }
+  window.close();
+}
 const HEADERS = { "X-Writerdeck": "1", "Content-Type": "application/json" };
 const $ = (id) => document.getElementById(id);
 let busy = false;
@@ -498,7 +503,7 @@ async function refreshHome() {
 }
 $("t-focus").onclick = async () => { const l = await api("/api/look").catch(() => ({})); await setLook({ focus: !l.focus }); refreshHome(); };
 $("t-look").onclick = async () => {
-  const order = ["haint", "paper", "color"];
+  const order = ["paper", "color"];
   const l = await api("/api/look").catch(() => ({}));
   await setLook({ look: order[(order.indexOf(l.look) + 1) % order.length] });
   refreshHome();
@@ -718,7 +723,7 @@ async function refreshApps() {
     bl.append(li);
   }
 }
-$("startwriting").onclick = () => window.close();
+$("startwriting").onclick = () => closePanel();
 $("blockedclear").onclick = async () => { await api("/api/blocked/clear", {}); refreshApps(); };
 setInterval(() => { if (tab === "apps" && !welcome) refreshApps(); }, 3000);
 api("/api/apps").then((a) => document.querySelectorAll("tr.multi").forEach((r) => (r.hidden = a.apps.length < 2))).catch(() => {});
@@ -809,11 +814,10 @@ confirmButton("off", "Shut down", "Click again to shut down", "Shutting down… 
 confirmButton("restart", "Restart", "Click again to restart", "Restarting… your writing is already saved online.", "/api/reboot");
 // ---- how Docs and Word look (the browser add-on draws it) and focus mode
 const LOOK_HINTS = {
-  haint: "Ink on warm paper, with Haint Blue wherever the app uses color. Your writing keeps its own fonts.",
-  paper: "Grayscale pages and a warm screen, easy on the eyes at night.",
+  paper: "Grayscale like e-ink, with Haint Blue wherever the app uses color, on a warm screen.",
   color: "Docs and Word in their usual colors.",
 };
-const LOOK_NAMES = { haint: "Haint", paper: "Paper", color: "Color" };
+const LOOK_NAMES = { haint: "Paper", paper: "Paper", color: "Color" };
 function showLook(l) {
   document.querySelectorAll("#lookseg button").forEach((b) => b.classList.toggle("on", b.dataset.look === l.look));
   document.querySelectorAll("#focusseg button").forEach((b) => b.classList.toggle("on", b.dataset.focus === String(l.focus)));
@@ -831,7 +835,7 @@ async function setLook(change) {
 document.querySelectorAll("#lookseg button").forEach((b) => (b.onclick = () => setLook({ look: b.dataset.look })));
 document.querySelectorAll("#focusseg button").forEach((b) => (b.onclick = () => setLook({ focus: b.dataset.focus === "true" })));
 $("paper").onclick = async () => {
-  const order = ["haint", "paper", "color"];
+  const order = ["paper", "color"];
   let l = {};
   try { l = await api("/api/look"); } catch (e) {}
   await setLook({ look: order[(order.indexOf(l.look) + 1) % order.length] });
@@ -846,8 +850,8 @@ $("pickfocus").onclick = () => finishWelcome(true);
 $("pickregular").onclick = () => finishWelcome(false);
 refreshLook();
 $("rescan").onclick = () => refreshNetworks(true);
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") window.close(); });
-document.getElementById("close").addEventListener("click", () => window.close());
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePanel(); });
+document.getElementById("close").addEventListener("click", () => closePanel());
 
 tick();
 setInterval(tick, 10000);
