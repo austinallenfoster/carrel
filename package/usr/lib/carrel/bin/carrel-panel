@@ -1,7 +1,7 @@
 #!/bin/sh
-# Opens the panel on a tab (wifi, bluetooth, settings, apps, keyholder, shortcuts, or welcome: the first-start question). If it's already open:
+# Opens the panel on a page (home, wifi, bluetooth, settings, apps, keyholder, shortcuts, or welcome: the first-start question). If it's already open:
 # the hotkey or the same tab closes it; a different tab switches to that tab.
-tab=${1:-wifi}
+tab=${1:-home}
 state="${XDG_RUNTIME_DIR:-/tmp}/carrel-panel-tab"
 if swaymsg -t get_tree 2>/dev/null | grep -q '"app_id": "io.carrel.panel"'; then
   swaymsg '[app_id="io.carrel.panel"] kill' >/dev/null

@@ -16,12 +16,12 @@
   #close { border:0; font-size:16px; padding:2px 8px; color:var(--mut); }
   #close:hover { color:var(--fg); }
   section { padding:6px 18px; }
-  .status { padding:10px 12px; border:1px solid var(--line); border-radius:8px; }
+  .status { padding:11px 14px; background:var(--tile); border-radius:12px; }
   .status b { font-weight:600; }
   .portal { margin-top:8px; }
   h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--mut); margin:14px 0 6px;
        display:flex; justify-content:space-between; align-items:center; font-weight:600; }
-  ul { list-style:none; margin:0; padding:0; border:1px solid var(--line); border-radius:8px; max-height:310px; overflow:auto; }
+  ul { list-style:none; margin:0; padding:0; background:var(--tile); border-radius:12px; max-height:310px; overflow:auto; }
   li { padding:9px 12px; border-top:1px solid var(--line); }
   li:first-child { border-top:0; }
   .row { display:flex; align-items:center; gap:8px; }
@@ -66,18 +66,61 @@
   table.keys { width:100%; border-collapse:collapse; font-size:14px; }
   table.keys td { padding:5px 0; border-top:1px solid var(--line); vertical-align:top; }
   table.keys td:first-child { white-space:nowrap; padding-right:14px; width:1%; }
+  /* Home: the things you reach for most as tiles, everything else one row each, with its
+     current value on the right; each row opens its own page (with a way back). */
+  :root { --tile:#2a2824; --tile-hi:#33312c; }
+  #date { color:var(--mut); font-size:13px; margin-top:2px; }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:6px 18px 4px; }
+  .tile { display:flex; align-items:center; gap:12px; text-align:left; min-height:62px; padding:10px 14px;
+          border:0; border-radius:12px; background:var(--tile); color:var(--fg); }
+  .tile:hover, .rows button:hover { background:var(--tile-hi); }
+  .tile .ic { width:30px; height:30px; border-radius:15px; background:#3b3934; display:flex; align-items:center;
+              justify-content:center; flex:none; color:var(--fg); font:16px "Haint Blue Icons", system-ui; }
+  .tile .ic svg { width:16px; height:16px; }
+  .tile b { display:block; font-size:14px; font-weight:600; }
+  .tile small { display:block; font-size:12.5px; color:var(--mut); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:170px; }
+  .tile.on .ic { background:var(--acc); color:#13201f; }
+  .rows { margin:12px 18px 0; padding:0; list-style:none; background:var(--tile); border:0; border-radius:12px; overflow:hidden; max-height:none; }
+  .rows li { padding:0; border-top:1px solid var(--line); }
+  .rows li:first-child { border-top:0; }
+  .rows button { width:100%; display:flex; align-items:center; gap:10px; border:0; border-radius:0; padding:12px 14px;
+                 background:transparent; font-size:14.5px; text-align:left; }
+  .rows .lbl { flex:1; }
+  .rows .val { color:var(--mut); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:220px; }
+  .rows .chev { color:var(--mut); font-size:18px; line-height:1; }
+  nav.crumb { display:flex; align-items:center; gap:6px; padding:2px 12px 10px; border-bottom:1px solid var(--line); }
+  nav.crumb button { border:0; font-size:14px; color:var(--acc); padding:4px 8px; }
+  nav.crumb b { font-size:17px; font-weight:600; }
+  footer button { background:var(--tile); border-color:transparent; }
   kbd { font:12px/1 system-ui, sans-serif; border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:2px 6px; margin-right:2px; display:inline-block; }
 </style>
 </head>
 <body>
-<header><div id="clock">--:--</div><div class="right"><span id="bat"></span><button id="close" title="Close (Esc)" aria-label="Close">✕</button></div></header>
-<nav class="tabs" id="tabs">
+<header><div><div id="clock">--:--</div><div id="date"></div></div><div class="right"><span id="bat"></span><button id="close" title="Close (Esc)" aria-label="Close">✕</button></div></header>
+<nav class="crumb" id="crumb" hidden><button id="back" aria-label="Back to the panel's start">‹ Back</button><b id="pagetitle"></b></nav>
+<nav class="tabs" id="tabs" hidden>
   <button data-tab="wifi">Wi-Fi</button><button data-tab="bluetooth">Bluetooth</button><button data-tab="settings">Settings</button><button data-tab="apps">Apps</button><button data-tab="keyholder">Keyholder</button><button data-tab="shortcuts">Shortcuts</button>
 </nav>
 <nav class="steps" id="steps" hidden>
   <span data-step="0">1 · Wi-Fi</span><span data-step="1">2 · Time zone</span><span data-step="2">3 · Writing app</span><span data-step="3">4 · Focus</span>
 </nav>
 <main>
+<div id="tab-home" hidden>
+  <section class="tiles">
+    <button class="tile" id="t-wifi" data-go="wifi"><span class="ic">&#xE001;</span><span><b>Wi-Fi</b><small id="tv-wifi">…</small></span></button>
+    <button class="tile" id="t-focus"><span class="ic">&#xE000;</span><span><b>Focus mode</b><small id="tv-focus">…</small></span></button>
+    <button class="tile" id="t-look"><span class="ic"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></span><span><b>Look</b><small id="tv-look">…</small></span></button>
+    <button class="tile" id="t-bt" data-go="bluetooth"><span class="ic"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.8 11 10.6 7.8 13.4V2.6L11 5.4 4.5 11.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span><b>Bluetooth</b><small id="tv-bt">…</small></span></button>
+  </section>
+  <ul class="rows">
+    <li><button data-go="look"><span class="lbl">Look and focus mode</span><span class="val" id="rv-look"></span><span class="chev">›</span></button></li>
+    <li><button data-go="apps"><span class="lbl">Writing apps</span><span class="val" id="rv-apps"></span><span class="chev">›</span></button></li>
+    <li><button data-go="time"><span class="lbl">Time zone</span><span class="val" id="rv-time"></span><span class="chev">›</span></button></li>
+    <li><button data-go="trackpad"><span class="lbl">Trackpad</span><span class="val" id="rv-trackpad"></span><span class="chev">›</span></button></li>
+    <li><button data-go="keyholder"><span class="lbl">Keyholder and updates</span><span class="val" id="rv-keyholder"></span><span class="chev">›</span></button></li>
+    <li><button data-go="shortcuts"><span class="lbl">Keyboard shortcuts</span><span class="val"></span><span class="chev">›</span></button></li>
+  </ul>
+</div>
 <div id="tab-wifi">
   <section><div class="status" id="status">Checking Wi-Fi…</div></section>
   <section>
@@ -248,7 +291,7 @@
 </main>
 <div class="stepnav" id="stepnav" hidden><button id="stepback">Back</button><button class="primary" id="stepnext">Next</button></div>
 <div class="msg" id="msg"></div>
-<footer><span>Esc closes this panel</span><span><button id="paper">Look: Haint</button> <button id="restart">Restart</button> <button id="off">Shut down</button></span></footer>
+<footer><span>Esc closes this panel</span><span><button id="paper" hidden>Look: Haint</button> <button id="restart">Restart</button> <button id="off">Shut down</button></span></footer>
 
 <script>
 const HEADERS = { "X-Writerdeck": "1", "Content-Type": "application/json" };
@@ -273,7 +316,9 @@ function button(label, primary) {
 function bars(sig) { return sig >= 67 ? "▂▄▆" : sig >= 34 ? "▂▄" : "▂"; }
 
 function tick() {
-  $("clock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const now = new Date();
+  $("clock").textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  $("date").textContent = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
 }
 
 async function refreshStatus() {
@@ -385,28 +430,80 @@ async function refreshNetworks(rescan) {
 // ---- tabs (the top bar opens the panel on the right one: #wifi, #bluetooth, #settings,
 // #apps, #keyholder, #shortcuts; #trackpad and #updates are older names). #welcome is the
 // first start: three steps (Wi-Fi, time zone, writing app) instead of the tabs.
-const TABS = ["wifi", "bluetooth", "settings", "apps", "keyholder", "shortcuts"];
-const ALIASES = { trackpad: "settings", updates: "keyholder" };
-let tab = "wifi", welcome = false, step = 0;
+const TABS = ["home", "wifi", "bluetooth", "settings", "apps", "keyholder", "shortcuts"];
+// Pages: a tab, its title, and (for the three settings pages) which section of it shows.
+const PAGES = {
+  home: { tab: "home", title: "" },
+  wifi: { tab: "wifi", title: "Wi-Fi" },
+  bluetooth: { tab: "bluetooth", title: "Bluetooth" },
+  look: { tab: "settings", title: "Look and focus mode", only: "looksec" },
+  time: { tab: "settings", title: "Time zone", only: "clocksec" },
+  trackpad: { tab: "settings", title: "Trackpad", only: "trackpadsec" },
+  apps: { tab: "apps", title: "Writing apps" },
+  keyholder: { tab: "keyholder", title: "Keyholder and updates" },
+  shortcuts: { tab: "shortcuts", title: "Keyboard shortcuts" },
+};
+const ALIASES = { settings: "home", updates: "keyholder" };
+let tab = "home", page = "home", welcome = false, step = 0;
 function showTab(name) {
   name = ALIASES[name] || name;
   if (name === "welcome") { showStep(0); return; }
   welcome = false;
-  if (!TABS.includes(name)) name = "wifi";
-  tab = name;
-  for (const t of TABS) $("tab-" + t).hidden = t !== name;
-  $("tabs").hidden = false; $("steps").hidden = true; $("stepnav").hidden = true;
+  if (!PAGES[name]) name = "home";
+  page = name;
+  const pg = PAGES[name];
+  tab = pg.tab;
+  for (const t of TABS) $("tab-" + t).hidden = t !== tab;
+  $("tabs").hidden = true; $("steps").hidden = true; $("stepnav").hidden = true;
+  $("crumb").hidden = name === "home"; $("pagetitle").textContent = pg.title;
   $("welcome").hidden = true; $("welcomedone").hidden = true;
   $("startpick").hidden = false; $("blockedsec").hidden = false;
-  $("clocksec").hidden = false; $("trackpadsec").hidden = false; $("looksec").hidden = false;
+  for (const sec of ["looksec", "clocksec", "trackpadsec"]) $(sec).hidden = !!pg.only && pg.only !== sec;
   $("welcomefocus").hidden = true;
-  document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
   msg("");
-  if (name === "bluetooth") refreshBT();
-  if (name === "apps") refreshApps();
-  if (name === "settings") { refreshTouchpad(); refreshTimezone(); refreshLook(); }
-  if (name === "keyholder") { refreshKeyholder(); refreshUpdate(true); }
+  if (name === "home") refreshHome();
+  if (tab === "bluetooth") refreshBT();
+  if (tab === "apps") refreshApps();
+  if (tab === "settings") { refreshTouchpad(); refreshTimezone(); refreshLook(); }
+  if (tab === "keyholder") { refreshKeyholder(); refreshUpdate(true); }
 }
+$("back").onclick = () => { if (location.hash === "#home") showTab("home"); else location.hash = "home"; };
+document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { location.hash = b.dataset.go; }));
+// Home: each tile and row shows where things stand right now.
+const TP = { slowest: "Slowest", slow: "Slow", normal: "Normal", fast: "Fast", fastest: "Fastest" };
+async function refreshHome() {
+  const get = (p) => api(p).catch(() => null);
+  const [st, lk, tz, tp, ap, kh, b] = await Promise.all(["/api/status", "/api/look", "/api/timezone", "/api/touchpad",
+    "/api/apps", "/api/keyholder", "/api/bt"].map(get));
+  if (st) {
+    $("tv-wifi").textContent = !st.wifi_ok ? "Not found" : st.ssid ? st.ssid : "Not connected";
+    $("t-wifi").classList.toggle("on", !!st.ssid);
+  }
+  if (lk) {
+    $("tv-focus").textContent = lk.focus ? "On: just the page" : "Off";
+    $("t-focus").classList.toggle("on", !!lk.focus);
+    $("tv-look").textContent = LOOK_NAMES[lk.look] || lk.look;
+    $("t-look").classList.toggle("on", lk.look !== "color");
+    $("rv-look").textContent = (LOOK_NAMES[lk.look] || lk.look) + (lk.focus ? " · focus on" : "");
+  }
+  if (tz) $("rv-time").textContent = (tz.timezone || "").split("/").pop().replace(/_/g, " ");
+  if (tp) $("rv-trackpad").textContent = `${tp.natural ? "Natural" : "Traditional"} · ${TP[tp.scroll] || tp.scroll}`;
+  if (ap) { const d = (ap.apps || []).find((x) => x.id === ap.default); $("rv-apps").textContent = d ? "Opens " + d.name : ""; }
+  if (kh) $("rv-keyholder").textContent = kh.locked ? "Locked" : "Not locked";
+  if (b) {
+    const on = (b.devices || []).filter((d) => d.connected).length;
+    $("tv-bt").textContent = !b.available ? "None" : !b.powered ? "Off" : on ? `${on} connected` : "On";
+    $("t-bt").classList.toggle("on", !!(b.available && b.powered));
+  }
+}
+$("t-focus").onclick = async () => { const l = await api("/api/look").catch(() => ({})); await setLook({ focus: !l.focus }); refreshHome(); };
+$("t-look").onclick = async () => {
+  const order = ["haint", "paper", "color"];
+  const l = await api("/api/look").catch(() => ({}));
+  await setLook({ look: order[(order.indexOf(l.look) + 1) % order.length] });
+  refreshHome();
+};
+setInterval(() => { if (page === "home" && !welcome) refreshHome(); }, 4000);
 // First start, step by step.
 function showStep(i) {
   welcome = true; step = i;
@@ -712,7 +809,7 @@ confirmButton("off", "Shut down", "Click again to shut down", "Shutting down… 
 confirmButton("restart", "Restart", "Click again to restart", "Restarting… your writing is already saved online.", "/api/reboot");
 // ---- how Docs and Word look (the browser add-on draws it) and focus mode
 const LOOK_HINTS = {
-  haint: "Paper-toned pages in Haint Blue's colors. Your writing keeps its own fonts.",
+  haint: "Ink on warm paper, with Haint Blue wherever the app uses color. Your writing keeps its own fonts.",
   paper: "Grayscale pages and a warm screen, easy on the eyes at night.",
   color: "Docs and Word in their usual colors.",
 };
