@@ -1,0 +1,17 @@
+name: Look on the real apps
+on:
+  push:
+    branches: ["test/**"]
+    paths: ["assets/paper-ext/**", "tests/look-real.py", ".github/workflows/look-real.yml"]
+  workflow_dispatch:
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install playwright && python3 -m playwright install --with-deps chromium
+      - run: xvfb-run -a python3 tests/look-real.py look-real
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: look-real, path: look-real }
