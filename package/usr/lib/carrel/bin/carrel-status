@@ -202,32 +202,36 @@ def bar_width():
 
 
 def with_quill(blocks):
-    """Put the quill at the far left: its block takes up all the room the others leave.
+    """Put the ghost at the far left: its block takes up all the room the others leave.
 
-    swaybar lays blocks out from the right and its text measurements can differ from
-    ours by a pixel or two per block, so each block gets a fixed width with a little
-    slack (min_width wins when it's wider than the text). That way the sum is exactly
-    what we computed and the quill never gets pushed off the left edge."""
-    quill = {"name": "quill", "full_text": " " + icon(QUILL),   # Haint Blue's ghost
+    swaybar lays blocks out from the right, each as wide as its own text plus the gap after
+    it, so the right-hand blocks always sit evenly spaced. Only the ghost's block is given a
+    width: the room left over, less a little slack in case swaybar's measurements differ from
+    ours by a pixel here and there (the ghost then sits a few pixels in from the edge rather
+    than being pushed off it)."""
+    quill = {"name": "quill", "full_text": icon(QUILL),   # Haint Blue's ghost
              "markup": "pango", "separator": False, "separator_block_width": 0, "align": "left",
              "color": "#b8dee0"}
     width = bar_width()
     if not width:
         return [quill] + blocks
-    used = EDGE_PADDING
+    used = 2 * EDGE_PADDING
     for i, b in enumerate(blocks):
-        b["min_width"] = text_width(b["full_text"]) + 4
-        b["align"] = "center"
-        used += b["min_width"] + (b.get("separator_block_width", 9) if i < len(blocks) - 1 else 0)
-    room = width - used - 2
+        used += text_width(b["full_text"]) + (b.get("separator_block_width", GAP) if i < len(blocks) - 1 else 0)
+    room = width - used - 16
     if room > 30:
         quill["min_width"] = room
     return [quill] + blocks
 
 
-def block(name, text, color=None, gap=16):
-    """A bar block; text is Pango markup (& < > in plain text must be escaped)."""
-    b = {"name": name, "full_text": f" {text} ", "markup": "pango", "separator": False,
+GAP = 18        # between the bar's items, in pixels
+APP_GAP = 12    # between the app icons, a closer group
+
+
+def block(name, text, color=None, gap=GAP):
+    """A bar block; text is Pango markup (& < > in plain text must be escaped). No padding in
+    the text itself: the space between items is all in the gap, so it's the same everywhere."""
+    b = {"name": name, "full_text": text, "markup": "pango", "separator": False,
          "separator_block_width": gap}
     if color:
         b["color"] = color
@@ -277,14 +281,14 @@ def close_popups():
 def line():
     blocks = []
     if popup_open():
-        blocks.append(block("close", "✕ Close", WHITE))
+        blocks.append(block("close", "✕ Close", WHITE, gap=GAP + 8))
     app_list = apps()
     if len(app_list) > 1:
         here = current_app()
         for name, label in app_list:
             mark = icon(APP_ICONS[name]) if name in APP_ICONS else escape(label)
-            blocks.append(block("app:" + name, mark, WHITE if name == here else DIM, gap=0))
-        blocks[-1]["separator_block_width"] = 16
+            blocks.append(block("app:" + name, mark, WHITE if name == here else DIM, gap=APP_GAP))
+        blocks[-1]["separator_block_width"] = GAP + 8   # a little more after the group
     note = update_note()
     if note:
         blocks.append(block("update", *note))
@@ -296,7 +300,7 @@ def line():
     if bat:
         blocks.append(block("battery", *bat))
     time.tzset()   # pick up a time zone change from the panel
-    blocks.append(block("clock", time.strftime("%-I:%M %p")))
+    blocks.append(block("clock", time.strftime("%-I:%M %p"), gap=0))
     return with_quill(blocks)
 
 

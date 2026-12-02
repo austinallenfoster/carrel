@@ -72,7 +72,7 @@ static void restore(void) {
   if (c >= 0) { ioctl(c, VT_ACTIVATE, HOME_VT); ioctl(c, VT_WAITACTIVE, HOME_VT); }
 }
 
-static void on_signal(int s) { (void)s; stop = 1; }
+static void on_signal(int s) { (void)s; stop = 2; }   /* 2: told to stop by a signal */
 
 static img_t load(const char *name) {
   img_t im = {0, 0, NULL};
@@ -141,6 +141,8 @@ static void flush(int y0, int y1) {
 /* --- the screen ------------------------------------------------------------------------ */
 static img_t logo, track, fillimg, ghost, footer, msg, big;
 static char mode = 'p';                 /* p: progress, q/c: a big message */
+static int final_screen;                /* "done" is up: the screen stays through the restart */
+static char cur_msg[64];
 static double shown = 0, target = 0;
 static int bx, by, bw, bh;
 
@@ -183,6 +185,9 @@ static void command(char *line) {
     mode = line[0]; draw_all(); return;
   }
   if (!strncmp(line, "s:", 2)) {
+    if (!strcmp(line + 2, "done")) final_screen = 1;
+    if (mode == 'p' && !strcmp(cur_msg, line + 2)) return;   /* already showing it */
+    snprintf(cur_msg, sizeof cur_msg, "%s", line + 2);
     set_msg(line + 2); mode = 'p'; draw_all(); return;
   }
   if (!strncmp(line, "p:", 2)) {
@@ -293,6 +298,10 @@ static int run(const char *cmdfile, const char *keyfile) {
       draw_bar();
     }
   }
+  /* Once the install is done, the installer ends everything with a signal before the
+   * restart: leave the screen as it is (still in graphics mode, so nothing the system prints
+   * on its way down shows), and the Mac restarts from Haint Blue's finished screen. */
+  if (final_screen && stop == 2) { printf("carrel-screen: left up for the restart\n"); return 0; }
   restore();
   printf("carrel-screen: done\n");
   return 0;

@@ -1,0 +1,12 @@
+[Unit]
+Description=Haint Blue: make this Mac start straight from Haint Blue's disk (no search at power-on)
+After=local-fs.target boot-efi.mount
+ConditionPathIsDirectory=/sys/firmware/efi/efivars
+ConditionPathIsMountPoint=/boot/efi
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/carrel/bin/carrel-startup-disk
+
+[Install]
+WantedBy=multi-user.target
