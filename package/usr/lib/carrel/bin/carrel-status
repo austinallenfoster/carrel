@@ -45,7 +45,9 @@ APP_ICONS = {"docs": "\ue020", "word": "\ue021", "libreoffice": "\ue022"}
 # (The battery and the clock don't open it: a click shows the percentage, or the date.)
 TABS = {"bluetooth": "bluetooth", "update": "keyholder", "quill": "settings", "wifi": "wifi"}
 show = {"battery": False, "clock": False}
-WHITE, DIM, AMBER, RED, INK = "#ffffff", "#8a857b", "#e0b866", "#e07a66", "#ece8df"
+# DIM: the writing app that isn't on screen. Clearly there (it was close to invisible on the
+# bar's ink, so it read as a gap), just quieter than the one you're in.
+WHITE, DIM, AMBER, RED, INK = "#ffffff", "#a8a397", "#e0b866", "#e07a66", "#ece8df"
 
 
 def escape(text):
@@ -227,8 +229,8 @@ def with_quill(blocks):
     return [quill] + blocks
 
 
-GAP = 18        # between the bar's items, in pixels
-APP_GAP = 12    # between the app icons, a closer group
+GAP = 18        # between the bar's items, in pixels: the same everywhere
+APP_GAP = GAP
 
 
 def block(name, text, color=None, gap=GAP):
@@ -284,14 +286,14 @@ def close_popups():
 def line():
     blocks = []
     if popup_open():
-        blocks.append(block("close", "✕ Close", WHITE, gap=GAP + 8))
+        blocks.append(block("close", "✕ Close", WHITE))
     app_list = apps()
     if len(app_list) > 1:
         here = current_app()
         for name, label in app_list:
             mark = icon(APP_ICONS[name]) if name in APP_ICONS else escape(label)
             blocks.append(block("app:" + name, mark, WHITE if name == here else DIM, gap=APP_GAP))
-        blocks[-1]["separator_block_width"] = GAP + 8   # a little more after the group
+
     note = update_note()
     if note:
         blocks.append(block("update", *note))

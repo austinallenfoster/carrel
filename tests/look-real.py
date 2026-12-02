@@ -61,7 +61,7 @@ PROBE = """() => {
   const vis = (s) => { const e = document.querySelector(s); if (!e) return "absent";
     const r = e.getBoundingClientRect(); return getComputedStyle(e).display === "none" || r.height === 0 ? "hidden" : "shown " + Math.round(r.height); };
   const ed = document.querySelector("#docs-editor"); const r = ed ? ed.getBoundingClientRect() : null;
-  return { chrome: vis("#docs-chrome"), toolbar: vis("#docs-toolbar-wrapper"), menubar: vis("#docs-menubar"),
+  return { minimal: new URLSearchParams(location.search).get("rm") === "minimal", chrome: vis("#docs-chrome"), toolbar: vis("#docs-toolbar-wrapper"), menubar: vis("#docs-menubar"),
            ruler: vis("#kix-horizontal-ruler"), header: vis("#docs-header"), banner: vis("#docs-titlebar-container"),
            editor: r ? [Math.round(r.top), Math.round(r.height), Math.round(r.width)] : null,
            button: !!document.querySelector("button[aria-label*='toolbar' i]"),
@@ -103,21 +103,23 @@ with sync_playwright() as p:
     a = shot("1-color", "color", False)
     check("the page as Google draws it has its menus", a["chrome"].startswith("shown"), a["chrome"])
     b = shot("2-haint", "haint", False)
-    c = shot("3-haint-focus", "haint", True)
+    c = shot("3-haint-focus", "haint", True, wait=12)
+    check("focus mode opens Docs' own minimal editor", c["minimal"])
     check("focus mode hides the menus and toolbar", c["chrome"] in ("hidden", "absent") and not c["toolbar"].startswith("shown"),
           f'chrome {c["chrome"]}, toolbar {c["toolbar"]}')
     check("focus mode keeps the writing", bool(c["editor"]) and c["editor"][1] > 300, str(c["editor"]))
     check("the ghost button is there", c["button"])
     if c["button"]:
-        page.click("button[aria-label*='toolbar' i]"); time.sleep(4)
+        page.click("button[aria-label*='toolbar' i]"); time.sleep(12)
         d = page.evaluate(PROBE); page.screenshot(path=str(OUT / "docs-4-toolbar-back.png"))
         print(f"      4-toolbar-back: {json.dumps(d)}")
         check("the ghost button brings the toolbar back", d["chrome"].startswith("shown"), d["chrome"])
-        page.click("button[aria-label*='toolbar' i]"); time.sleep(4)
+        page.click("button[aria-label*='toolbar' i]"); time.sleep(12)
         e = page.evaluate(PROBE); page.screenshot(path=str(OUT / "docs-5-toolbar-away.png"))
         check("and takes it away again", e["chrome"] in ("hidden", "absent"), e["chrome"])
-    shot("6-paper-focus", "paper", True)
-    shot("7-color-regular", "color", False)
+    shot("6-paper-focus", "paper", True, wait=8)
+    g = shot("7-color-regular", "color", False, wait=12)
+    check("focus mode off: Docs as usual again", not g["minimal"] and g["chrome"].startswith("shown"), g["chrome"])
     # The page's structure, for working out what to hide.
     html = page.evaluate("""() => [...document.querySelectorAll('body > *, #docs-editor-container > *, #docs-chrome > *, .kix-appview-editor-container > *')]
         .map((e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\\s+/).join('.') : '')

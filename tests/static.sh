@@ -26,6 +26,21 @@ check shellcheck -s sh -S warning -e SC1091 iso/carrel/*.sh iso/carrel-ui/*.sh
 check grep -q 'preseed/late_command string sh /cdrom/carrel/late.sh' iso/preseed.cfg
 check tests/ui-watch.sh
 check tests/look-test.sh   # the look add-on on a Docs-shaped page (skips without a browser)
+# The signed add-on the package ships must be the add-on in assets/paper-ext (re-sign it with
+# tools/pack-paper.sh after any change there, and raise its version).
+crx_stale() {
+  local f
+  for f in look.js bg.js manifest.json; do
+    if [[ $f == manifest.json ]]; then
+      [[ $(unzip -p package/usr/lib/carrel/paper.crx manifest.json | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["version"])') == \
+         $(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' assets/paper-ext/manifest.json) ]] || { echo "paper.crx: manifest version differs"; return 1; }
+    else
+      diff -q <(unzip -p package/usr/lib/carrel/paper.crx "$f") <(sed 's/@@PORT@@/8099/g' "assets/paper-ext/$f") >/dev/null \
+        || { echo "paper.crx: $f differs from assets/paper-ext (run tools/pack-paper.sh)"; return 1; }
+    fi
+  done
+}
+check crx_stale
 if [[ -f /usr/include/png.h ]]; then   # the install screen draws (built as tools/build-iso.sh does)
   check gcc -O2 -Wall -Werror -o "${TMPDIR:-/tmp}/carrel-screen" iso/carrel-ui/src/carrel-screen.c -lpng16 -lz -lm
   for c in q c "s:apps p:60"; do
