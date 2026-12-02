@@ -209,7 +209,7 @@ def with_quill(blocks):
 
     swaybar lays blocks out from the right, each as wide as its own text plus the gap after
     it, so the right-hand blocks always sit evenly spaced. Only the ghost's block is given a
-    width: the room left over, less a little slack in case swaybar's measurements differ from
+    width: the room left over, less a pixel or two of slack in case swaybar's measurements differ from
     ours by a pixel here and there (the ghost then sits a few pixels in from the edge rather
     than being pushed off it)."""
     quill = {"name": "quill", "full_text": icon(QUILL),   # Haint Blue's ghost
@@ -221,7 +221,7 @@ def with_quill(blocks):
     used = 2 * EDGE_PADDING
     for i, b in enumerate(blocks):
         used += text_width(b["full_text"]) + (b.get("separator_block_width", GAP) if i < len(blocks) - 1 else 0)
-    room = width - used - 16
+    room = width - used - 2
     if room > 30:
         quill["min_width"] = room
     return [quill] + blocks

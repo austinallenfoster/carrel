@@ -238,6 +238,20 @@ static void fb_check(void) {
   }
 }
 
+/* The installer switches the screen back to its own console now and then (while it loads
+ * its parts, or when a graphics driver takes over): take it right back and draw again, so
+ * its blue screen never shows. Only while this runs; when Haint Blue steps aside for one of
+ * the installer's own questions, this has already quit. */
+static void keep_vt(void) {
+  struct vt_stat vs;
+  if (ioctl(tty, VT_GETSTATE, &vs) != 0 || vs.v_active == OWN_VT) return;
+  if (ioctl(tty, VT_ACTIVATE, OWN_VT) == 0 && ioctl(tty, VT_WAITACTIVE, OWN_VT) == 0) {
+    ioctl(tty, KDSETMODE, KD_GRAPHICS);
+    draw_all();
+    printf("carrel-screen: took the screen back from tty%u\n", vs.v_active); fflush(stdout);
+  }
+}
+
 static int run(const char *cmdfile, const char *keyfile) {
   logo = load("logo"); track = load("track"); fillimg = load("fill"); ghost = load("ghost");
   footer = load("msg-footer"); set_msg("start");
@@ -292,6 +306,7 @@ static int run(const char *cmdfile, const char *keyfile) {
       }
     }
     if (++ticks % 30 == 0) fb_check();   /* about once a second */
+    if (ticks % 6 == 0) keep_vt();       /* five times a second */
     if (mode == 'p' && shown < target) {
       shown += (target - shown) * 0.06 + 0.0005;
       if (shown > target) shown = target;
