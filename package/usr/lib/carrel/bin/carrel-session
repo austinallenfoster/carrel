@@ -3,6 +3,10 @@
 export XDG_CURRENT_DESKTOP=sway XDG_SESSION_TYPE=wayland XDG_SESSION_DESKTOP=sway
 # Haint Blue's sway shows this picture (the boot splash's own last picture, made at this
 # screen's size by carrel-boot-screen) from its very first frame, so the screen doesn't change
-# as sway takes over from the splash.
-[ -r /boot/grub/carrel/menu.png ] && export SWAY_STARTUP_BACKGROUND=/boot/grub/carrel/menu.png
+# as sway takes over from the splash. It covers everything while the writing app opens beneath
+# it, until carrel-start lifts it (swaymsg startup_cover off) once the app has drawn its page;
+# after 90 seconds sway lifts it anyway.
+if [ -r /boot/grub/carrel/menu.png ]; then
+  export SWAY_STARTUP_BACKGROUND=/boot/grub/carrel/menu.png SWAY_STARTUP_COVER=90
+fi
 exec sway --config /usr/lib/carrel/sway.conf

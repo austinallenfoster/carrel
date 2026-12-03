@@ -1,26 +1,55 @@
-Description: A startup picture under everything, from the very first frame
+Description: A startup picture from the very first frame, optionally covering startup
  sway's background comes from swaybg, which sway starts after switching the screen on, so
  every frame until swaybg draws (the very first included) is black: a black flash between a
  boot splash and the desktop. With SWAY_STARTUP_BACKGROUND set to a PNG the size of the
  screen, sway shows that picture beneath everything from the frame that switches the screen
  on, and swaybg draws over it. Haint Blue sets it to the same picture its boot splash ends
  on, so the screen doesn't change as sway takes over.
+ .
+ With SWAY_STARTUP_COVER=<seconds> as well, the picture starts out on top of everything
+ (99.9% opaque, so the windows beneath it still draw), until the new command
+ "startup_cover off", or the time limit, puts it beneath everything. Haint Blue opens the
+ writing app beneath it and lifts it once the app has drawn its page.
 Author: Haint Blue <https://github.com/austinallenfoster/haint-blue>
 Forwarded: no
 Last-Update: 2026-12-03
 ---
+diff --git a/include/sway/commands.h b/include/sway/commands.h
+index 5210d3b..7b1385c 100644
+--- a/include/sway/commands.h
++++ b/include/sway/commands.h
+@@ -181,6 +181,7 @@ sway_cmd cmd_split;
+ sway_cmd cmd_splith;
+ sway_cmd cmd_splitt;
+ sway_cmd cmd_splitv;
++sway_cmd cmd_startup_cover;
+ sway_cmd cmd_sticky;
+ sway_cmd cmd_swaybg_command;
+ sway_cmd cmd_swaynag_command;
+diff --git a/sway/commands.c b/sway/commands.c
+index c2c12ee..089b431 100644
+--- a/sway/commands.c
++++ b/sway/commands.c
+@@ -135,6 +135,7 @@ static const struct cmd_handler command_handlers[] = {
+ 	{ "splith", cmd_splith },
+ 	{ "splitt", cmd_splitt },
+ 	{ "splitv", cmd_splitv },
++	{ "startup_cover", cmd_startup_cover },
+ 	{ "sticky", cmd_sticky },
+ 	{ "swap", cmd_swap },
+ 	{ "title_format", cmd_title_format },
 diff --git a/sway/config/output.c b/sway/config/output.c
-diff --git a/sway/config/output.c b/sway/config/output.c
-index 9fb3a12..e226c5d 100644
+index 9fb3a12..b182f3a 100644
 --- a/sway/config/output.c
 +++ b/sway/config/output.c
-@@ -1,11 +1,14 @@
+@@ -1,17 +1,22 @@
  #include <assert.h>
 +#include <cairo.h>
  #include <drm_fourcc.h>
 +#include <stdlib.h>
  #include <stdbool.h>
  #include <string.h>
++#include <strings.h>
  #include <sys/socket.h>
  #include <sys/wait.h>
  #include <unistd.h>
@@ -29,7 +58,14 @@ index 9fb3a12..e226c5d 100644
  #include <wlr/render/allocator.h>
  #include <wlr/types/wlr_cursor.h>
  #include <wlr/types/wlr_output_layout.h>
-@@ -860,6 +863,132 @@ static void sort_output_configs_by_priority(
+ #include <wlr/types/wlr_output.h>
+ #include <wlr/types/wlr_output_swapchain_manager.h>
+ #include <xf86drm.h>
++#include "sway/commands.h"
+ #include "sway/config.h"
+ #include "sway/desktop/transaction.h"
+ #include "sway/input/cursor.h"
+@@ -860,6 +865,200 @@ static void sort_output_configs_by_priority(
  	qsort(configs, configs_len, sizeof(*configs), compare_matched_output_config_priority);
  }
  
@@ -81,6 +117,73 @@ index 9fb3a12..e226c5d 100644
 +static struct sway_output *startup_background_output = NULL;
 +static bool startup_background_tried = false;
 +
++/*
++ * The startup cover (SWAY_STARTUP_COVER=<seconds>, with SWAY_STARTUP_BACKGROUND): the same
++ * picture starts out on top of everything instead, so windows can open and draw beneath it
++ * out of sight, until "startup_cover off" (or the time limit) puts it back beneath everything.
++ * It is very slightly see-through (99.9%, which looks the same): a window under a fully opaque
++ * picture counts as hidden and isn't asked to draw, and would show half-drawn once uncovered.
++ * Pointer clicks land on the cover, not on the windows beneath it.
++ */
++static struct wlr_scene_tree *startup_cover = NULL;
++static struct wl_event_source *startup_cover_timer = NULL;
++
++static void startup_cover_lift(const char *why) {
++	if (!startup_cover) {
++		return;
++	}
++	if (startup_background) {
++		wlr_scene_node_reparent(&startup_background->node, root->layers.shell_background);
++		wlr_scene_node_lower_to_bottom(&startup_background->node);
++		wlr_scene_buffer_set_opacity(startup_background, 1.0f);
++	}
++	wlr_scene_node_destroy(&startup_cover->node);
++	startup_cover = NULL;
++	if (startup_cover_timer) {
++		wl_event_source_remove(startup_cover_timer);
++		startup_cover_timer = NULL;
++	}
++	sway_log(SWAY_INFO, "Startup cover lifted (%s)", why);
++}
++
++static int startup_cover_timeout(void *data) {
++	startup_cover_lift("time limit");
++	return 0;
++}
++
++static void startup_cover_start(void) {
++	const char *limit = getenv("SWAY_STARTUP_COVER");
++	int seconds = limit ? atoi(limit) : 0;
++	if (seconds <= 0 || !startup_background) {
++		return;
++	}
++	startup_cover = wlr_scene_tree_create(root->layer_tree);
++	if (!startup_cover) {
++		return;
++	}
++	wlr_scene_node_raise_to_top(&startup_cover->node);
++	wlr_scene_node_reparent(&startup_background->node, startup_cover);
++	wlr_scene_buffer_set_opacity(startup_background, 0.999f);
++	startup_cover_timer = wl_event_loop_add_timer(server.wl_event_loop,
++		startup_cover_timeout, NULL);
++	if (startup_cover_timer) {
++		wl_event_source_timer_update(startup_cover_timer, seconds * 1000);
++	}
++	sway_log(SWAY_INFO, "Startup cover: up to %d seconds", seconds);
++}
++
++struct cmd_results *cmd_startup_cover(int argc, char **argv) {
++	struct cmd_results *error = NULL;
++	if ((error = checkarg(argc, "startup_cover", EXPECTED_EQUAL_TO, 1))) {
++		return error;
++	}
++	if (strcasecmp(argv[0], "off") != 0) {
++		return cmd_results_new(CMD_INVALID, "Expected 'startup_cover off'");
++	}
++	startup_cover_lift("startup_cover off");
++	return cmd_results_new(CMD_SUCCESS, NULL);
++}
++
 +static void startup_background_load(void) {
 +	startup_background_tried = true;
 +	const char *path = getenv("SWAY_STARTUP_BACKGROUND");
@@ -118,6 +221,7 @@ index 9fb3a12..e226c5d 100644
 +	}
 +	wlr_scene_node_lower_to_bottom(&startup_background->node);
 +	sway_log(SWAY_INFO, "Startup background: %s", path);
++	startup_cover_start();
 +}
 +
 +// Places the startup picture over the screen the output is about to show (its first one
@@ -162,7 +266,7 @@ index 9fb3a12..e226c5d 100644
  static bool apply_resolved_output_configs(struct matched_output_config *configs,
  		size_t configs_len, bool test_only, bool degrade_to_off) {
  	struct wlr_backend_output_state *states = calloc(configs_len, sizeof(*states));
-@@ -907,6 +1036,8 @@ static bool apply_resolved_output_configs(struct matched_output_config *configs,
+@@ -907,6 +1106,8 @@ static bool apply_resolved_output_configs(struct matched_output_config *configs,
  		struct matched_output_config *cfg = &configs[idx];
  		struct wlr_backend_output_state *backend_state = &states[idx];
  

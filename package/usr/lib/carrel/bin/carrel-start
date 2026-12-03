@@ -1,9 +1,9 @@
 #!/bin/bash
 # Starts the writing apps when the Haint Blue screen comes up.
 # The logo stays up until Wi-Fi is online (up to 25 seconds), so the app opens ready
-# instead of on a "no internet" page. The app opens out of sight, on its own screen, and the
-# logo stays up (no top bar, no pointer) until the app has drawn its page; then the app and the
-# top bar appear together. On the very first start, the panel asks which app
+# instead of on a "no internet" page. The app opens beneath the logo (sway's startup cover,
+# carrel-session), with the top bar already in place, and the logo stays up (no pointer) until
+# the app has drawn its page; then the logo lifts, and the app and the top bar are just there. On the very first start, the panel asks which app
 # to open at power-on. Still offline after that? The panel opens on the Wi-Fi tab, with
 # the app behind it (Docs Offline works without Wi-Fi).
 # shellcheck source=../apps.sh
@@ -31,8 +31,12 @@ i=0
 while (( i < 20 )) && ! pgrep -u "$(id -u)" -x swaybar >/dev/null; do sleep 0.5; i=$((i + 1)); done
 sleep 1
 # The top bar, the pointer (hidden while the logo is up) and, given one, the app's screen, in
-# one step.
-show() { swaymsg "${1:+workspace $1; }bar mode dock; seat * hide_cursor 4000" >/dev/null 2>&1; }
+# one step; then the logo lifts. (Its own message: sway stops a list of commands at the first
+# that fails, and the logo must always lift. A sway without the startup cover just says no.)
+show() {
+  swaymsg "${1:+workspace $1; }bar mode dock; seat * hide_cursor 4000" >/dev/null 2>&1
+  swaymsg startup_cover off >/dev/null 2>&1
+}
 
 # First start with more than one app: ask which one opens at power-on. Wait for the answer
 # (or for the panel to be closed without one: then the first app, and the question comes back next time).
@@ -45,9 +49,11 @@ fi
 start=$(cat "$DEFAULT_FILE" 2>/dev/null)
 is_app "$start" || start=${apps[0]}
 
-# The usual start: online (or an app that doesn't need it) and no panel open. The app opens
-# on its own screen out of sight; the logo stays until it has drawn, then both appear.
+# The usual start: online (or an app that doesn't need it) and no panel open. The app opens on
+# its own screen beneath the logo, at its final size (the top bar docked first), and draws its
+# page there; then the logo lifts.
 if { [[ $(carrel_app_get "$start" TYPE) == local ]] || online; } && ! panel_open; then
+  swaymsg "workspace $start; bar mode dock" >/dev/null 2>&1
   setsid /usr/lib/carrel/bin/carrel-app "$start" >/dev/null 2>&1 < /dev/null &
   /usr/bin/python3 -I /usr/lib/carrel/bin/carrel-wait-ready "$(carrel_app_window "$start")" 40
   show "$start"

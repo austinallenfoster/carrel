@@ -364,6 +364,10 @@ check_running() {
   else flunk "Haint Blue's sway not kept ($sv; see sway-policy.txt)"; fi
   if vm "sudo cat /proc/\$(pgrep -u writer -x sway | head -n 1)/environ" | tr '\0' '\n' | grep -q '^SWAY_STARTUP_BACKGROUND=/boot/grub/carrel/menu.png'; then
     pass "Sway starts with the boot screen's picture"; else flunk "Sway started without the startup picture"; fi
+  # The logo covers startup and was lifted (by carrel-start; this sway knows the command). The
+  # screenshots below show the app and the top bar, so the cover is off.
+  if writer_sway "-r startup_cover off" 2>/dev/null | grep -q '"success": *true'; then
+    pass "Sway's startup cover is there to lift"; else flunk "Sway doesn't know 'startup_cover off'"; fi
   # The top bar is dark (#1c1b19); look at the screen's top-left corner.
   local px; px=$(convert "$OUT/pkg-desktop.png" -crop 1x1+4+4 -depth 8 txt:- 2>/dev/null | grep -o '#[0-9A-F]\{6\}' | head -n 1)
   if [[ $px == "#1C1B19" ]]; then pass "Top bar visible on screen"; else flunk "Top bar not visible on screen (top-left pixel $px)"; fi
