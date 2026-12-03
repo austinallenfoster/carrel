@@ -9,4 +9,9 @@ export XDG_CURRENT_DESKTOP=sway XDG_SESSION_TYPE=wayland XDG_SESSION_DESKTOP=swa
 if [ -r /boot/grub/carrel/menu.png ]; then
   export SWAY_STARTUP_BACKGROUND=/boot/grub/carrel/menu.png SWAY_STARTUP_COVER=90
 fi
+# A recorded start (sudo carrel boot-report --record): everything sway does goes to the system
+# log, for carrel boot-report.
+if [ -e /run/carrel/record-start ]; then
+  exec systemd-cat -t sway sway -d --config /usr/lib/carrel/sway.conf
+fi
 exec sway --config /usr/lib/carrel/sway.conf

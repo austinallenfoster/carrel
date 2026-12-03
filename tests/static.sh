@@ -26,6 +26,7 @@ check shellcheck -s sh -S warning -e SC1091 iso/carrel/*.sh iso/carrel-ui/*.sh
 check grep -q 'preseed/late_command string sh /cdrom/carrel/late.sh' iso/preseed.cfg
 check tests/ui-watch.sh
 check python3 -I tests/writer-tabs-test.py   # Writer's tabs and the start screen after the last ✕
+check python3 -I tests/startup-disk-test.py  # the Mac startup disk: the partition id, from the table
 # Broadcom's Wi-Fi driver only for a Broadcom Wi-Fi chip (not Broadcom's Ethernet or card reader).
 wifi_case() {   # expected, then vendor:class pairs of a pretend machine
   local want=$1 root d i=0; shift

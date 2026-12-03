@@ -54,11 +54,30 @@ def part_info(dev):
     disk = os.path.basename(os.path.realpath(f"{sysdir}/.."))
     lbs = int(open(f"/sys/class/block/{disk}/queue/logical_block_size").read())
     start, size = start * 512 // lbs, size * 512 // lbs
-    guid = subprocess.run(["blkid", "-s", "PART_ENTRY_UUID", "-o", "value", dev],
-                          capture_output=True, text=True).stdout.strip()
+    guid = part_guid(f"/dev/{disk}", number, dev)
     if not guid:
         raise RuntimeError(f"no partition id for {dev}")
     return number, start, size, uuid.UUID(guid)
+
+
+def part_guid(disk, number, dev=None):
+    """The partition's own id (its GPT entry's GUID), read from the partition table itself.
+    (1.28 and before asked blkid without -p, which answers from a cache that often hasn't
+    got partition ids: on a Mac this stopped with an error at every start.)"""
+    tries = [["sfdisk", "--part-uuid", disk, str(number)]]
+    if dev:
+        tries += [["blkid", "-p", "-s", "PART_ENTRY_UUID", "-o", "value", dev],
+                  ["lsblk", "-dno", "PARTUUID", dev]]
+    for cmd in tries:
+        try:
+            out = subprocess.run(cmd, capture_output=True, text=True, timeout=20).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            continue
+        try:
+            return str(uuid.UUID(out.splitlines()[0].strip()))
+        except (ValueError, IndexError):
+            continue
+    return None
 
 
 def device_path(number, start, size, guid):
@@ -130,4 +149,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception as e:   # noqa: BLE001 (one line in the log, not a traceback; the Mac still starts)
+        say(f"couldn't set the startup disk: {e.__class__.__name__}: {e}")
+        sys.exit(0)

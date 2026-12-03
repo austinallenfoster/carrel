@@ -372,6 +372,9 @@ check_running() {
   vm "sudo carrel boot-report" > "$OUT/boot-report.txt" 2>&1
   if grep -q '^Seconds from power-on' "$OUT/boot-report.txt" && grep -q 'Startup logo lifted' "$OUT/boot-report.txt"; then
     pass "carrel boot-report shows the startup's steps"; else flunk "carrel boot-report (see boot-report.txt)"; fi
+  if vm "sudo carrel boot-report --record >/dev/null && test -e /var/lib/carrel/record-next-start"; then
+    pass "carrel boot-report --record marks the next start to record"; else flunk "carrel boot-report --record"; fi
+  vm "sudo rm -f /var/lib/carrel/record-next-start" || true
   # A notice (the low-battery warning) floats on top and leaves the keyboard with the app.
   local uid sock; uid=$(vm id -u writer 2>/dev/null)
   sock=$(vm "sudo sh -c 'ls /run/user/$uid/sway-ipc.*.sock | head -n 1'" 2>/dev/null)
