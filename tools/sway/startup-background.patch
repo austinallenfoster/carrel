@@ -10,6 +10,11 @@ Description: A startup picture from the very first frame, optionally covering st
  (99.9% opaque, so the windows beneath it still draw), until the new command
  "startup_cover off", or the time limit, puts it beneath everything. Haint Blue opens the
  writing app beneath it and lifts it once the app has drawn its page.
+ .
+ "startup_cover on" puts the picture back on top (for shutting down), and
+ "startup_cover on|off gamma" does either in the same frame as the screen's next colour
+ change (a gamma-control client setting or clearing its tint), or after 2 seconds: Haint
+ Blue's warm tint arrives as the logo lifts and leaves as it comes back.
 Author: Haint Blue <https://github.com/austinallenfoster/haint-blue>
 Forwarded: no
 Last-Update: 2026-12-03
@@ -26,6 +31,20 @@ index 5210d3b..7b1385c 100644
  sway_cmd cmd_sticky;
  sway_cmd cmd_swaybg_command;
  sway_cmd cmd_swaynag_command;
+diff --git a/include/sway/output.h b/include/sway/output.h
+index 2a92be9..8baae94 100644
+--- a/include/sway/output.h
++++ b/include/sway/output.h
+@@ -139,6 +139,9 @@ enum wlr_direction opposite_direction(enum wlr_direction d);
+ 
+ void handle_gamma_control_set_gamma(struct wl_listener *listener, void *data);
+ 
++// The startup cover waiting for a colour change (startup_cover on|off gamma), config/output.c
++void startup_cover_gamma_changed(void);
++
+ void handle_output_manager_apply(struct wl_listener *listener, void *data);
+ 
+ void handle_output_manager_test(struct wl_listener *listener, void *data);
 diff --git a/sway/commands.c b/sway/commands.c
 index c2c12ee..089b431 100644
 --- a/sway/commands.c
@@ -39,7 +58,7 @@ index c2c12ee..089b431 100644
  	{ "swap", cmd_swap },
  	{ "title_format", cmd_title_format },
 diff --git a/sway/config/output.c b/sway/config/output.c
-index 9fb3a12..b182f3a 100644
+index 9fb3a12..69e5c2a 100644
 --- a/sway/config/output.c
 +++ b/sway/config/output.c
 @@ -1,17 +1,22 @@
@@ -65,7 +84,7 @@ index 9fb3a12..b182f3a 100644
  #include "sway/config.h"
  #include "sway/desktop/transaction.h"
  #include "sway/input/cursor.h"
-@@ -860,6 +865,200 @@ static void sort_output_configs_by_priority(
+@@ -860,6 +865,275 @@ static void sort_output_configs_by_priority(
  	qsort(configs, configs_len, sizeof(*configs), compare_matched_output_config_priority);
  }
  
@@ -172,15 +191,90 @@ index 9fb3a12..b182f3a 100644
 +	sway_log(SWAY_INFO, "Startup cover: up to %d seconds", seconds);
 +}
 +
++/*
++ * "startup_cover on" puts the picture back on top of everything (fully opaque; used as the
++ * screen goes down for a shutdown, so it ends on the same page it started on).
++ *
++ * "startup_cover off gamma" and "startup_cover on gamma": the same, but in the same frame as
++ * the screen's next colour change (a gamma-control client such as gammastep setting or
++ * clearing its tint), or after 2 seconds if none comes. Haint Blue's warm screen tint is
++ * there only while the writing apps are: it arrives as the logo lifts, and leaves as the logo
++ * comes back, instead of tinting the logo itself for a moment.
++ */
++enum startup_cover_action { STARTUP_COVER_NONE, STARTUP_COVER_LIFT, STARTUP_COVER_RAISE };
++static enum startup_cover_action startup_cover_on_gamma = STARTUP_COVER_NONE;
++static struct wl_event_source *startup_cover_gamma_timer = NULL;
++
++static void startup_cover_raise(const char *why) {
++	if (startup_cover || !startup_background) {
++		return;
++	}
++	startup_cover = wlr_scene_tree_create(root->layer_tree);
++	if (!startup_cover) {
++		return;
++	}
++	wlr_scene_node_raise_to_top(&startup_cover->node);
++	wlr_scene_node_reparent(&startup_background->node, startup_cover);
++	wlr_scene_buffer_set_opacity(startup_background, 1.0f);
++	sway_log(SWAY_INFO, "Startup cover raised (%s)", why);
++}
++
++static void startup_cover_do(enum startup_cover_action action, const char *why) {
++	startup_cover_on_gamma = STARTUP_COVER_NONE;
++	if (startup_cover_gamma_timer) {
++		wl_event_source_remove(startup_cover_gamma_timer);
++		startup_cover_gamma_timer = NULL;
++	}
++	if (action == STARTUP_COVER_LIFT) {
++		startup_cover_lift(why);
++	} else if (action == STARTUP_COVER_RAISE) {
++		startup_cover_raise(why);
++	}
++}
++
++static int startup_cover_gamma_timeout(void *data) {
++	startup_cover_do(startup_cover_on_gamma, "no colour change within 2 seconds");
++	return 0;
++}
++
++void startup_cover_gamma_changed(void) {
++	if (startup_cover_on_gamma != STARTUP_COVER_NONE) {
++		startup_cover_do(startup_cover_on_gamma, "with the colour change");
++	}
++}
++
 +struct cmd_results *cmd_startup_cover(int argc, char **argv) {
 +	struct cmd_results *error = NULL;
-+	if ((error = checkarg(argc, "startup_cover", EXPECTED_EQUAL_TO, 1))) {
++	if ((error = checkarg(argc, "startup_cover", EXPECTED_AT_LEAST, 1)) ||
++			(error = checkarg(argc, "startup_cover", EXPECTED_AT_MOST, 2))) {
 +		return error;
 +	}
-+	if (strcasecmp(argv[0], "off") != 0) {
-+		return cmd_results_new(CMD_INVALID, "Expected 'startup_cover off'");
++	enum startup_cover_action action;
++	if (strcasecmp(argv[0], "off") == 0) {
++		action = STARTUP_COVER_LIFT;
++	} else if (strcasecmp(argv[0], "on") == 0) {
++		action = STARTUP_COVER_RAISE;
++	} else {
++		return cmd_results_new(CMD_INVALID, "Expected 'startup_cover on|off [gamma]'");
 +	}
-+	startup_cover_lift("startup_cover off");
++	if (argc == 2 && strcasecmp(argv[1], "gamma") != 0) {
++		return cmd_results_new(CMD_INVALID, "Expected 'startup_cover on|off [gamma]'");
++	}
++	if (argc == 1) {
++		startup_cover_do(action, action == STARTUP_COVER_LIFT ?
++			"startup_cover off" : "startup_cover on");
++		return cmd_results_new(CMD_SUCCESS, NULL);
++	}
++	if (!startup_cover_gamma_timer) {
++		startup_cover_gamma_timer = wl_event_loop_add_timer(server.wl_event_loop,
++			startup_cover_gamma_timeout, NULL);
++	}
++	if (!startup_cover_gamma_timer) {
++		startup_cover_do(action, "no timer");
++		return cmd_results_new(CMD_SUCCESS, NULL);
++	}
++	startup_cover_on_gamma = action;
++	wl_event_source_timer_update(startup_cover_gamma_timer, 2000);
 +	return cmd_results_new(CMD_SUCCESS, NULL);
 +}
 +
@@ -266,7 +360,7 @@ index 9fb3a12..b182f3a 100644
  static bool apply_resolved_output_configs(struct matched_output_config *configs,
  		size_t configs_len, bool test_only, bool degrade_to_off) {
  	struct wlr_backend_output_state *states = calloc(configs_len, sizeof(*states));
-@@ -907,6 +1106,8 @@ static bool apply_resolved_output_configs(struct matched_output_config *configs,
+@@ -907,6 +1181,8 @@ static bool apply_resolved_output_configs(struct matched_output_config *configs,
  		struct matched_output_config *cfg = &configs[idx];
  		struct wlr_backend_output_state *backend_state = &states[idx];
  
@@ -275,3 +369,15 @@ index 9fb3a12..b182f3a 100644
  		struct wlr_scene_output_state_options opts = {
  			.swapchain = wlr_output_swapchain_manager_get_swapchain(
  				&swapchain_mgr, backend_state->output),
+diff --git a/sway/desktop/output.c b/sway/desktop/output.c
+index 3a2ae40..bf4be9c 100644
+--- a/sway/desktop/output.c
++++ b/sway/desktop/output.c
+@@ -638,6 +638,7 @@ void handle_gamma_control_set_gamma(struct wl_listener *listener, void *data) {
+ 
+ 	output->gamma_lut_changed = true;
+ 	wlr_output_schedule_frame(output->wlr_output);
++	startup_cover_gamma_changed();
+ }
+ 
+ static struct output_config *output_config_for_config_head(

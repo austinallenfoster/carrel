@@ -16,7 +16,9 @@ echo "menuentry 'Start Haint Blue' --class carrel --unrestricted {"
 # Plain paper while the Mac starts (the startup screen then draws the logo at its spot). The
 # Intel driver's takeover of the screen can show the boot menu's last picture moved sideways
 # for a moment; on plain paper nothing can be seen to move. (Before 1.35: the logo, menu.png.)
-echo "	if [ \"\$carrel_screen\" = 1 ]; then if [ -f \$prefix/carrel/paper.png ]; then background_image -m normal \$prefix/carrel/paper.png; else background_image -m normal \$prefix/carrel/menu.png; fi; fi"
+# "clear" draws it: GRUB only marks a new background picture to be drawn, and nothing draws it
+# before Linux starts, so without it the "Press Esc" screen stays up (1.34 and 1.35).
+echo "	if [ \"\$carrel_screen\" = 1 ]; then if [ -f \$prefix/carrel/paper.png ]; then background_image -m normal \$prefix/carrel/paper.png; else background_image -m normal \$prefix/carrel/menu.png; fi; clear; fi"
 echo "	set gfxpayload=keep"
 echo "	insmod gzio"
 prepare_grub_to_access_device "$BOOT_DEVICE" | sed 's/^/\t/'

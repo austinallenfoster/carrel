@@ -9,6 +9,8 @@
 # shellcheck source=../apps.sh
 . /usr/lib/carrel/apps.sh
 DEFAULT_FILE=/var/lib/carrel/default-app
+# A new session: the logo is up and the warm tint waits for it to lift (carrel-paper).
+rm -f "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/carrel-shown "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/carrel-going-down
 mapfile -t apps < <(carrel_apps)
 
 online() {
@@ -35,7 +37,7 @@ sleep 1
 # that fails, and the logo must always lift. A sway without the startup cover just says no.)
 show() {
   swaymsg "${1:+workspace $1; }bar mode dock; seat * hide_cursor 4000" >/dev/null 2>&1
-  swaymsg startup_cover off >/dev/null 2>&1
+  /usr/lib/carrel/bin/carrel-paper reveal
   logger -t carrel-start "Startup logo lifted${1:+ ($1)}"
 }
 

@@ -354,6 +354,30 @@ check_passkeys() {
   if vm "grep -q '\"gds.google.com\"' /etc/chromium/policies/managed/carrel.json"; then pass "Google's passkey pages allowed"; else flunk "gds.google.com not allowed"; fi
 }
 
+# Shutting down (the panel's Shut down and Restart run carrel-paper down first): the logo comes
+# back over the screen as the warm tint leaves, and the tint stays off. Then undone, to go on.
+check_going_down() {
+  log "Checking the screen going down"
+  local uid sock
+  uid=$(vm id -u writer 2>/dev/null)
+  sock=$(vm "sudo sh -c 'ls /run/user/$uid/sway-ipc.*.sock | head -n 1'" 2>/dev/null)
+  vm "sudo -u writer env XDG_RUNTIME_DIR=/run/user/$uid SWAYSOCK=$sock /usr/lib/carrel/bin/carrel-paper down" >/dev/null 2>&1
+  sleep 5
+  shot going-down
+  if python3 -I -W ignore - "$OUT/going-down.png" <<'PY'
+import sys
+from PIL import Image
+px = list(Image.open(sys.argv[1]).convert("RGB").getdata())
+paper = sum(1 for c in px if max(abs(c[0] - 246), abs(c[1] - 244), abs(c[2] - 239)) <= 3)
+sys.exit(0 if 0.9 * len(px) < paper < len(px) else 1)   # the paper page, with the logo on it
+PY
+  then pass "Shutting down: the logo page back over the screen, untinted"; else flunk "Shutting down: the screen isn't the logo page (going-down.png)"; fi
+  if vm "pgrep -u writer -x gammastep >/dev/null"; then flunk "Shutting down: the warm tint came back"
+  else pass "Shutting down: the warm tint stays off"; fi
+  vm "sudo rm -f /run/user/$uid/carrel-going-down; sudo -u writer env SWAYSOCK=$sock swaymsg startup_cover off" >/dev/null 2>&1
+  sleep 3
+}
+
 check_running() {
   log "Checking the running machine"
   # Haint Blue's own sway (the startup picture from its first frame), kept by the apt pin.
@@ -382,6 +406,13 @@ check_running() {
   if vm "sudo carrel boot-report --record >/dev/null && test -e /var/lib/carrel/record-next-start"; then
     pass "carrel boot-report --record marks the next start to record"; else flunk "carrel boot-report --record"; fi
   vm "sudo rm -f /var/lib/carrel/record-next-start" || true
+  # The warm tint waits for the logo to lift and arrives with it (not over the logo), and sway
+  # knows the form that does both in one frame.
+  if vm "sudo journalctl -b -o cat -t carrel-paper" | grep -q 'Warm tint arriving as the logo lifts'; then
+    pass "Warm tint arrives as the startup logo lifts"; else flunk "Warm tint didn't wait for the logo to lift"; fi
+  if writer_sway "-r startup_cover off gamma" 2>/dev/null | grep -q '"success": *true' \
+     && ! writer_sway "-r startup_cover sideways" 2>/dev/null | grep -q '"success": *true'; then
+    pass "Sway lifts the logo with the colour change ('startup_cover off gamma')"; else flunk "Sway doesn't know 'startup_cover off gamma'"; fi
   # A notice (the low-battery warning) floats on top and leaves the keyboard with the app.
   local uid sock; uid=$(vm id -u writer 2>/dev/null)
   sock=$(vm "sudo sh -c 'ls /run/user/$uid/sway-ipc.*.sock | head -n 1'" 2>/dev/null)
@@ -528,6 +559,7 @@ laptop_network
 reboot_and_film "pkg"
 first_start
 check_running
+check_going_down
 check_passkeys
 check_switching
 check_writer

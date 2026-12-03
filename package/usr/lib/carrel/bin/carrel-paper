@@ -4,14 +4,24 @@
 # tint (gammastep) in step with the Paper look.
 #   carrel-paper toggle   the other look: Paper or Color (Cmd+Option+E)
 #   carrel-paper apply    match the screen tint to the saved look
+#   carrel-paper reveal   lift the startup logo; with Paper, in the same frame the tint arrives
+#   carrel-paper down     shutting down: the logo back, in the same frame the tint leaves
+# The tint is there only while the writing apps are: not over the startup logo (the boot
+# screens have none, so the logo would change tone), and not over the shutdown one.
 LOOK=/var/lib/carrel/look
+RUN=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+SHOWN=$RUN/carrel-shown          # the startup logo has lifted (carrel-start, or carrel-watch)
+GOING_DOWN=$RUN/carrel-going-down
 PORT=${CARREL_PANEL_PORT:-8099}   # fixed: the browser add-on is built to talk to this port
 
 look() { local l; l=$(cat "$LOOK" 2>/dev/null); case $l in color) echo color ;; *) echo paper ;; esac; }
 
+tinted() { pgrep -u "$(id -u)" -x gammastep >/dev/null; }
+
 apply() {
   if [[ $(look) == paper ]]; then
-    if command -v gammastep >/dev/null && ! pgrep -u "$(id -u)" -x gammastep >/dev/null; then
+    [[ -e $SHOWN && ! -e $GOING_DOWN ]] || return 0
+    if command -v gammastep >/dev/null && ! tinted; then
       # Same warm temperature day and night, no fading: a constant paper tone.
       gammastep -m wayland -l 0:0 -t 4300:4300 -r >/dev/null 2>&1 &
     fi
@@ -20,7 +30,32 @@ apply() {
   fi
 }
 
+reveal() {
+  touch "$SHOWN"
+  if [[ $(look) == paper ]] && command -v gammastep >/dev/null && ! tinted; then
+    # A sway without the "gamma" form says no: then the logo just lifts.
+    swaymsg startup_cover off gamma >/dev/null 2>&1 || swaymsg startup_cover off >/dev/null 2>&1
+    apply
+    logger -t carrel-paper "Warm tint arriving as the logo lifts"
+  else
+    swaymsg startup_cover off >/dev/null 2>&1
+  fi
+}
+
+down() {
+  touch "$GOING_DOWN"
+  if tinted; then
+    swaymsg startup_cover on gamma >/dev/null 2>&1 || swaymsg startup_cover on >/dev/null 2>&1
+    pkill -u "$(id -u)" -x gammastep 2>/dev/null || true
+  else
+    swaymsg startup_cover on >/dev/null 2>&1
+  fi
+  sleep 0.3
+}
+
 case "${1:-apply}" in
+  reveal) reveal ;;
+  down) down ;;
   toggle)
     case $(look) in paper) new=color ;; *) new=paper ;; esac
     python3 -I - "$PORT" "$new" <<'PY'

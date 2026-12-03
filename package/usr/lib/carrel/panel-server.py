@@ -1258,13 +1258,33 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, install_update(body.get("password", "")))
         if path == "/api/reboot":
             self.send(200, {"ok": True})
+            screen_down()
             subprocess.Popen(["systemctl", "reboot"])
             return None
         if path == "/api/poweroff":
             self.send(200, {"ok": True})
+            screen_down()
             subprocess.Popen(["systemctl", "poweroff"])
             return None
         return self.send(404, {"error": "not found"})
+
+
+def screen_down():
+    """Before shutting down or restarting: the Haint Blue logo back over the screen, in the
+    same frame as the warm tint leaves (carrel-paper down, in the writer's session), so the
+    screen goes down on the page it came up on, untinted, like the shutdown screen after it."""
+    import pwd
+    try:
+        user = pwd.getpwnam(read_conf().get("WRITER_USER", "writer"))
+        run = f"/run/user/{user.pw_uid}"
+        socks = sorted(glob.glob(f"{run}/sway-ipc.{user.pw_uid}.*.sock"), key=os.path.getmtime)
+        if not socks:
+            return
+        subprocess.run(["runuser", "-u", user.pw_name, "--", "env", f"XDG_RUNTIME_DIR={run}",
+                        f"SWAYSOCK={socks[-1]}", "/usr/lib/carrel/bin/carrel-paper", "down"],
+                       timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        pass
 
 
 class Server(ThreadingHTTPServer):

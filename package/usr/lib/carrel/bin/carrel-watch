@@ -1,6 +1,7 @@
 #!/bin/bash
 # Runs inside the writer's session.
-#  * Keeps the warm screen tint in step with the Paper look.
+#  * Keeps the warm screen tint in step with the Paper look (once the startup logo has lifted;
+#    after 100 seconds regardless, by when sway has lifted the logo itself).
 #  * Applies the trackpad settings from the panel (at start, and when they change).
 #  * Opens the Wi-Fi login window when a network wants you to log in first
 #    (once per network, or again when you press the button in the panel).
@@ -8,7 +9,9 @@
 last_conn="" warned=0 tick=0 last_touchpad=""
 last_flag=$(stat -c %Y /run/carrel/portal-request 2>/dev/null || echo 0)
 BAT=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -n 1)
+SHOWN=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/carrel-shown
 while sleep 2; do
+  (( tick > 50 )) && [[ ! -e $SHOWN ]] && touch "$SHOWN"
   /usr/lib/carrel/bin/carrel-paper apply
   touchpad=$(stat -c %Y /var/lib/carrel/touchpad.json 2>/dev/null || echo none)
   if [[ $touchpad != "$last_touchpad" ]]; then
