@@ -1,38 +1,23 @@
-Haint Blue 1.29 · Ubuntu 24.04 PC v2 (i440FX + PIIX, arch_caps fix, 1996) · kernel 6.12.118+deb13-amd64
-Graphics: VGA compatible controller [0300]: Red Hat, Inc. Virtio 1.0 GPU [1af4:1050] (rev 01) 	driver virtio-pci 
-Start settings: quiet splash fbcon=map:9 loglevel=1 systemd.show_status=false rd.systemd.show_status=false rd.udev.log_level=0 udev.log_level=0 vt.global_cursor_defau
-Seconds from power-on (the normal start, this one):
-2.06 kernel: Command line: BOOT_IMAGE=/boot/vmlinuz-6.12.118+deb13-amd64 root=UUID=b1088dec-0364-4f31-a97f-82da2e5da01
-2.06 kernel: Kernel command line: BOOT_IMAGE=/boot/vmlinuz-6.12.118+deb13-amd64 root=UUID=b1088dec-0364-4f31-a97f-82da
-2.07 kernel: fb0: VESA VGA frame buffer device
-2.07 kernel: virtio-pci 0000:00:03.0: [drm] fb0: virtio_gpudrmfb frame buffer device
-2.20 systemd[1]: Starting plymouth-start.service - Show Plymouth Boot Screen...
-2.27 systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
-2.27 systemd[1]: systemd-ask-password-console.path - Dispatch Password Requests to Console Directory Watch skipped, un
-2.27 systemd[1]: Started systemd-ask-password-plymouth.path - Forward Password Requests to Plymouth Directory Watch.
-3.09 systemd[1]: Starting plymouth-read-write.service - Tell Plymouth To Write Out Runtime Data...
-3.11 systemd[1]: Received SIGRTMIN+20 from PID 207 (plymouthd).
-3.11 systemd[1]: Finished plymouth-read-write.service - Tell Plymouth To Write Out Runtime Data.
-3.41 systemd[1]: carrel-startup-disk.service - Haint Blue: make this Mac start straight from Haint Blue's disk (no sea
-3.57 systemd[1]: Starting carrel-boot-screen.service - Haint Blue: fit the power-on screen to this Mac's screen (only 
-3.63 systemd[1]: carrel-boot-screen.service: Deactivated successfully.
-3.63 systemd[1]: Finished carrel-boot-screen.service - Haint Blue: fit the power-on screen to this Mac's screen (only 
-3.73 systemd[1]: Starting plymouth-quit-wait.service - Hold until boot process finishes up...
-3.74 systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
-3.77 systemd[1]: Finished plymouth-quit-wait.service - Hold until boot process finishes up.
-3.86 systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
-3.86 systemd[1]: Received SIGRTMIN+21 from PID 207 (plymouthd).
-3.87 systemd[1]: Started greetd.service - Greeter daemon.
-3.87 systemd[1]: Starting carrel-splash-done.service - Haint Blue: the boot screen quits once the Haint Blue screen is
-3.92 greetd[768]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
-4.12 systemd[785]: Startup finished in 120ms.
-5.52 carrel-start[880]: Startup logo lifted
-6.41 systemd[1]: carrel-splash-done.service: Deactivated successfully.
-6.41 systemd[1]: Finished carrel-splash-done.service - Haint Blue: the boot screen quits once the Haint Blue screen is
-6.41 systemd[1]: Startup finished in 1.603s (kernel) + 4.815s (userspace) = 6.419s.
-70.05 systemd[2772]: Startup finished in 77ms.
-160.88 systemd[5322]: Startup finished in 72ms.
-161.07 sudo[5378]:   keeper : PWD=/home/keeper ; USER=root ; COMMAND=/usr/bin/sh -c 'ls /run/user/1001/sway-ipc.*.sock
-161.24 sudo[5397]:   keeper : PWD=/home/keeper ; USER=writer ; COMMAND=/usr/bin/env SWAYSOCK=/run/user/1001/sway-ipc.1
-161.48 carrel-start[5431]: Startup logo lifted
-163.77 sudo[5769]:   keeper : PWD=/home/keeper ; USER=root ; COMMAND=/usr/bin/sh -c 'ls /run/user/1001/sway-ipc.*.sock
+Haint Blue 1.30 · Ubuntu 24.04 PC v2 (i440FX + PIIX, arch_caps fix, 1996) · kernel 6.12.118+deb13-amd64 · virtio-pci
+Start settings:
+   ro console=tty0 console=ttyS0,115200 earlyprintk=ttyS0,115200 consoleblank=0 vt.default_red=246,178,47,138,60,110,50,29,138,200,60,160,70,130,60,29 vt.default_
+  grn=244,58,93,110,80,70,100,28,133,70,120,130,95,85,115,28 vt.default_blu=239,48,80,50,110,100,110,26,123,55,100,60,130,120,125,26 quiet splash fbcon=map:9 logl
+  evel=1 systemd.show_status=false rd.systemd.show_status=false rd.udev.log_level=0 udev.log_level=0 vt.global_cursor_default=0 mem_sleep_default=s2idle
+Text console: Console: colour dummy device 80x25;
+Startup disk: 3.81 systemd[1]: carrel-startup-disk.service - Haint Blue: make this Mac start straight from Haint Blue's disk (no search at power-on) skipp
+Seconds from power-on (this start):
+  2.41 kernel: fb0: VESA VGA frame buffer device
+  2.41 kernel: virtio-pci 0000:00:03.0: [drm] fb0: virtio_gpudrmfb frame buffer device
+  2.67 systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
+  4.09 systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+  4.22 systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
+  4.25 systemd[1]: Started greetd.service - Greeter daemon.
+  4.31 greetd[770]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
+  4.40 (systemd)[786]: pam_unix(systemd-user:session): session opened for user writer(uid=1001) by writer(uid=0)
+  5.97 carrel-start[880]: Startup logo lifted
+  6.79 systemd[1]: carrel-splash-done.service: Deactivated successfully.
+  6.79 systemd[1]: Startup finished in 1.760s (kernel) + 5.037s (userspace) = 6.797s.
+  164.61 sudo[5485]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  165.02 carrel-start[5519]: Startup logo lifted
+  167.34 sudo[5855]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  237.26 sudo[6965]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)

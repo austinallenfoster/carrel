@@ -1,0 +1,97 @@
+14:42:46  Downloading the Debian 13 image
+14:42:52  Starting the virtual machine
+14:43:08  ssh ready after 16s
+14:43:08  PASS Debian 13 machine up
+14:43:08  Installing Haint Blue 1.4 (script version)
+14:45:10  PASS Haint Blue 1.4 installed
+14:45:10  Rebooting; filming startup
+14:46:31  PASS Startup stays on paper after the boot screen (no dark moment caught)
+14:46:31  ssh ready after 0s
+14:48:02  PASS 1.4 running before the update
+14:48:02  Locking (keyholder passwords)
+14:49:07  PASS Keyholder lock set
+14:49:08  Installing the Haint Blue package with the setup script
+14:49:58  PASS Haint Blue 1.30 package installed
+14:49:59  PASS Broadcom's driver (installed everywhere by 1.4) removed: no Broadcom chip here
+14:49:59  Handing the VM's network to NetworkManager, as on a laptop
+14:49:59  Rebooting; filming startup
+14:51:20  PASS Startup stays on paper after the boot screen (no dark moment caught)
+14:51:20  ssh ready after 0s
+14:52:51  Answering the first-start question
+14:52:51  PASS First start asks which app to open (panel showing)
+14:52:52  PASS Chose Docs for power-on
+14:54:02  PASS Paper look on the sign-in page (0 red pixels)
+14:54:02  Checking the running machine
+14:54:03  PASS Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.30)
+14:54:03  PASS Sway starts with the boot screen's picture
+14:54:04  PASS Sway's startup cover is there to lift
+14:54:04  PASS carrel boot-report shows the startup's steps
+14:54:04  PASS carrel boot-report --record marks the next start to record
+14:54:11  PASS A notice floats on top without taking the keyboard
+14:54:11  PASS Top bar visible on screen
+14:54:11  PASS Quill at the top left of the bar
+14:54:11  PASS Trackpad settings saved from the panel
+14:54:12  PASS greetd running
+14:54:12  PASS carrel-panel running
+14:54:12  PASS NetworkManager running
+14:54:12  PASS No failed services
+14:54:12  PASS Startup finished
+14:54:13  PASS Haint Blue screen (sway) running as writer
+14:54:13  PASS Docs (Chromium app window) running
+14:54:14  PASS Docs window on screen
+14:54:14  PASS Top bar showing
+14:54:17  PASS Top bar: app icons (Docs bright), Wi-Fi and the time
+14:54:17  PASS Paper-mode add-on installed in the browser
+14:54:18  PASS No sway error bar
+14:54:18  PASS Panel answers on 127.0.0.1:8099
+14:54:18  PASS Paper-mode add-on served
+14:54:18  PASS Paper look and focus mode on from the start
+14:54:18  PASS Browser lock in place
+14:54:19  PASS Internet pictures blocked
+14:54:19  PASS Boot screen set up
+14:54:19  PASS Maintenance entry in boot menu
+14:54:19  PASS Boot menu: 'Start Haint Blue' (no Debian entries)
+14:54:20  PASS Paper power-on screen set up (1280x800)
+14:54:20  PASS Paper-and-ink text console
+14:54:20  PASS Kernel updates held
+14:54:20  PASS writer has no admin rights
+14:54:20  PASS carrel version reports 1.30
+14:54:26  PASS Browser can use Bluetooth (phone passkeys)
+14:54:26  PASS Google's passkey pages allowed
+14:54:26  Switching to Word
+14:55:43  PASS Cmd+Tab's switch opens Word on its own screen
+14:55:44  PASS Word's screen is showing
+14:55:44  PASS Docs still open behind it
+14:55:44  PASS Word runs in its own browser profile
+14:55:44  PASS Look add-on 1.7 installed for Word
+14:55:44  Blocked on the way to Word's sign-in: 
+14:56:00  PASS Blocked-sites log records refused pages
+14:56:01  PASS Cmd+Tab bound to the app switcher
+14:56:01  PASS Bing image search blocked
+14:56:05  Opening Writer
+14:56:06  PASS Writer is one of the apps (local)
+14:56:53  PASS Writer opens on its own screen
+14:56:53  PASS No LibreOffice start screen
+14:56:53  PASS Writer runs without network (a network space of its own)
+14:56:53  PASS Writer's network space is empty
+14:56:54  PASS Only LibreOffice Writer installed (no Calc, Impress, Draw, Base, Math)
+14:56:54  PASS Writing folder with Backups
+14:56:54  PASS Writer set up for the paper look and focus mode
+14:56:54  PASS Macros and add-ons switched off for Writer
+14:57:01  PASS Panel finds the USB stick
+14:57:04  PASS Writer's documents copied to the USB stick (read back from the stick)
+14:57:04  PASS USB stick let go after the copy
+14:57:18  PASS Panel from the ghost opens at the left, under the bar
+14:57:30  PASS Panel from the wifi opens at the right, under the bar
+14:57:33  Checking the handover from 1.4
+14:57:33  PASS Old 1.4 files removed
+14:57:33  PASS carrel command is the package's
+14:57:33  PASS Keyholder boot password kept; normal boot still password-free
+14:57:33  PASS Admin account record kept
+14:57:34  PASS Browser profile (Google sign-in) kept
+14:57:34  PASS Saved Wi-Fi networks kept
+14:57:34  Updating from the panel
+14:57:34  PASS Updates tab finds a newer Haint Blue
+14:57:35  PASS Update started with one click, no password ("locked": true)
+14:57:38  PASS Update ran from the panel and finished
+14:57:39  Done (passed)
