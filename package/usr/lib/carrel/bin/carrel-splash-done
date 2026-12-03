@@ -13,4 +13,10 @@ while [ "$i" -lt 120 ]; do
   sleep 0.5
   i=$((i + 1))
 done
+# A recorded start (sudo carrel boot-report --record): the graphics driver's notes were on
+# (greetd's start) for sway's first mode set, long done by now; they go off again.
+if [ -e /run/carrel/record-start ]; then
+  sleep 10
+  echo 0 > /sys/module/drm/parameters/debug 2>/dev/null || true
+fi
 exec /usr/bin/plymouth quit --retain-splash
