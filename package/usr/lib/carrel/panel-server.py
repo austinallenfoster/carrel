@@ -439,7 +439,7 @@ def writing_dir():
 DOC_TYPES = (".odt", ".docx", ".doc", ".rtf", ".txt", ".fodt", ".md")
 
 
-def offline_documents():
+def offline_documents(types=DOC_TYPES):
     """Writer's documents on this Mac: in the Writing folder, and anywhere else in the writer's
     home a document was saved (hidden folders, like settings, and Writing/Backups left out).
     (path, path under the home folder) for each."""
@@ -448,7 +448,7 @@ def offline_documents():
     for root, dirs, files in os.walk(home):
         dirs[:] = [d for d in dirs if not d.startswith(".") and os.path.join(root, d) != backups]
         for name in files:
-            if name.lower().endswith(DOC_TYPES) and not name.startswith((".~lock", "~", ".")):
+            if name.lower().endswith(types) and not name.startswith((".~lock", "~", ".")):
                 path = os.path.join(root, name)
                 found.append((path, os.path.relpath(path, home)))
         if len(found) > 5000:
@@ -497,7 +497,8 @@ def usb_copy():
 
 def _usb_copy():
     import shutil
-    docs = offline_documents()
+    # The documents, and the PDFs made from them (File > Export as PDF).
+    docs = offline_documents(DOC_TYPES + (".pdf",))
     if not docs:
         return {"ok": False, "error": "There are no offline documents to copy yet."}
     stick = usb_stick()
