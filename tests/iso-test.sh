@@ -272,10 +272,25 @@ if [[ $SCENARIO == usb ]]; then
   s0=$(sed -n 's/.*start= *\([0-9]*\).*/\1/p' <<<"$line"); z0=$(sed -n 's/.*size= *\([0-9]*\).*/\1/p' <<<"$line")
   printf 'docs\n' > "$WORK/default-app"
   if loop=$(sudo losetup --show -f -o $((s0 * 512)) --sizelimit $((z0 * 512)) "$DISK"); then
+    # The last start was stopped, not shut down: its journal is replayed first (here, not at the
+    # next start, where replaying it would undo the change below).
+    sudo e2fsck -fy "$loop" > "$OUT/film-fsck.txt" 2>&1 || true
     sudo debugfs -w -R "rm /var/lib/carrel/default-app" "$loop" >/dev/null 2>&1 || true
     printf 'write %s /var/lib/carrel/default-app\nsif /var/lib/carrel/default-app mode 0100644\n' "$WORK/default-app" \
       | sudo debugfs -w -f - "$loop" >/dev/null 2>&1
     if [[ $(sudo debugfs -R "cat /var/lib/carrel/default-app" "$loop" 2>/dev/null) == docs ]]; then log "Default app set: docs"; else log "WARN couldn't set the default app"; fi
+    # This virtual machine's graphics are drawn in software, in tiles, and its virtual screen
+    # shows a frame while it's still being drawn (a Mac's Intel graphics show a frame once it's
+    # drawn). For the film, sway draws with its plain CPU renderer, which finishes each frame
+    # before showing it, so the film shows what a Mac shows. (Test disk only.)
+    sudo debugfs -R "cat /usr/lib/carrel/bin/carrel-session" "$loop" 2>/dev/null \
+      | sed 's|^exec sway |export WLR_RENDERER=pixman\nexec sway |' > "$WORK/carrel-session"
+    if grep -q '^export WLR_RENDERER=pixman' "$WORK/carrel-session"; then
+      sudo debugfs -w -R "rm /usr/lib/carrel/bin/carrel-session" "$loop" >/dev/null 2>&1
+      printf 'write %s /usr/lib/carrel/bin/carrel-session\nsif /usr/lib/carrel/bin/carrel-session mode 0100755\n' "$WORK/carrel-session" \
+        | sudo debugfs -w -f - "$loop" >/dev/null 2>&1
+      log "Film: sway draws with its CPU renderer (this VM's software graphics show half-drawn frames)"
+    fi
     sudo losetup -d "$loop"
   fi
   boot film -nic user,model=virtio-net-pci
