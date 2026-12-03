@@ -19,6 +19,7 @@ WORK=${WORK:-$PWD/vm-work/$SCENARIO}
 IMAGE_URL=${IMAGE_URL:-https://cloud.debian.org/images/cloud/trixie/latest/debian-13-generic-amd64.qcow2}
 DEB=$(ls dist/carrel_*_all.deb | tail -n 1)
 SWAY_DEB=$(ls dist/sway-haint-blue_*_amd64.deb | tail -n 1)   # tools/build-sway.sh
+WLROOTS_DEB=$(ls dist/libwlroots-haint-blue_*_amd64.deb | tail -n 1)   # tools/build-wlroots.sh
 mkdir -p "$OUT" "$WORK"
 REPORT="$OUT/report.md"
 : > "$REPORT"
@@ -143,13 +144,13 @@ laptop_network() {
 
 install_package() {
   log "Installing the Haint Blue package with the setup script"
-  vmcp carrel-setup.sh "$DEB" "$SWAY_DEB" keeper@127.0.0.1:/tmp/
+  vmcp carrel-setup.sh "$DEB" "$SWAY_DEB" "$WLROOTS_DEB" keeper@127.0.0.1:/tmp/
   # Same path `carrel update` takes: the setup script's install, run as root from the admin account.
   # Broadcom's Wi-Fi driver goes only on Macs with a Broadcom Wi-Fi chip, which a virtual
   # machine never has: the fresh install pretends it has one (to check the driver installs
   # and builds), the update from 1.4 checks the driver 1.4 put everywhere comes off again.
   local wifi=none; [[ $SCENARIO == fresh ]] && wifi=broadcom
-  if vm "sudo cp /tmp/carrel-setup.sh /var/tmp/carrel-update.sh && sudo CARREL_DEB=/tmp/$(basename "$DEB") CARREL_SWAY_DEB=/tmp/$(basename "$SWAY_DEB") CARREL_WIFI_DRIVER=$wifi timeout 2700 bash /var/tmp/carrel-update.sh install" > "$OUT/install-package.log" 2>&1; then
+  if vm "sudo cp /tmp/carrel-setup.sh /var/tmp/carrel-update.sh && sudo CARREL_DEB=/tmp/$(basename "$DEB") CARREL_SWAY_DEB=/tmp/$(basename "$SWAY_DEB") CARREL_WLROOTS_DEB=/tmp/$(basename "$WLROOTS_DEB") CARREL_WIFI_DRIVER=$wifi timeout 2700 bash /var/tmp/carrel-update.sh install" > "$OUT/install-package.log" 2>&1; then
     pass "Haint Blue $(cat VERSION) package installed"
   else
     flunk "Package install failed (see install-package.log)"
@@ -362,6 +363,12 @@ check_running() {
   if [[ $sv == *+carrel* ]] && grep -q "Candidate: $sv" <<<"$pol" && ! vm "sudo apt-get -s -o Debug::NoLocking=1 upgrade" | grep -q '^Inst sway '; then
     pass "Haint Blue's sway installed, and apt keeps it ($sv)"
   else flunk "Haint Blue's sway not kept ($sv; see sway-policy.txt)"; fi
+  # And its wlroots (no needless panel off-and-on as sway takes over), kept the same way.
+  local wv wpol; wv=$(vm "dpkg-query -W -f='\${Version}' libwlroots-0.18" 2>/dev/null)
+  wpol=$(vm "apt-cache policy libwlroots-0.18" 2>/dev/null); echo "$wpol" >> "$OUT/sway-policy.txt"
+  if [[ $wv == *+carrel* ]] && grep -q "Candidate: $wv" <<<"$wpol" && ! vm "sudo apt-get -s -o Debug::NoLocking=1 upgrade" | grep -q '^Inst libwlroots-0.18 '; then
+    pass "Haint Blue's wlroots installed, and apt keeps it ($wv)"
+  else flunk "Haint Blue's wlroots not kept ($wv; see sway-policy.txt)"; fi
   if vm "sudo cat /proc/\$(pgrep -u writer -x sway | head -n 1)/environ" | tr '\0' '\n' | grep -q '^SWAY_STARTUP_BACKGROUND=/boot/grub/carrel/menu.png'; then
     pass "Sway starts with the boot screen's picture"; else flunk "Sway started without the startup picture"; fi
   # The logo covers startup and was lifted (by carrel-start; this sway knows the command). The
@@ -515,9 +522,14 @@ fi
 check_ui_update
 if [[ $SCENARIO == fresh ]]; then
   # A recorded start for carrel boot-report (the session restarted, as at a normal start).
-  vm "sudo carrel boot-report --record >/dev/null && sudo systemctl restart greetd" || true
+  vm "sudo carrel boot-report --record >/dev/null" || true
+  if vm "sudo grep -q 'plymouth.debug drm.debug=0x04' /boot/grub/grub.cfg"; then pass "--record puts the recording settings in the next start"
+  else flunk "--record didn't add its settings to the boot menu"; fi
+  vm "sudo systemctl restart greetd" || true
   sleep 45
-  vm "sudo carrel boot-report" > "$OUT/boot-report-recorded.txt" 2>&1
+  vm "sudo carrel boot-report --recorded" > "$OUT/boot-report-recorded.txt" 2>&1
+  if ! vm "sudo grep -q 'plymouth.debug' /boot/grub/grub.cfg" && ! vm "test -e /var/lib/carrel/record-boot-args"; then
+    pass "After a recorded start the boot menu is back to normal"; else flunk "The recording settings stayed in the boot menu"; fi
   if grep -q '^Sway and the screen (recorded start):' "$OUT/boot-report-recorded.txt" \
      && grep -qE 'Current CRTC|Requesting modeset|\(preferred\)' "$OUT/boot-report-recorded.txt"; then
     pass "A recorded start shows what sway does with the screen"; else flunk "Recorded start not in carrel boot-report (boot-report-recorded.txt)"; fi

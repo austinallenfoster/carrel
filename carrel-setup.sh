@@ -15,7 +15,7 @@
 # =============================================================================
 set -euo pipefail
 
-CARREL_VERSION="1.31"
+CARREL_VERSION="1.32"
 RELEASES="https://github.com/austinallenfoster/haint-blue/releases/download"
 DEB_NAME="carrel_${CARREL_VERSION}_all.deb"
 CACHE=/var/cache/carrel
@@ -25,6 +25,10 @@ CARREL_DEB=${CARREL_DEB:-}
 # sway takes over; tools/build-sway.sh), published with each release. CARREL_SWAY_DEB: a file.
 SWAY_NAME="sway-haint-blue_${CARREL_VERSION}_amd64.deb"
 CARREL_SWAY_DEB=${CARREL_SWAY_DEB:-}
+# And Haint Blue's build of sway's graphics library, wlroots (no needless panel off-and-on as
+# sway takes over; tools/build-wlroots.sh). CARREL_WLROOTS_DEB: a file.
+WLROOTS_NAME="libwlroots-haint-blue_${CARREL_VERSION}_amd64.deb"
+CARREL_WLROOTS_DEB=${CARREL_WLROOTS_DEB:-}
 # The Haint Blue installer image: CARREL_OFFLINE_REPO="/dir [/dir...]" installs everything from the
 # package folders it carries (no internet needed: the main folder, plus the Wi-Fi driver folder,
 # which is kept separate), and CARREL_ADMIN_USER names the keyholder account.
@@ -131,6 +135,14 @@ EOF
     fi
     [[ $(dpkg-deb -f "${sway[0]}" Package 2>/dev/null) == sway && $(dpkg-deb -f "${sway[0]}" Version) == *+carrel"$CARREL_VERSION" ]] \
       || die "That download isn't Haint Blue $CARREL_VERSION's sway. Nothing changed."
+    sway+=("$CACHE/$WLROOTS_NAME")
+    if [[ -n $CARREL_WLROOTS_DEB ]]; then
+      cp "$CARREL_WLROOTS_DEB" "${sway[1]}"
+    else
+      download "$RELEASES/v$CARREL_VERSION/$WLROOTS_NAME" "${sway[1]}" || die "Couldn't download Haint Blue $CARREL_VERSION's wlroots. Check the internet connection and try again."
+    fi
+    [[ $(dpkg-deb -f "${sway[1]}" Package 2>/dev/null) == libwlroots-0.18 && $(dpkg-deb -f "${sway[1]}" Version) == *+carrel"$CARREL_VERSION" ]] \
+      || die "That download isn't Haint Blue $CARREL_VERSION's wlroots. Nothing changed."
   fi
 
   say "3/4  Installing (10-20 minutes the first time; the Wi-Fi driver gets compiled)"
@@ -177,6 +189,7 @@ EOF
   # (An install from the image has no sway download here: nothing to tidy, and not an error.)
   ls -1 "$CACHE"/carrel_*_all.deb 2>/dev/null | sort -V | head -n -2 | xargs -r rm -f || true
   ls -1 "$CACHE"/sway-haint-blue_*_amd64.deb 2>/dev/null | sort -V | head -n -2 | xargs -r rm -f || true
+  ls -1 "$CACHE"/libwlroots-haint-blue_*_amd64.deb 2>/dev/null | sort -V | head -n -2 | xargs -r rm -f || true
 
   say "Done."
   if is_locked; then

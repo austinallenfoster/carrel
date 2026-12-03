@@ -19,6 +19,9 @@ echo "	if [ \"\$carrel_screen\" = 1 ]; then background_image -m normal \$prefix/
 echo "	set gfxpayload=keep"
 echo "	insmod gzio"
 prepare_grub_to_access_device "$BOOT_DEVICE" | sed 's/^/\t/'
-echo "	linux $(make_system_path_relative_to_its_root "$KERNEL") root=UUID=$ROOT_UUID ro ${GRUB_CMDLINE_LINUX:-} ${GRUB_CMDLINE_LINUX_DEFAULT:-}"
+# A recorded start (sudo carrel boot-report --record) adds its settings for that one start;
+# the start takes them out again (carrel-splash-done).
+RECORD=$(cat /var/lib/carrel/record-boot-args 2>/dev/null || true)
+echo "	linux $(make_system_path_relative_to_its_root "$KERNEL") root=UUID=$ROOT_UUID ro ${GRUB_CMDLINE_LINUX:-} ${GRUB_CMDLINE_LINUX_DEFAULT:-}${RECORD:+ $RECORD}"
 echo "	initrd $(make_system_path_relative_to_its_root "$INITRD")"
 echo "}"

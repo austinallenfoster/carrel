@@ -37,18 +37,23 @@ jobs:
           path: dist/*.deb
 
   sway:
-    # Haint Blue's build of Debian's sway (tools/sway/startup-background.patch: the startup
-    # logo stays on screen while sway takes over), from Debian's current source.
+    # Haint Blue's builds of Debian's sway (tools/sway/startup-background.patch: the startup
+    # logo stays on screen while sway takes over) and of its graphics library, wlroots
+    # (tools/wlroots/keep-max-bpc.py: no needless panel off-and-on), from Debian's current source.
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Build sway with Haint Blue's patch
         run: tools/build-sway.sh
+      - name: Build wlroots (sway's graphics library) with Haint Blue's change
+        run: tools/build-wlroots.sh
       - uses: actions/upload-artifact@v4
         with:
           name: sway
-          path: dist/sway-haint-blue_*_amd64.deb
+          path: |
+            dist/sway-haint-blue_*_amd64.deb
+            dist/libwlroots-haint-blue_*_amd64.deb
 
   vm:
     needs: [static, sway]
@@ -239,8 +244,9 @@ jobs:
           grep -qx "CARREL_VERSION=\"$v\"" carrel-setup.sh
           cp carrel-setup.sh dist/
           test -f "dist/sway-haint-blue_${v}_amd64.deb"
-          ( cd dist && sha256sum "carrel_${v}_all.deb" "sway-haint-blue_${v}_amd64.deb" carrel-setup.sh ) > SHA256SUMS
-          files=("dist/carrel_${v}_all.deb" "dist/sway-haint-blue_${v}_amd64.deb" carrel-setup.sh SHA256SUMS)
+          test -f "dist/libwlroots-haint-blue_${v}_amd64.deb"
+          ( cd dist && sha256sum "carrel_${v}_all.deb" "sway-haint-blue_${v}_amd64.deb" "libwlroots-haint-blue_${v}_amd64.deb" carrel-setup.sh ) > SHA256SUMS
+          files=("dist/carrel_${v}_all.deb" "dist/sway-haint-blue_${v}_amd64.deb" "dist/libwlroots-haint-blue_${v}_amd64.deb" carrel-setup.sh SHA256SUMS)
           case "$GITHUB_REF_NAME" in main|package) final=1 ;; *) final=0 ;; esac
           echo "final=$final" >> "$GITHUB_ENV"
           state=$(gh release view "v$v" --json isPrerelease --jq '.isPrerelease' 2>/dev/null || echo none)

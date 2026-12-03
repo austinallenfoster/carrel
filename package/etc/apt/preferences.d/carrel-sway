@@ -4,3 +4,9 @@
 Package: sway
 Pin: version *+carrel*
 Pin-Priority: 1001
+
+# And its build of sway's graphics library, wlroots (one change: no needless panel off-and-on
+# as sway takes the screen over).
+Package: libwlroots-0.18
+Pin: version *+carrel*
+Pin-Priority: 1001

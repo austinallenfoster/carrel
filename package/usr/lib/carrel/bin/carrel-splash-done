@@ -19,4 +19,10 @@ if [ -e /run/carrel/record-start ]; then
   sleep 10
   echo 0 > /sys/module/drm/parameters/debug 2>/dev/null || true
 fi
+# Its start settings (the boot screen's debug log, the driver's notes from the start) were for
+# that one start: the boot menu goes back to normal.
+if [ -e /var/lib/carrel/record-boot-args ]; then
+  rm -f /var/lib/carrel/record-boot-args
+  update-grub >/dev/null 2>&1 && chmod 0600 /boot/grub/grub.cfg
+fi
 exec /usr/bin/plymouth quit --retain-splash

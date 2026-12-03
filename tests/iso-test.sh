@@ -171,6 +171,10 @@ if [[ -n $rs && -n $rz ]]; then
   grep -E 'carrel|partman-auto|iso-scan' "$OUT/installer-syslog.txt" | grep -v 'kernel:' | tail -n 60 > "$OUT/installer-carrel-lines.txt" || true
   status=$(df_ "cat /var/lib/dpkg/status")
   if grep -A2 -x 'Package: carrel' <<<"$status" | grep -q 'install ok installed'; then pass "Haint Blue $(grep -A8 -x 'Package: carrel' <<<"$status" | sed -n 's/^Version: //p') installed"; else flunk "Haint Blue not installed (see carrel-install.log)"; fi
+  for p in sway libwlroots-0.18; do
+    pv=$(awk -v p="Package: $p" '$0 == p {f = 1} f && /^Version: / {print $2; exit} f && /^$/ {f = 0}' <<<"$status")
+    if [[ $pv == *+carrel* ]]; then pass "Haint Blue's $p installed ($pv)"; else flunk "Not Haint Blue's $p (${pv:-missing})"; fi
+  done
   kver=$(df_ "ls /lib/modules" | grep -o '[0-9][^ ]*-amd64' | head -n 1)
   df_ "ls -l /lib/modules/$kver/updates/dkms" > "$OUT/dkms-modules.txt" 2>&1
   # Broadcom's driver only goes on Macs with a Broadcom Wi-Fi chip (its license); this virtual
