@@ -1,4 +1,4 @@
-## VM test: fresh (2026-12-03 16:14Z, package carrel_1.31_all.deb)
+## VM test: fresh (2026-12-03 16:35Z, package carrel_1.31_all.deb)
 
 - ✅ Debian 13 machine up
 - ✅ Haint Blue 1.31 package installed
@@ -76,6 +76,6 @@
 - ✅ Update started with one click, no password ("locked": true)
 - ✅ Update ran from the panel and finished
 - ✅ A recorded start shows what sway does with the screen
-- ❌ drm.debug still on after a recorded start
+- ✅ The graphics driver's notes stop by themselves
 
-**RESULT: FAILED**
+**RESULT: PASSED**

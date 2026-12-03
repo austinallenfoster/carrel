@@ -1,4 +1,0 @@
-run 47041549842
-ref test/next
-commit 875e25e6830f5a1baeec5ad03a1ad53546024e79
-result vm failure, installer image cancelled

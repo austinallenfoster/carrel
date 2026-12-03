@@ -7,31 +7,31 @@ Start settings:
 Text console: Console: colour dummy device 80x25;
 Startup disk: (not a Mac, or not run)
 Seconds from power-on (this start):
-  1.96 kernel: fb0: VESA VGA frame buffer device
-  1.97 kernel: virtio-pci 0000:00:03.0: [drm] fb0: virtio_gpudrmfb frame buffer device
-  2.17 systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
-  3.68 systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
-  3.77 systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
-  3.80 systemd[1]: Started greetd.service - Greeter daemon.
-  3.86 greetd[766]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
-  3.95 (systemd)[784]: pam_unix(systemd-user:session): session opened for user writer(uid=1001) by writer(uid=0)
-  5.49 carrel-start[880]: Startup logo lifted
-  6.35 systemd[1]: carrel-splash-done.service: Deactivated successfully.
-  6.35 systemd[1]: Startup finished in 1.505s (kernel) + 4.851s (userspace) = 6.356s.
-  159.38 sudo[5344]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
-  160.04 carrel-start[5399]: Startup logo lifted
-  162.10 sudo[5736]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
-  233.88 sudo[6775]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
-  235.14 sudo[6946]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
-  240.19 sudo[7065]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
-  242.41 sudo[7277]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  2.16 kernel: fb0: VESA VGA frame buffer device
+  2.17 kernel: virtio-pci 0000:00:03.0: [drm] fb0: virtio_gpudrmfb frame buffer device
+  2.41 systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
+  4.11 systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+  4.22 systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
+  4.25 systemd[1]: Started greetd.service - Greeter daemon.
+  4.34 greetd[763]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
+  4.40 (systemd)[787]: pam_unix(systemd-user:session): session opened for user writer(uid=1001) by writer(uid=0)
+  6.07 carrel-start[885]: Startup logo lifted
+  6.83 systemd[1]: carrel-splash-done.service: Deactivated successfully.
+  6.84 systemd[1]: Startup finished in 1.616s (kernel) + 5.231s (userspace) = 6.848s.
+  163.31 sudo[5451]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  163.74 carrel-start[5501]: Startup logo lifted
+  166.19 sudo[5820]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  242.35 sudo[6987]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  243.79 sudo[7133]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  248.90 sudo[7233]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  251.49 sudo[7436]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
 Sway and the screen (recorded start):
-  445.69 00:00:00.096 [DEBUG] Current CRTC: 36
-  445.69 00:00:00.096 [INFO] 1280x800 @ 74.994 Hz (preferred)
-  445.69 00:00:00.097 [DEBUG] Connector Virtual-1 (connected, needs CRTC): CRTC 36 (no change)
-  445.69 00:00:00.097 [INFO] connector Virtual-1: Requesting modeset
-  445.69 00:00:00.097 [DEBUG] mode: 1280x800@74994mHz (preferred)
-  445.69 00:00:00.103 [INFO] Startup background: /boot/grub/carrel/menu.png
-  445.69 00:00:00.103 [INFO] Startup cover: up to 90 seconds
-  449.21 00:00:03.622 [INFO] Startup cover lifted (startup_cover off)
+  457.55 00:00:00.111 [DEBUG] Current CRTC: 36
+  457.55 00:00:00.111 [INFO] 1280x800 @ 74.994 Hz (preferred)
+  457.55 00:00:00.111 [DEBUG] Connector Virtual-1 (connected, needs CRTC): CRTC 36 (no change)
+  457.55 00:00:00.111 [INFO] connector Virtual-1: Requesting modeset
+  457.55 00:00:00.111 [DEBUG] mode: 1280x800@74994mHz (preferred)
+  457.56 00:00:00.119 [INFO] Startup background: /boot/grub/carrel/menu.png
+  457.56 00:00:00.119 [INFO] Startup cover: up to 90 seconds
+  460.90 00:00:03.456 [INFO] Startup cover lifted (startup_cover off)
 The graphics driver (recorded start):
