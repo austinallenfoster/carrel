@@ -1,0 +1,36 @@
+LibreOffice 26.8.3.1 680(Build:1)
+
+      (log: 
+(soffice:7266): dbind-WARNING **: 13:48:21.015: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+
+(soffice:7276): dbind-WARNING **: 13:48:21.216: AT-SPI: Error retrieving accessibility bus add)
+      (log: 
+(soffice:7333): dbind-WARNING **: 13:48:55.309: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files)
+ok    Scripting/MacroSecurityLevel = 3
+ok    Document/CreateBackup = True
+ok    AutoSave/Enabled = True
+ok    AutoSave/TimeIntervall = 2
+ok    AutoSave/UserAutoSaveEnabled = True
+ok    ExtensionSecurity/DisableExtensionInstallation = True
+ok    org.openoffice.Setup:Factory['com.sun.star.text.TextDocument']/ooSetupFactoryDefaultFilter = 'MS Word 2007 XML'
+ok    Misc/ShowTipOfTheDay = False
+ok    Misc/SymbolStyle = 'colibre'
+ok    Window/HorizontalRuler = True
+ok    org.openoffice.Office.Paths:NamedPath['Work']/WritePath = 'file:///home/writer/Writing'
+ok    org.openoffice.Office.Paths:NamedPath['Backup']/WritePath = 'file:///home/writer/Writing/Backups'
+ok    Writer's settings hold
+ok    focus-paper: Writer drew a window (254 colors)
+ok    regular-color: Writer drew a window (1651 colors)
+ok    sway running headless
+Backups
+Chapter One.odt
+Notes & Ideas.odt
+ok    One document: no tab bar
+ok    Two documents: Haint Blue's tab bar, across the top
+ok    Two documents: below the tab bar
+ok    Clicking a tab shows that document (Chapter One -> Notes & Ideas)
+ok    A tab's ✕ closes its document
+ok    Back to one document: tab bar gone
+ok    No start screen showed
+
+ALL WRITER CHECKS PASSED

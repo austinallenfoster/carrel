@@ -1,0 +1,12 @@
+ok    Scripting/MacroSecurityLevel = 3
+ok    Document/CreateBackup = True
+ok    AutoSave/Enabled = True
+ok    AutoSave/TimeIntervall = 2
+ok    AutoSave/UserAutoSaveEnabled = True
+ok    ExtensionSecurity/DisableExtensionInstallation = True
+ok    org.openoffice.Setup:Factory['com.sun.star.text.TextDocument']/ooSetupFactoryDefaultFilter = 'MS Word 2007 XML'
+ok    Misc/ShowTipOfTheDay = False
+ok    Misc/SymbolStyle = 'colibre'
+ok    Window/HorizontalRuler = True
+ok    org.openoffice.Office.Paths:NamedPath['Work']/WritePath = 'file:///home/writer/Writing'
+ok    org.openoffice.Office.Paths:NamedPath['Backup']/WritePath = 'file:///home/writer/Writing/Backups'

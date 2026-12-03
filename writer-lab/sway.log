@@ -1,0 +1,8 @@
+00:00:00.002 [ERROR] [sway/config.c:830] Error on line 5 'height 22': Unknown/invalid command 'height' (/tmp/sway-lab.conf)
+00:00:00.003 [ERROR] [sway/config.c:830] Error on line 7 'status_command echo': Unknown/invalid command 'status_command' (/tmp/sway-lab.conf)
+00:00:00.007 [ERROR] [sway/config.c:440] Error(s) loading config!
+00:00:00.008 [ERROR] [wlr] [xwayland/server.c:455] Cannot find Xwayland binary "/usr/bin/Xwayland"
+00:00:00.008 [ERROR] [sway/server.c:466] Failed to start Xwayland
+00:00:00.017 [ERROR] [sway/config.c:653] Error on line 'mode dock': Unknown mode `dock'
+2026-12-03 13:49:42 - [main.c:282] Found config * for output HEADLESS-1 ((null))
+00:00:00.004 [ERROR] [swaybar/tray/tray.c:43] Failed to connect to user bus: No such file or directory
