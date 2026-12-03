@@ -252,6 +252,22 @@ if [[ $SCENARIO == usb ]]; then
   mon quit; sleep 2
 fi
 
+# --- a normal start, filmed: the logo screen from the boot menu's picture until the app -------
+# About ten frames a second from power-on (tests/boot-film.py), with a network this time so
+# Docs can open. Every frame between the first paper frame and the app must be the logo screen.
+if [[ $SCENARIO == usb ]]; then
+  log "A normal start, filmed"
+  boot film -nic user,model=virtio-net-pci
+  rc=0; python3 -I tests/boot-film.py "$WORK/mon.sock" "$OUT/boot-film" 240 > "$OUT/boot-film.txt" 2>&1 || rc=$?
+  cat "$OUT/boot-film.txt"
+  case $rc in
+    0) pass "Startup stays on the logo screen until the app ($(grep -c . "$OUT/boot-film/frames.csv") frames filmed)" ;;
+    1) flunk "Startup leaves the logo screen before the app: $(tail -n 1 "$OUT/boot-film.txt")" ;;
+    *) flunk "Filmed start: $(tail -n 1 "$OUT/boot-film.txt")" ;;
+  esac
+  mon quit; sleep 2
+fi
+
 echo "" >> "$REPORT"
 if [[ $fail == 0 ]]; then echo "**RESULT: PASSED**" >> "$REPORT"; else echo "**RESULT: FAILED**" >> "$REPORT"; fi
 sed -i "1i ## Installer image test: $SCENARIO ($(date -u +%F\ %H:%MZ), carrel-os-$V.iso)\n" "$REPORT"
