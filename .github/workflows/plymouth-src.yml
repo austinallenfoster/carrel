@@ -1,0 +1,22 @@
+name: Plymouth source (read-only lookup)
+on:
+  push:
+    branches: [ops/plymouth-src]
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Debian's plymouth source
+        run: |
+          docker run --rm debian:trixie bash -c '
+            printf "Types: deb-src\nURIs: http://deb.debian.org/debian\nSuites: trixie\nComponents: main\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n" > /etc/apt/sources.list.d/src.sources
+            apt-get -qq update >/dev/null && apt-get -qq install -y dpkg-dev >/dev/null 2>&1
+            cd /tmp && apt-get -qq source plymouth >/dev/null 2>&1; cd plymouth-*/
+            echo "=== VERSION $(dpkg-parsechangelog -S Version)"
+            for f in src/libply-splash-graphics/ply-console-viewer.c src/plugins/splash/script/plugin.c src/plugins/splash/script/script-lib-sprite.c; do
+              echo "=== FILE $f"; cat -n "$f"; done
+            echo "=== GREP console_viewer / details / text mode in src"
+            grep -rn "console_viewer\|ply_terminal_set_mode\|PLY_TERMINAL_MODE_TEXT\|should_show_console\|show_console\|kernel framebuffer console\|display_console\|on_hide_splash\|toggle_between_splash_and_details" src --include=*.c | grep -v "^src/plugins/splash/script/" | head -150
+            echo "=== FILE src/main.c (excerpts)"; grep -n "details\|console" src/main.c | head -120
+            ls debian/patches; cat debian/patches/series
+          '
