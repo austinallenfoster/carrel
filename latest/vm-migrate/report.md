@@ -1,4 +1,4 @@
-## VM test: migrate (2026-12-03 19:22Z, package carrel_1.34_all.deb)
+## VM test: migrate (2026-12-03 22:11Z, package carrel_1.34_all.deb)
 
 - ✅ Debian 13 machine up
 - ✅ Haint Blue 1.4 installed

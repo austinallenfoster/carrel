@@ -1,0 +1,20 @@
+Haint Blue 1.34 · Ubuntu 24.04 PC v2 (i440FX + PIIX, arch_caps fix, 1996) · kernel 6.12.118+deb13-amd64 · virtio-pci
+Sway and the screen (recorded start):
+  453.21 00:00:00.113 [DEBUG] Current CRTC: 36
+  453.21 00:00:00.113 [INFO] 1280x800 @ 74.994 Hz (preferred)
+  453.21 00:00:00.114 [DEBUG] Connector Virtual-1 (connected, needs CRTC): CRTC 36 (no change)
+  453.21 00:00:00.114 [INFO] connector Virtual-1: Requesting modeset
+  453.21 00:00:00.114 [DEBUG] mode: 1280x800@74994mHz (preferred)
+  453.22 00:00:00.121 [INFO] Startup background: /boot/grub/carrel/menu.png
+  453.22 00:00:00.121 [INFO] Startup cover: up to 90 seconds
+  456.79 00:00:03.686 [INFO] Startup cover lifted (startup_cover off)
+The graphics driver (recorded start):
+Taking over the firmware's screen (recorded start):
+  2.31 kernel: BIOS-provided physical RAM map:
+  2.31 kernel: BIOS-e820: [mem 0x0000000000000000-0x000000000009fbff] usable
+  2.31 kernel: BIOS-e820: [mem 0x000000000009fc00-0x000000000009ffff] reserved
+  2.31 kernel: BIOS-e820: [mem 0x00000000000f0000-0x00000000000fffff] reserved
+  2.31 kernel: BIOS-e820: [mem 0x0000000000100000-0x00000000bffd8fff] usable
+  2.31 kernel: BIOS-e820: [mem 0x00000000bffd9000-0x00000000bfffffff] reserved
+  2.31 kernel: BIOS-e820: [mem 0x00000000feffc000-0x00000000feffffff] reserved
+  2.31 kernel: BIOS-e820: [mem 0x00000000fffc0000-0x00000000ffffffff] reserved
