@@ -1,7 +1,8 @@
-Dec 03 00:46:28 carrel-test kernel: RETBleed: WARNING: Spectre v2 mitigation leaves CPU vulnerable to RETBleed attacks, data leaks possible!
-Dec 03 00:46:28 carrel-test kernel: acpi PNP0A03:00: fail to add MMCONFIG information, can't access extended configuration space under this bridge
-Dec 03 00:46:28 carrel-test systemd-ssh-generator[271]: Failed to query local AF_VSOCK CID: Cannot assign requested address
-Dec 03 00:46:28 carrel-test (sd-exec-[261]: /usr/lib/systemd/system-generators/systemd-ssh-generator failed with exit status 1.
-Dec 03 00:50:54 carrel-test (uetoothd)[7814]: bluetooth.service: ConfigurationDirectory 'bluetooth' already exists but the mode is different. (File system: 755 ConfigurationDirectoryMode: 555)
-Dec 03 00:52:24 carrel-test kernel: kauditd_printk_skb: 102 callbacks suppressed
-Dec 03 00:53:13 carrel-test kernel: sd 2:0:0:0: Power-on or device reset occurred
+Dec 03 04:47:33 carrel-test kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
+Dec 03 04:47:33 carrel-test kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
+Dec 03 04:47:33 carrel-test kernel: amd_pstate: the _CPC object is not present in SBIOS or ACPI disabled
+Dec 03 04:47:33 carrel-test systemd-ssh-generator[269]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+Dec 03 04:47:33 carrel-test (sd-exec-[259]: /usr/lib/systemd/system-generators/systemd-ssh-generator failed with exit status 1.
+Dec 03 04:52:04 carrel-test (uetoothd)[7822]: bluetooth.service: ConfigurationDirectory 'bluetooth' already exists but the mode is different. (File system: 755 ConfigurationDirectoryMode: 555)
+Dec 03 04:53:27 carrel-test kernel: kauditd_printk_skb: 102 callbacks suppressed
+Dec 03 04:54:17 carrel-test kernel: sd 2:0:0:0: Power-on or device reset occurred

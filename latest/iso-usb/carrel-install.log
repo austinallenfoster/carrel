@@ -2,7 +2,7 @@
 [1m==> 1/4  Turning on Debian's software sources (with non-free, for the MacBook Wi-Fi driver)[0m
 
 [1m==> 2/4  Getting Haint Blue 1.27[0m
-  [32m✓[0m Haint Blue 1.27 package (fingerprint be74c4fbf61b)
+  [32m✓[0m Haint Blue 1.27 package (fingerprint 7f3881ce177e)
 
 [1m==> 3/4  Installing (10-20 minutes the first time; the Wi-Fi driver gets compiled)[0m
 Ign:1 file:/var/cache/carrel-repo ./ InRelease
@@ -13,38 +13,38 @@ Ign:5 file:/var/cache/carrel-repo ./ Packages
 Ign:6 file:/var/cache/carrel-repo ./ Translation-en
 Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
 Ign:8 file:/var/cache/carrel-wifi ./ Packages
-Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
-Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
+Ign:9 file:/var/cache/carrel-wifi ./ Translation-en
+Ign:10 file:/var/cache/carrel-wifi ./ Translation-en_US
 Ign:5 file:/var/cache/carrel-repo ./ Packages
 Ign:6 file:/var/cache/carrel-repo ./ Translation-en
 Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
 Ign:8 file:/var/cache/carrel-wifi ./ Packages
-Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
-Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
+Ign:9 file:/var/cache/carrel-wifi ./ Translation-en
+Ign:10 file:/var/cache/carrel-wifi ./ Translation-en_US
 Ign:5 file:/var/cache/carrel-repo ./ Packages
 Ign:6 file:/var/cache/carrel-repo ./ Translation-en
 Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
 Ign:8 file:/var/cache/carrel-wifi ./ Packages
-Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
-Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
+Ign:9 file:/var/cache/carrel-wifi ./ Translation-en
+Ign:10 file:/var/cache/carrel-wifi ./ Translation-en_US
 Get:5 file:/var/cache/carrel-repo ./ Packages [185 kB]
 Ign:6 file:/var/cache/carrel-repo ./ Translation-en
 Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
 Get:8 file:/var/cache/carrel-wifi ./ Packages [752 B]
-Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
-Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
+Ign:9 file:/var/cache/carrel-wifi ./ Translation-en
+Ign:10 file:/var/cache/carrel-wifi ./ Translation-en_US
 Ign:6 file:/var/cache/carrel-repo ./ Translation-en
 Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
-Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
-Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
+Ign:9 file:/var/cache/carrel-wifi ./ Translation-en
+Ign:10 file:/var/cache/carrel-wifi ./ Translation-en_US
 Ign:6 file:/var/cache/carrel-repo ./ Translation-en
 Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
-Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
-Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
+Ign:9 file:/var/cache/carrel-wifi ./ Translation-en
+Ign:10 file:/var/cache/carrel-wifi ./ Translation-en_US
 Ign:6 file:/var/cache/carrel-repo ./ Translation-en
 Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
-Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
-Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
+Ign:9 file:/var/cache/carrel-wifi ./ Translation-en
+Ign:10 file:/var/cache/carrel-wifi ./ Translation-en_US
 Reading package lists...
 Reading package lists...
 Building dependency tree...

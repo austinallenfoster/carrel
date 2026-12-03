@@ -1,4 +1,4 @@
-## VM test: migrate (2026-12-03 00:39Z, package carrel_1.27_all.deb)
+## VM test: migrate (2026-12-03 04:40Z, package carrel_1.27_all.deb)
 
 - ✅ Debian 13 machine up
 - ✅ Haint Blue 1.4 installed
@@ -7,7 +7,7 @@
 - ✅ Keyholder lock set
 - ✅ Haint Blue 1.27 package installed
 - ✅ Broadcom's driver (installed everywhere by 1.4) removed: no Broadcom chip here
-- ⚠️ A dark moment during startup, pictures: 04 (pkg-boot-NN.png)
+- ✅ Startup stays on paper after the boot screen (no dark moment caught)
 - ✅ First start asks which app to open (panel showing)
 - ✅ Chose Docs for power-on
 - ✅ Paper look on the sign-in page (0 red pixels)

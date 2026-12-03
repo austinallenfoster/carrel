@@ -1,11 +1,11 @@
 label: gpt
-label-id: C4BE17DE-F6D1-4DD4-BBB7-135E34EC46F0
+label-id: 6DC4F3F7-6AC8-43FD-87E5-210F2006C164
 device: /home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw
 unit: sectors
 first-lba: 2048
 last-lba: 41943006
 sector-size: 512
 
-/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw1 : start=        2048, size=     1048576, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=BF74E556-049E-48F6-915C-F358EE7050C1
-/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw2 : start=     1050624, size=    30818304, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=02E9B89E-111C-47A2-81FA-811D2980E19E
-/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw3 : start=    31868928, size=    10072064, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=F302F3A1-45D9-4B50-B535-0119C49D8C3A, name="CARRELINST"
+/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw1 : start=        2048, size=     1048576, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=BE81FB02-4215-477F-B3CF-F4E761BA4D44
+/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw2 : start=     1050624, size=    30818304, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=C4E41C1F-0950-44B3-8320-2D1B184946B1
+/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw3 : start=    31868928, size=    10072064, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=FAF5205B-368C-4274-AD4D-0ACB527351DC, name="CARRELINST"

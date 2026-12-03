@@ -1,10 +1,10 @@
-## VM test: fresh (2026-12-03 01:14Z, package carrel_1.27_all.deb)
+## VM test: fresh (2026-12-03 04:40Z, package carrel_1.27_all.deb)
 
 - ✅ Debian 13 machine up
 - ✅ Haint Blue 1.27 package installed
 - ✅ Broadcom Wi-Fi driver installed (kept) and built, on a Mac with a Broadcom chip
 - ✅ Without a Broadcom chip, no Broadcom driver (this test machine)
-- ✅ Startup stays on paper after the boot screen (no dark moment caught)
+- ⚠️ A dark moment during startup, pictures: 06 (pkg-boot-NN.png)
 - ✅ First start asks which app to open (panel showing)
 - ✅ Chose Docs for power-on
 - ✅ Paper look on the sign-in page (0 red pixels)
