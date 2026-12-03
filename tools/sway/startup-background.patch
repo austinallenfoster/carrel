@@ -11,7 +11,7 @@ Last-Update: 2026-12-03
 ---
 diff --git a/sway/config/output.c b/sway/config/output.c
 diff --git a/sway/config/output.c b/sway/config/output.c
-index 9fb3a12..954e3c2 100644
+index 9fb3a12..e226c5d 100644
 --- a/sway/config/output.c
 +++ b/sway/config/output.c
 @@ -1,11 +1,14 @@
@@ -29,7 +29,7 @@ index 9fb3a12..954e3c2 100644
  #include <wlr/render/allocator.h>
  #include <wlr/types/wlr_cursor.h>
  #include <wlr/types/wlr_output_layout.h>
-@@ -860,6 +863,133 @@ static void sort_output_configs_by_priority(
+@@ -860,6 +863,132 @@ static void sort_output_configs_by_priority(
  	qsort(configs, configs_len, sizeof(*configs), compare_matched_output_config_priority);
  }
  
@@ -51,7 +51,6 @@ index 9fb3a12..954e3c2 100644
 +
 +static void startup_buffer_destroy(struct wlr_buffer *wlr_buffer) {
 +	struct startup_buffer *buffer = wl_container_of(wlr_buffer, buffer, base);
-+	wlr_buffer_finish(&buffer->base);
 +	cairo_surface_destroy(buffer->surface);
 +	free(buffer);
 +}
@@ -163,7 +162,7 @@ index 9fb3a12..954e3c2 100644
  static bool apply_resolved_output_configs(struct matched_output_config *configs,
  		size_t configs_len, bool test_only, bool degrade_to_off) {
  	struct wlr_backend_output_state *states = calloc(configs_len, sizeof(*states));
-@@ -907,6 +1037,8 @@ static bool apply_resolved_output_configs(struct matched_output_config *configs,
+@@ -907,6 +1036,8 @@ static bool apply_resolved_output_configs(struct matched_output_config *configs,
  		struct matched_output_config *cfg = &configs[idx];
  		struct wlr_backend_output_state *backend_state = &states[idx];
  

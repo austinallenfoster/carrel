@@ -199,10 +199,10 @@
     <p class="meta wrap">Switch apps any time with <kbd>⌘</kbd><kbd>Tab</kbd> or the names in the top bar. Each app stays as you left it.</p>
   </section>
   <section id="writersec" hidden>
-    <h2><span>Writer's documents</span></h2>
+    <h2><span>Offline documents</span></h2>
     <div class="status" id="usbstatus">Checking…</div>
     <div class="form" style="justify-content:flex-end"><button class="primary" id="usbgo" disabled>Copy to USB stick</button></div>
-    <p class="meta wrap">Writer keeps your documents in the Writing folder on this Mac, saves them every two minutes, and keeps a backup copy of each in Writing/Backups. A copy goes onto the stick in a "Haint Blue Writing" folder, dated; Docs and Word documents are already in your Google or Microsoft account.</p>
+    <p class="meta wrap">Documents you write in LibreOffice Writer live on this Mac (in the Writing folder), not online. Writer saves them every two minutes and keeps a backup copy of each. A copy goes onto the stick in a "Haint Blue Writing" folder, dated. Docs and Word documents are already saved in your Google or Microsoft account.</p>
   </section>
   <section id="blockedsec">
     <h2><span>Blocked recently</span><button id="blockedclear">Clear</button></h2>
@@ -307,7 +307,7 @@
 </main>
 <div class="stepnav" id="stepnav" hidden><button id="stepback">Back</button><button class="primary" id="stepnext">Next</button></div>
 <div class="msg" id="msg"></div>
-<footer><span><button class="link" data-go="shortcuts">Keyboard shortcuts</button></span><span><button id="paper" hidden>Look: Paper</button> <button id="restart">Restart</button> <button id="off">Shut down</button></span></footer>
+<footer><span><button class="link" data-go="shortcuts">Keyboard shortcuts</button> · <a href="/notices">Open source notices</a></span><span><button id="paper" hidden>Look: Paper</button> <button id="restart">Restart</button> <button id="off">Shut down</button></span></footer>
 
 <script>
 // Close the panel window: through its message handler (carrel-panel-window), or the plain way.
@@ -467,7 +467,16 @@ const PAGES = {
 };
 const ALIASES = { settings: "home" };
 let tab = "home", page = "home", welcome = false, step = 0;
+// Every page starts at its top. (Without this the scroll position stayed from the page before:
+// going back from a long page to a shorter one left the view past its end, blank and stuck.)
+function toTop() {
+  const m = document.querySelector("main");
+  if (m) m.scrollTop = 0;
+  window.scrollTo(0, 0);
+}
 function showTab(name) {
+  toTop();
+  requestAnimationFrame(toTop);
   name = ALIASES[name] || name;
   if (name === "welcome") { showStep(0); return; }
   welcome = false;
@@ -495,35 +504,40 @@ document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { locat
 // Home: each tile and row shows where things stand right now.
 const TP = { slowest: "Slowest", slow: "Slow", normal: "Normal", fast: "Fast", fastest: "Fastest" };
 async function refreshHome() {
-  const get = (p) => api(p).catch(() => null);
-  const [st, lk, tz, tp, ap, kh, b, up] = await Promise.all(["/api/status", "/api/look", "/api/timezone", "/api/touchpad",
-    "/api/apps", "/api/keyholder", "/api/bt", "/api/update"].map(get));
-  if (up) {
-    const ready = up.available && !up.running && up.result == null;
-    $("rv-updates").textContent = up.running ? "Updating…" : up.result === 0 ? "Restart to finish" : ready ? `${up.available} available` : `${up.installed}, up to date`;
-    $("updbanner").hidden = !(ready || up.result === 0);
-    $("updbannertitle").textContent = up.result === 0 ? "Update installed: restart to finish" : `Haint Blue ${up.available} is ready`;
-  }
-  if (st) {
-    $("tv-wifi").textContent = !st.wifi_ok ? "Not found" : st.ssid ? st.ssid : "Not connected";
-    $("t-wifi").classList.toggle("on", !!st.ssid);
-  }
-  if (lk) {
-    $("tv-focus").textContent = lk.focus ? "On: just the page" : "Off";
-    $("t-focus").classList.toggle("on", !!lk.focus);
-    $("tv-look").textContent = LOOK_NAMES[lk.look] || lk.look;
-    $("t-look").classList.toggle("on", lk.look !== "color");
-    $("rv-look").textContent = (LOOK_NAMES[lk.look] || lk.look) + (lk.focus ? " · focus on" : "");
-  }
-  if (tz) $("rv-time").textContent = (tz.timezone || "").split("/").pop().replace(/_/g, " ");
-  if (tp) $("rv-trackpad").textContent = `${tp.natural ? "Natural" : "Traditional"} · ${TP[tp.scroll] || tp.scroll}`;
-  if (ap) { const d = (ap.apps || []).find((x) => x.id === ap.default); $("rv-apps").textContent = d ? "Opens " + d.name : ""; }
-  if (kh) $("rv-keyholder").textContent = kh.locked ? "Locked" : "Not locked";
-  if (b) {
-    const on = (b.devices || []).filter((d) => d.connected).length;
-    $("tv-bt").textContent = !b.available ? "None" : !b.powered ? "Off" : on ? `${on} connected` : "On";
-    $("t-bt").classList.toggle("on", !!(b.available && b.powered));
-  }
+  // Each row fills in as soon as its own answer arrives (the slowest no longer holds up the rest).
+  const get = (p, fill) => api(p).then((v) => { if (v) fill(v); }).catch(() => {});
+  await Promise.all([
+    get("/api/update", (up) => homeUpdate(up)), get("/api/status", (st) => homeStatus(st)),
+    get("/api/look", (lk) => homeLook(lk)), get("/api/timezone", (tz) => homeTime(tz)),
+    get("/api/touchpad", (tp) => homeTrackpad(tp)), get("/api/apps", (ap) => homeApps(ap)),
+    get("/api/keyholder", (kh) => homeKeyholder(kh)), get("/api/bt", (b) => homeBT(b)),
+  ]);
+}
+function homeUpdate(up) {
+  const ready = up.available && !up.running && up.result == null;
+  $("rv-updates").textContent = up.running ? "Updating…" : up.result === 0 ? "Restart to finish" : ready ? `${up.available} available` : `${up.installed}, up to date`;
+  $("updbanner").hidden = !(ready || up.result === 0);
+  $("updbannertitle").textContent = up.result === 0 ? "Update installed: restart to finish" : `Haint Blue ${up.available} is ready`;
+}
+function homeStatus(st) {
+  $("tv-wifi").textContent = !st.wifi_ok ? "Not found" : st.ssid ? st.ssid : "Not connected";
+  $("t-wifi").classList.toggle("on", !!st.ssid);
+}
+function homeLook(lk) {
+  $("tv-focus").textContent = lk.focus ? "On: just the page" : "Off";
+  $("t-focus").classList.toggle("on", !!lk.focus);
+  $("tv-look").textContent = LOOK_NAMES[lk.look] || lk.look;
+  $("t-look").classList.toggle("on", lk.look !== "color");
+  $("rv-look").textContent = (LOOK_NAMES[lk.look] || lk.look) + (lk.focus ? " · focus on" : "");
+}
+function homeTime(tz) { $("rv-time").textContent = (tz.timezone || "").split("/").pop().replace(/_/g, " "); }
+function homeTrackpad(tp) { $("rv-trackpad").textContent = `${tp.natural ? "Natural" : "Traditional"} · ${TP[tp.scroll] || tp.scroll}`; }
+function homeApps(ap) { const d = (ap.apps || []).find((x) => x.id === ap.default); $("rv-apps").textContent = d ? "Opens " + d.name : ""; }
+function homeKeyholder(kh) { $("rv-keyholder").textContent = kh.locked ? "Locked" : "Not locked"; }
+function homeBT(b) {
+  const on = (b.devices || []).filter((d) => d.connected).length;
+  $("tv-bt").textContent = !b.available ? "None" : !b.powered ? "Off" : on ? `${on} connected` : "On";
+  $("t-bt").classList.toggle("on", !!(b.available && b.powered));
 }
 $("t-focus").onclick = async () => { const l = await api("/api/look").catch(() => ({})); await setLook({ focus: !l.focus }); refreshHome(); };
 $("t-look").onclick = async () => {
@@ -689,12 +703,12 @@ document.querySelectorAll("#tab-settings #trackpadsec .seg").forEach((seg) => {
   }));
 });
 
-// ---- Writer's documents onto a USB stick
+// ---- Offline documents (Writer's) onto a USB stick
 let usbBusy = false;
 async function refreshUsb() {
   let u;
   try { u = await api("/api/usb"); } catch (e) { return; }
-  const n = u.documents, docs = `${n} document${n === 1 ? "" : "s"} in Writing.`;
+  const n = u.documents, docs = `${n} offline document${n === 1 ? "" : "s"} on this Mac.`;
   let html;
   if (usbBusy) html = "<b>Copying…</b> Leave the USB stick in.";
   else if (u.last && Date.now() / 1000 - u.last.when < 300) html = u.last.copied

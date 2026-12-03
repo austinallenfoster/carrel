@@ -1,0 +1,158 @@
+#!/usr/bin/python3 -I
+"""Writer's tab bar: a slim paper strip under the top bar, on Writer's screen, with a tab for
+each open document (click to switch to it) and a ✕ to close it. Shown with two or more
+documents open; with one, Writer has the whole screen and its menu bar's own ✕ closes it.
+
+Started by carrel-writer. Sway keeps Writer's documents in a tabbed layout (sway.conf) whose
+own titles are too small to see; this bar is the tabs people use. It follows sway's window
+events: a document opening, closing, being renamed or switched to.
+"""
+import json
+import re
+import subprocess
+import sys
+import threading
+
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import GLib, Gtk, Gdk  # noqa: E402
+
+HEIGHT = 34
+APP_ID = "io.carrel.writer-tabs"
+TITLE_TAIL = re.compile(r"\s+[-–—]\s+LibreOffice( Writer)?$")
+EXTENSIONS = re.compile(r"\.(docx|odt|doc|rtf|txt|fodt|md)$", re.I)
+CSS = b"""
+window { background: #e7e3da; }
+box.tabs { padding: 0 8px; }
+button.tab { background: transparent; border: none; box-shadow: none; border-radius: 7px 7px 0 0;
+             padding: 0 4px 0 12px; margin: 5px 2px 0; min-height: 0; color: #6f6a61; }
+button.tab:hover { background: #efece5; }
+button.tab.active { background: #f6f4ef; color: #1d1c1a; }
+button.tab label { font: 13px "DejaVu Sans"; }
+button.close { background: transparent; border: none; box-shadow: none; padding: 0 6px; margin: 0 0 0 4px;
+               min-height: 0; min-width: 0; color: #8a857b; border-radius: 5px; }
+button.close:hover { background: #dcd8cf; color: #1d1c1a; }
+"""
+
+
+def tab_name(title):
+    return EXTENSIONS.sub("", TITLE_TAIL.sub("", title or "")).strip() or "Untitled"
+
+
+def sway(cmd):
+    subprocess.run(["swaymsg", cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+
+
+def documents():
+    """Writer's document windows in tab order (the front one marked), and whether Writer's
+    screen is the one showing."""
+    try:
+        tree = json.loads(subprocess.run(["swaymsg", "-t", "get_tree"], capture_output=True, text=True, timeout=5).stdout)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return [], False
+    docs, shown = [], False
+
+    def walk(n, front):
+        nonlocal shown
+        if n.get("app_id") == "libreoffice-writer" and n.get("type") == "con":
+            docs.append({"id": n["id"], "name": tab_name(n.get("name")), "front": n["id"] == front})
+            shown = shown or bool(n.get("visible"))
+        kids = n.get("nodes", [])
+        # A container's first id in "focus" is its front child (a tabbed container's open tab).
+        first = (n.get("focus") or [None])[0]
+        for c in kids:
+            walk(c, first)
+    walk(tree, None)
+    return docs, shown
+
+
+class TabBar(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="Writer tabs")
+        self.set_decorated(False)
+        self.set_accept_focus(False)
+        self.set_size_request(-1, HEIGHT)
+        style = Gtk.CssProvider()
+        style.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        self.box.get_style_context().add_class("tabs")
+        self.add(self.box)
+        self.state = None
+        self.gap = None
+
+    def update(self, docs, shown):
+        state = [(d["id"], d["name"], d["front"]) for d in docs]
+        want_bar = len(docs) >= 2
+        if state != self.state:
+            self.state = state
+            for child in self.box.get_children():
+                self.box.remove(child)
+            for d in docs:
+                self.box.pack_start(self.tab(d), False, False, 0)
+            self.box.show_all()
+        if want_bar and not self.get_visible():
+            self.show_all()
+        elif not want_bar and self.get_visible():
+            self.hide()
+        # Room for the bar above Writer's documents, on Writer's screen.
+        gap = HEIGHT if want_bar else 0
+        if shown and gap != self.gap:
+            sway(f"gaps top current set {gap}")
+            self.gap = gap
+        return False
+
+    def tab(self, d):
+        b = Gtk.Button()
+        b.get_style_context().add_class("tab")
+        if d["front"]:
+            b.get_style_context().add_class("active")
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        name = Gtk.Label(label=d["name"])
+        name.set_max_width_chars(28)
+        name.set_ellipsize(3)  # Pango.EllipsizeMode.END
+        row.pack_start(name, False, False, 0)
+        x = Gtk.Button(label="✕")
+        x.get_style_context().add_class("close")
+        x.set_tooltip_text("Close " + d["name"])
+        x.connect("clicked", lambda *_: self.close_doc(d["id"]))
+        row.pack_start(x, False, False, 0)
+        b.add(row)
+        b.connect("clicked", lambda *_: sway(f"[con_id={d['id']}] focus"))
+        return b
+
+    @staticmethod
+    def close_doc(cid):
+        # As if its window were closed: LibreOffice asks first when there are unsaved changes.
+        sway(f"[con_id={cid}] focus")
+        sway(f"[con_id={cid}] kill")
+
+
+def follow(bar):
+    def refresh():
+        docs, shown = documents()
+        GLib.idle_add(bar.update, docs, shown)
+    refresh()
+    while True:
+        try:
+            events = subprocess.Popen(["swaymsg", "-t", "subscribe", "-m", '["window", "workspace"]'],
+                                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        except OSError:
+            return
+        for _line in events.stdout:
+            refresh()
+        events.wait()
+        if events.returncode not in (0, None):
+            threading.Event().wait(2)
+
+
+def main():
+    GLib.set_prgname(APP_ID)   # the window id sway.conf's rules look for
+    bar = TabBar()
+    bar.connect("destroy", Gtk.main_quit)
+    threading.Thread(target=follow, args=(bar,), daemon=True).start()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

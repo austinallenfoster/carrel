@@ -60,11 +60,32 @@ class PanelApp(Gtk.Application):
         view.connect("decide-policy", self.only_the_panel)
         view.connect("create", lambda *_: None)        # no pop-up windows
         view.connect("close", lambda *_: self.quit())  # page's Esc handler calls window.close()
+        # A page that crashed or hangs can't answer its own ✕: a crashed one closes the panel, a
+        # hung one (unresponsive for 4 seconds) is restarted. Esc always works (on_key, below,
+        # runs before the page sees the key).
+        view.connect("web-process-terminated", lambda *_: self.quit())
+        self.view, self.hung = view, None
+        view.connect("notify::is-web-process-responsive", self.on_responsive)
         tab = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in ("home", "wifi", "bluetooth", "settings", "look", "time", "trackpad", "apps", "keyholder", "updates", "welcome", "shortcuts") else "home"
         view.load_uri(PANEL_URL + "#" + tab)
 
         self.win.add(view)
         self.win.show_all()
+
+    def on_responsive(self, view, _pspec):
+        if view.get_property("is-web-process-responsive"):
+            if self.hung:
+                GLib.source_remove(self.hung)
+                self.hung = None
+        elif not self.hung:
+            self.hung = GLib.timeout_add_seconds(4, self.restart_page)
+
+    def restart_page(self):
+        self.hung = None
+        if not self.view.get_property("is-web-process-responsive"):
+            self.view.terminate_web_process()
+            self.view.reload()
+        return False
 
     def on_key(self, _win, event):
         if event.keyval == Gdk.KEY_Escape:

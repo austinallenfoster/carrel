@@ -423,21 +423,41 @@ USB_LOCK = threading.Lock()
 usb_last = {}
 
 
-def writing_dir():
+def writer_home():
     import pwd
     user = read_conf().get("WRITER_USER", "writer")
     try:
-        return os.path.join(pwd.getpwnam(user).pw_dir, "Writing")
+        return pwd.getpwnam(user).pw_dir
     except KeyError:
-        return os.path.join("/home", user, "Writing")
+        return os.path.join("/home", user)
+
+
+def writing_dir():
+    return os.path.join(writer_home(), "Writing")
+
+
+DOC_TYPES = (".odt", ".docx", ".doc", ".rtf", ".txt", ".fodt", ".md")
+
+
+def offline_documents():
+    """Writer's documents on this Mac: in the Writing folder, and anywhere else in the writer's
+    home a document was saved (hidden folders, like settings, and Writing/Backups left out).
+    (path, path under the home folder) for each."""
+    home, found = writer_home(), []
+    backups = os.path.join(writing_dir(), "Backups")
+    for root, dirs, files in os.walk(home):
+        dirs[:] = [d for d in dirs if not d.startswith(".") and os.path.join(root, d) != backups]
+        for name in files:
+            if name.lower().endswith(DOC_TYPES) and not name.startswith((".~lock", "~", ".")):
+                path = os.path.join(root, name)
+                found.append((path, os.path.relpath(path, home)))
+        if len(found) > 5000:
+            break
+    return found
 
 
 def writing_count():
-    n = 0
-    for root, dirs, files in os.walk(writing_dir()):
-        dirs[:] = [d for d in dirs if d != "Backups" and not d.startswith(".")]
-        n += sum(1 for f in files if not f.startswith((".~lock", "~", ".")))
-    return n
+    return len(offline_documents())
 
 
 def usb_stick():
@@ -477,9 +497,9 @@ def usb_copy():
 
 def _usb_copy():
     import shutil
-    src = writing_dir()
-    if not os.path.isdir(src) or not writing_count():
-        return {"ok": False, "error": "There are no Writer documents to copy yet."}
+    docs = offline_documents()
+    if not docs:
+        return {"ok": False, "error": "There are no offline documents to copy yet."}
     stick = usb_stick()
     if not stick:
         return {"ok": False, "error": "No USB stick found. Plug one in (FAT, exFAT, NTFS or ext4) and try again."}
@@ -496,19 +516,14 @@ def _usb_copy():
     dest = os.path.join(where, "Haint Blue Writing", stamp)
     copied, skipped = 0, []
     try:
-        for root, dirs, files in os.walk(src):
-            dirs[:] = [d for d in dirs if not d.startswith(".")]
-            rel = os.path.relpath(root, src)
-            for name in files:
-                if name.startswith((".~lock", ".")):
-                    continue
-                target_dir = os.path.normpath(os.path.join(dest, rel))
-                try:
-                    os.makedirs(target_dir, exist_ok=True)
-                    shutil.copyfile(os.path.join(root, name), os.path.join(target_dir, name))
-                    copied += 1
-                except OSError:
-                    skipped.append(os.path.join(rel, name) if rel != "." else name)
+        for path, rel in docs:
+            target = os.path.normpath(os.path.join(dest, rel))
+            try:
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                shutil.copyfile(path, target)
+                copied += 1
+            except OSError:
+                skipped.append(rel)
         run(["sync"], timeout=120)
     finally:
         if mounted_here:
@@ -640,7 +655,9 @@ def battery():
 def status():
     _, out, _ = run(["nmcli", "-t", "-f", "CONNECTIVITY", "general"])
     connectivity = out.strip() or "unknown"
-    _, out, _ = run(["nmcli", "-t", "-f", "ACTIVE,SSID", "device", "wifi"])
+    # The last scan's list (no new scan: "device wifi" alone scans again when the last scan is
+    # over 30 seconds old, which takes seconds and held up the panel's home page).
+    _, out, _ = run(["nmcli", "-t", "-f", "ACTIVE,SSID", "device", "wifi", "list", "--rescan", "no"])
     ssid = ""
     for line in out.splitlines():
         f = split_terse(line)

@@ -14,7 +14,7 @@ bad()  { echo "FAIL  $*"; fails=$((fails + 1)); }
 export DEBIAN_FRONTEND=noninteractive
 apt-get -qq update && apt-get -qq install -y --no-install-recommends libreoffice-writer libreoffice-gtk3 \
   libreoffice-style-colibre libreoffice-style-sifr hunspell-en-us python3 python3-uno xvfb xauth \
-  imagemagick fonts-dejavu-core fonts-liberation2 dbus-x11 procps sway grim >/dev/null || { echo "apt failed"; exit 1; }
+  imagemagick fonts-dejavu-core fonts-liberation2 dbus-x11 procps sway grim python3-gi gir1.2-gtk-3.0 >/dev/null || { echo "apt failed"; exit 1; }
 soffice --version | tee "$OUT/version.txt"
 install -m 0644 "$SRC/package/usr/lib/libreoffice/share/registry/haint-blue.xcd" /usr/lib/libreoffice/share/registry/
 mkdir -p /var/lib/carrel
@@ -95,8 +95,11 @@ done
 # Documents as tabs, under sway with Haint Blue's own window settings and carrel-writer itself.
 XR=/tmp/xdg-writer; mkdir -p "$XR"; chown writer "$XR"; chmod 700 "$XR"
 { echo 'output * bg #f6f4ef solid_color'; echo 'output HEADLESS-1 resolution 1366x768'
-  grep -E '^(default_border|default_floating_border|hide_edge_borders|client\.|font |titlebar_|title_align|for_window \[app_id="\^libreoffice)' \
+  echo 'assign [app_id="^libreoffice-"] workspace writer'
+  grep -E '^(default_border|default_floating_border|hide_edge_borders|client\.|font |titlebar_|title_align|for_window \[app_id="\^libreoffice|(assign|no_focus|for_window) \[app_id="\^io)' \
     "$SRC/package/usr/lib/carrel/sway.conf"; } > /tmp/sway-lab.conf
+# carrel-writer starts the tab bar from where Haint Blue installs it.
+mkdir -p /usr/lib/carrel/bin && cp "$SRC/package/usr/lib/carrel/bin/carrel-writer-tabs" /usr/lib/carrel/bin/
 cp /tmp/sway-lab.conf "$OUT/sway-lab.conf"
 su writer -c "XDG_RUNTIME_DIR=$XR WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 sway -c /tmp/sway-lab.conf" > "$OUT/sway.log" 2>&1 &
 sleep 4
@@ -105,11 +108,15 @@ WD=$(cd "$XR" && for f in wayland-[0-9]*; do [[ $f == *.lock ]] || echo "$f"; do
 [[ -n $SOCK && -n $WD ]] && ok "sway running headless" || bad "sway didn't start (sway.log)"
 asw() { su writer -c "XDG_RUNTIME_DIR=$XR SWAYSOCK=$SOCK WAYLAND_DISPLAY=$WD $*"; }
 shot() { asw "grim /tmp/$1.png"; cp "/tmp/$1.png" "$OUT/"; }
+asw "swaymsg workspace writer" >/dev/null
 tree() { asw "swaymsg -t get_tree" > "$OUT/$1.json"; python3 - "$OUT/$1.json" <<'PY'
 import json, sys
 def walk(n, out):
     if (n.get("app_id") or "").startswith("libreoffice"):
         out.append(f'{n["app_id"]}|{n.get("name")}|tab={n.get("deco_rect", {}).get("height", 0)}|opacity={n.get("opacity", 1)}')
+    if (n.get("app_id") or "") == "io.carrel.writer-tabs":
+        r = n.get("rect", {})
+        out.append(f'tabbar|y={r.get("y")}|h={r.get("height")}|w={r.get("width")}|visible={n.get("visible")}')
     for c in n.get("nodes", []) + n.get("floating_nodes", []):
         walk(c, out)
     return out
@@ -125,15 +132,15 @@ settings paper on
 su writer -c "cd $H && HOME=$H XDG_RUNTIME_DIR=$XR SWAYSOCK=$SOCK WAYLAND_DISPLAY=$WD dbus-launch python3 -I $SRC/package/usr/lib/carrel/bin/carrel-writer" > "$OUT/carrel-writer.out" 2>&1 &
 sleep 40
 t=$(tree tabs-1); echo "$t" > "$OUT/tabs-1.txt"; shot tabs-1
-if [[ $(grep -c '^libreoffice-writer|' <<<"$t") == 1 ]] && grep -q 'tab=0|' <<<"$t"; then ok "One document: no tab bar"; else bad "One document: $t"; fi
+if [[ $(grep -c '^libreoffice-writer|' <<<"$t") == 1 ]] && grep -q 'tab=0|' <<<"$t" && ! grep -q '^tabbar|.*visible=True' <<<"$t"; then ok "One document: no tab bar"; else bad "One document: $t"; fi
 su writer -c "cd $H/Writing && HOME=$H XDG_RUNTIME_DIR=$XR WAYLAND_DISPLAY=$WD SAL_USE_VCLPLUGIN=gtk3 GDK_BACKEND=wayland soffice -env:UserInstallation=file://$H/.config/carrel-writer --nologo '$H/Writing/Chapter One.odt'" >/dev/null 2>&1 &
 sleep 15
 t=$(tree tabs-2); echo "$t" > "$OUT/tabs-2.txt"; shot tabs-2
-if [[ $(grep -c '^libreoffice-writer|' <<<"$t") == 2 ]] && ! grep -q 'tab=0|' <<<"$t"; then ok "Two documents: a tab each"; else bad "Two documents: $t"; fi
+if [[ $(grep -c '^libreoffice-writer|' <<<"$t") == 2 ]] && grep -q '^tabbar|y=22|h=34|w=1366|visible=True' <<<"$t"; then ok "Two documents: Haint Blue's tab bar, across the top"; else bad "Two documents: $t"; fi
 # Close the front document (as its window closes).
 asw "swaymsg kill"; sleep 6
 t=$(tree tabs-3); echo "$t" > "$OUT/tabs-3.txt"; shot tabs-3
-if [[ $(grep -c '^libreoffice-writer|' <<<"$t") == 1 ]] && grep -q 'tab=0|' <<<"$t"; then ok "Back to one document: tab bar gone"; else bad "After closing one: $t"; fi
+if [[ $(grep -c '^libreoffice-writer|' <<<"$t") == 1 ]] && grep -q 'tab=0|' <<<"$t" && ! grep -q '^tabbar|.*visible=True' <<<"$t"; then ok "Back to one document: tab bar gone"; else bad "After closing one: $t"; fi
 # (Closing the last document with LibreOffice's ✕ needs a mouse, which a headless screen
 # hasn't got: tests/writer-tabs-test.py checks what carrel-writer does then, and the ✕ itself
 # is tried on a real Mac.)

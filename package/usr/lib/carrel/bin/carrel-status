@@ -132,7 +132,7 @@ def wifi():
     """(markup, color): the Wi-Fi icon, white when online, grey when not connected, amber
     when the network is there but the internet isn't (a login page: "Log in")."""
     connected = any(l.startswith("yes:") for l in
-                    run(["nmcli", "-t", "-f", "ACTIVE,SSID", "device", "wifi"]).splitlines())
+                    run(["nmcli", "-t", "-f", "ACTIVE,SSID", "device", "wifi", "list", "--rescan", "no"]).splitlines())
     state = run(["nmcli", "-t", "-f", "CONNECTIVITY", "general"]).strip()
     if not connected:
         wired = any(l.endswith(":connected") for l in

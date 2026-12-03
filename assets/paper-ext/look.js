@@ -19,6 +19,9 @@
   const HOST = window.__haintHost || location.host;       // (__haint*: tests/look-test.sh)
   const PATH = window.__haintPath || location.pathname;
   const DOCS = HOST === "docs.google.com" && /^\/document\/(u\/\d+\/)?d\//.test(PATH);
+  // Docs' home page (the list of documents): the ghost is there too, as on Word's home page;
+  // it sets whether documents open in focus mode (for this tab, as on a document's page).
+  const DOCS_HOME = HOST === "docs.google.com" && /^\/document\/(u\/\d+\/)?$/.test(PATH);
   const WORD_TOP = HOST === "word.cloud.microsoft" || HOST === "onedrive.live.com" || HOST.endsWith(".sharepoint.com");
   const WORD_FRAME = HOST.endsWith(".officeapps.live.com");
   const INK = "#1d1c1a", HAINT = "#7fb6bb", DESK = "#e3e0da";
@@ -143,7 +146,7 @@
     button.addEventListener("click", (e) => {
       e.preventDefault(); e.stopPropagation();
       toolbarShown = !toolbarShown;              // at once; the background part remembers it
-      if (DOCS) { try { sessionStorage.setItem("haintToolbar", toolbarShown ? "1" : ""); } catch (err) { /* */ } }
+      if (DOCS || DOCS_HOME) { try { sessionStorage.setItem("haintToolbar", toolbarShown ? "1" : ""); } catch (err) { /* */ } }
       apply(Object.assign({}, last, { toolbar: toolbarShown }));
       send({ q: "toolbar", show: toolbarShown });
     });
@@ -239,6 +242,7 @@
   let toolbarShown = false, focusOn = false, broken = false, last = {};
   function apply(s) {
     last = s;
+    if (DOCS_HOME) toolbarShown = docsToolbarWanted();
     if (DOCS_PAGE && !broken) {
       toolbarShown = docsToolbarWanted();
       const minimal = !!s.focus && !toolbarShown;
@@ -256,7 +260,7 @@
     }
     put(accentStyle, look === "paper");
     // Focus mode: only on the apps' own pages, only once the page has drawn itself.
-    if (s.toolbar !== undefined && s.fromBackground && !DOCS) toolbarShown = !!s.toolbar;
+    if (s.toolbar !== undefined && s.fromBackground && !DOCS && !DOCS_HOME) toolbarShown = !!s.toolbar;
     const wantFocus = FOCUS_APP && s.focus && !toolbarShown && !broken;
     const ready = !!writingEl();
     if (wantFocus && ready && !focusOn) {
@@ -279,7 +283,7 @@
       window.dispatchEvent(new Event("resize"));
     }
     // The button, on the writing app's own page (not sign-in), when focus mode is chosen.
-    if (TOP && (DOCS || WORD_TOP)) {
+    if (TOP && (DOCS || DOCS_HOME || WORD_TOP)) {
       if (!button) makeButton();
       const show = !!(s.focus && !broken && document.body);
       if (show) {

@@ -146,9 +146,11 @@ def write_settings(look, focus):
 
 
 def latest_document():
+    """The most recently changed document: in Writing, or anywhere else in the home folder it
+    was saved (hidden folders and Writing/Backups left out)."""
     best, when = None, 0
-    for root, dirs, files in os.walk(WRITING):
-        dirs[:] = [d for d in dirs if d != "Backups" and not d.startswith(".")]
+    for root, dirs, files in os.walk(HOME):
+        dirs[:] = [d for d in dirs if not d.startswith(".") and os.path.join(root, d) != BACKUPS]
         for name in files:
             if name.lower().endswith(DOC_TYPES) and not name.startswith((".~lock", "~")):
                 p = os.path.join(root, name)
@@ -329,7 +331,18 @@ def main():
     os.chdir(WRITING)
     proc = subprocess.Popen(cmd, env=env)
     threading.Thread(target=watch_windows, args=(proc, soffice, env), daemon=True).start()
-    return proc.wait()
+    # Haint Blue's tab bar for Writer's documents (a ✕ on each), while Writer runs.
+    tabs = None
+    try:
+        tabs = subprocess.Popen(["/usr/bin/python3", "-I", "/usr/lib/carrel/bin/carrel-writer-tabs"],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError as e:
+        log(f"no tab bar: {e}")
+    try:
+        return proc.wait()
+    finally:
+        if tabs:
+            tabs.terminate()
 
 
 if __name__ == "__main__":
