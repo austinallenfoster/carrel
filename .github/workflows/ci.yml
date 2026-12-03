@@ -36,8 +36,22 @@ jobs:
           name: deb
           path: dist/*.deb
 
+  sway:
+    # Haint Blue's build of Debian's sway (tools/sway/startup-background.patch: the startup
+    # logo stays on screen while sway takes over), from Debian's current source.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build sway with Haint Blue's patch
+        run: tools/build-sway.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sway
+          path: dist/sway-haint-blue_*_amd64.deb
+
   vm:
-    needs: static
+    needs: [static, sway]
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
@@ -51,6 +65,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: deb
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: sway
           path: dist
       - name: Tools and KVM access
         run: |
@@ -67,7 +85,7 @@ jobs:
 
   iso:
     # The installer image (carrel-os-<version>.iso) and the Mac app's installer files.
-    needs: static
+    needs: [static, sway]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -75,6 +93,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: deb
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: sway
           path: dist
       - name: Tools
         run: tests/ci-apt.sh xorriso grub-efi-amd64-bin file cpio
@@ -204,6 +226,10 @@ jobs:
         with:
           name: macapp
           path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: sway
+          path: dist
       - name: Publish the release (the free route only)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -212,8 +238,9 @@ jobs:
           test -f "dist/carrel_${v}_all.deb"
           grep -qx "CARREL_VERSION=\"$v\"" carrel-setup.sh
           cp carrel-setup.sh dist/
-          ( cd dist && sha256sum "carrel_${v}_all.deb" carrel-setup.sh ) > SHA256SUMS
-          files=("dist/carrel_${v}_all.deb" carrel-setup.sh SHA256SUMS)
+          test -f "dist/sway-haint-blue_${v}_amd64.deb"
+          ( cd dist && sha256sum "carrel_${v}_all.deb" "sway-haint-blue_${v}_amd64.deb" carrel-setup.sh ) > SHA256SUMS
+          files=("dist/carrel_${v}_all.deb" "dist/sway-haint-blue_${v}_amd64.deb" carrel-setup.sh SHA256SUMS)
           case "$GITHUB_REF_NAME" in main|package) final=1 ;; *) final=0 ;; esac
           echo "final=$final" >> "$GITHUB_ENV"
           state=$(gh release view "v$v" --json isPrerelease --jq '.isPrerelease' 2>/dev/null || echo none)

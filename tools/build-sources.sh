@@ -51,6 +51,9 @@ docker run --rm -e MIRROR="$MIRROR" -e HOST_UID="$(id -u)" -v "$WORK:/work" debi
   : > /work/missing
   while read -r src ver; do
     [ "$src" = carrel ] && continue   # Haint Blue'"'"'s own source is added below, from this repository
+    # Haint Blue'"'"'s own build of a Debian package (version ...+carrel<v>): Debian'"'"'s source at the
+    # version it was built from, plus Haint Blue'"'"'s patch (in Haint Blue'"'"'s own source, tools/).
+    case $ver in *+carrel*) ver=${ver%%+carrel*} ;; esac
     apt-get -qq source --download-only "$src=$ver" >/dev/null 2>&1 && continue
     # No longer in the archive at that version: Debian keeps every version on snapshot.
     debsnap -d /work/src -f "$src" "$ver" >/dev/null 2>&1 || echo "$src $ver" >> /work/missing
@@ -67,7 +70,9 @@ fi
 git archive --format=tar.gz --prefix="carrel-$V/" HEAD > "$WORK/src/carrel-$V.tar.gz"
 {
   echo "Source code for carrel-os-$V.iso: one Debian source package per line (name version),"
-  echo "then Haint Blue's own source (carrel-$V.tar.gz). Every Debian package is unmodified."
+  echo "then Haint Blue's own source (carrel-$V.tar.gz). Every Debian package is unmodified, except"
+  echo "sway: Debian's sway built with Haint Blue's patch tools/sway/startup-background.patch (in"
+  echo "carrel-$V.tar.gz; tools/build-sway.sh builds it)."
   echo
   cat "$WORK/SOURCES.list"
 } > "dist/carrel-os-$V-SOURCES.txt"

@@ -257,6 +257,18 @@ fi
 # Docs can open. Every frame between the first paper frame and the app must be the logo screen.
 if [[ $SCENARIO == usb ]]; then
   log "A normal start, filmed"
+  # As on a Mac that's been set up: the app to open is chosen (here Docs), so it opens
+  # straight away instead of the first-start questions.
+  line=$(sfdisk -d "$DISK" | grep -i 'type=0FC63DAF-8483-4772-8E79-3D69D8477DE4' | head -n 1)
+  s0=$(sed -n 's/.*start= *\([0-9]*\).*/\1/p' <<<"$line"); z0=$(sed -n 's/.*size= *\([0-9]*\).*/\1/p' <<<"$line")
+  printf 'docs\n' > "$WORK/default-app"
+  if loop=$(sudo losetup --show -f -o $((s0 * 512)) --sizelimit $((z0 * 512)) "$DISK"); then
+    sudo debugfs -w -R "rm /var/lib/carrel/default-app" "$loop" >/dev/null 2>&1 || true
+    printf 'write %s /var/lib/carrel/default-app\nsif /var/lib/carrel/default-app mode 0100644\n' "$WORK/default-app" \
+      | sudo debugfs -w -f - "$loop" >/dev/null 2>&1
+    if [[ $(sudo debugfs -R "cat /var/lib/carrel/default-app" "$loop" 2>/dev/null) == docs ]]; then log "Default app set: docs"; else log "WARN couldn't set the default app"; fi
+    sudo losetup -d "$loop"
+  fi
   boot film -nic user,model=virtio-net-pci
   rc=0; python3 -I tests/boot-film.py "$WORK/mon.sock" "$OUT/boot-film" 240 > "$OUT/boot-film.txt" 2>&1 || rc=$?
   cat "$OUT/boot-film.txt"

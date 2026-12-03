@@ -1,0 +1,174 @@
+Description: A startup picture under everything, from the very first frame
+ sway's background comes from swaybg, which sway starts after switching the screen on, so
+ every frame until swaybg draws (the very first included) is black: a black flash between a
+ boot splash and the desktop. With SWAY_STARTUP_BACKGROUND set to a PNG the size of the
+ screen, sway shows that picture beneath everything from the frame that switches the screen
+ on, and swaybg draws over it. Haint Blue sets it to the same picture its boot splash ends
+ on, so the screen doesn't change as sway takes over.
+Author: Haint Blue <https://github.com/austinallenfoster/haint-blue>
+Forwarded: no
+Last-Update: 2026-12-03
+---
+diff --git a/sway/config/output.c b/sway/config/output.c
+diff --git a/sway/config/output.c b/sway/config/output.c
+index 9fb3a12..954e3c2 100644
+--- a/sway/config/output.c
++++ b/sway/config/output.c
+@@ -1,11 +1,14 @@
+ #include <assert.h>
++#include <cairo.h>
+ #include <drm_fourcc.h>
++#include <stdlib.h>
+ #include <stdbool.h>
+ #include <string.h>
+ #include <sys/socket.h>
+ #include <sys/wait.h>
+ #include <unistd.h>
+ #include <wlr/config.h>
++#include <wlr/interfaces/wlr_buffer.h>
+ #include <wlr/render/allocator.h>
+ #include <wlr/types/wlr_cursor.h>
+ #include <wlr/types/wlr_output_layout.h>
+@@ -860,6 +863,133 @@ static void sort_output_configs_by_priority(
+ 	qsort(configs, configs_len, sizeof(*configs), compare_matched_output_config_priority);
+ }
+ 
++/*
++ * A startup picture under everything, from the very first frame.
++ *
++ * The background picture comes from a separate program (swaybg) that sway starts after it
++ * has switched the screen on, so until that program draws, every frame (the very first one
++ * included) is black. With SWAY_STARTUP_BACKGROUND set to a PNG the size of the screen,
++ * sway shows that picture beneath everything instead, from the frame that switches the
++ * screen on; the background program then draws over it. Used to keep a boot splash's last
++ * picture on screen while sway takes over the display.
++ */
++struct startup_buffer {
++	struct wlr_buffer base;
++	cairo_surface_t *surface;
++	uint32_t format;
++};
++
++static void startup_buffer_destroy(struct wlr_buffer *wlr_buffer) {
++	struct startup_buffer *buffer = wl_container_of(wlr_buffer, buffer, base);
++	wlr_buffer_finish(&buffer->base);
++	cairo_surface_destroy(buffer->surface);
++	free(buffer);
++}
++
++static bool startup_buffer_begin_data_ptr_access(struct wlr_buffer *wlr_buffer,
++		uint32_t flags, void **data, uint32_t *format, size_t *stride) {
++	struct startup_buffer *buffer = wl_container_of(wlr_buffer, buffer, base);
++	if (flags & WLR_BUFFER_DATA_PTR_ACCESS_WRITE) {
++		return false;
++	}
++	*data = cairo_image_surface_get_data(buffer->surface);
++	*format = buffer->format;
++	*stride = cairo_image_surface_get_stride(buffer->surface);
++	return true;
++}
++
++static void startup_buffer_end_data_ptr_access(struct wlr_buffer *wlr_buffer) {
++	// Nothing to do.
++}
++
++static const struct wlr_buffer_impl startup_buffer_impl = {
++	.destroy = startup_buffer_destroy,
++	.begin_data_ptr_access = startup_buffer_begin_data_ptr_access,
++	.end_data_ptr_access = startup_buffer_end_data_ptr_access,
++};
++
++static struct wlr_scene_buffer *startup_background = NULL;
++static struct sway_output *startup_background_output = NULL;
++static bool startup_background_tried = false;
++
++static void startup_background_load(void) {
++	startup_background_tried = true;
++	const char *path = getenv("SWAY_STARTUP_BACKGROUND");
++	if (!path || !*path) {
++		return;
++	}
++	cairo_surface_t *surface = cairo_image_surface_create_from_png(path);
++	if (cairo_surface_status(surface) != CAIRO_STATUS_SUCCESS) {
++		sway_log(SWAY_ERROR, "Startup background %s: %s", path,
++			cairo_status_to_string(cairo_surface_status(surface)));
++		cairo_surface_destroy(surface);
++		return;
++	}
++	cairo_surface_flush(surface);
++	cairo_format_t cformat = cairo_image_surface_get_format(surface);
++	if (cformat != CAIRO_FORMAT_ARGB32 && cformat != CAIRO_FORMAT_RGB24) {
++		sway_log(SWAY_ERROR, "Startup background %s: unexpected pixel format", path);
++		cairo_surface_destroy(surface);
++		return;
++	}
++	struct startup_buffer *buffer = calloc(1, sizeof(*buffer));
++	if (!buffer) {
++		cairo_surface_destroy(surface);
++		return;
++	}
++	wlr_buffer_init(&buffer->base, &startup_buffer_impl,
++		cairo_image_surface_get_width(surface), cairo_image_surface_get_height(surface));
++	buffer->surface = surface;
++	buffer->format = cformat == CAIRO_FORMAT_RGB24 ? DRM_FORMAT_XRGB8888 : DRM_FORMAT_ARGB8888;
++	startup_background = wlr_scene_buffer_create(root->layers.shell_background, &buffer->base);
++	wlr_buffer_drop(&buffer->base);
++	if (!startup_background) {
++		sway_log(SWAY_ERROR, "Startup background: no scene node");
++		return;
++	}
++	wlr_scene_node_lower_to_bottom(&startup_background->node);
++	sway_log(SWAY_INFO, "Startup background: %s", path);
++}
++
++// Places the startup picture over the screen the output is about to show (its first one
++// only), at the size it will have once this state is committed.
++static void startup_background_prepare(struct sway_output *output,
++		const struct wlr_output_state *state) {
++	if (!startup_background_tried) {
++		startup_background_load();
++	}
++	if (!startup_background) {
++		return;
++	}
++	if (startup_background_output && startup_background_output != output) {
++		return;
++	}
++	bool enabled = (state->committed & WLR_OUTPUT_STATE_ENABLED) ?
++		state->enabled : output->wlr_output->enabled;
++	if (!enabled) {
++		return;
++	}
++	int width = output->wlr_output->width, height = output->wlr_output->height;
++	if (state->committed & WLR_OUTPUT_STATE_MODE) {
++		if (state->mode_type == WLR_OUTPUT_STATE_MODE_FIXED && state->mode) {
++			width = state->mode->width;
++			height = state->mode->height;
++		} else if (state->mode_type == WLR_OUTPUT_STATE_MODE_CUSTOM) {
++			width = state->custom_mode.width;
++			height = state->custom_mode.height;
++		}
++	}
++	float scale = (state->committed & WLR_OUTPUT_STATE_SCALE) ?
++		state->scale : output->wlr_output->scale;
++	if (scale <= 0 || width <= 0 || height <= 0) {
++		return;
++	}
++	startup_background_output = output;
++	wlr_scene_buffer_set_dest_size(startup_background,
++		(int)(width / scale + 0.5f), (int)(height / scale + 0.5f));
++	wlr_scene_node_set_position(&startup_background->node, output->lx, output->ly);
++}
++
+ static bool apply_resolved_output_configs(struct matched_output_config *configs,
+ 		size_t configs_len, bool test_only, bool degrade_to_off) {
+ 	struct wlr_backend_output_state *states = calloc(configs_len, sizeof(*states));
+@@ -907,6 +1037,8 @@ static bool apply_resolved_output_configs(struct matched_output_config *configs,
+ 		struct matched_output_config *cfg = &configs[idx];
+ 		struct wlr_backend_output_state *backend_state = &states[idx];
+ 
++		startup_background_prepare(cfg->output, &backend_state->base);
++
+ 		struct wlr_scene_output_state_options opts = {
+ 			.swapchain = wlr_output_swapchain_manager_get_swapchain(
+ 				&swapchain_mgr, backend_state->output),

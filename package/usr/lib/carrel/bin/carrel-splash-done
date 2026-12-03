@@ -1,0 +1,16 @@
+#!/bin/sh
+# The boot screen (Plymouth) has let go of the display but is still running, its last picture
+# on screen (plymouth-quit.service: deactivate). Once the Haint Blue screen (sway, as the
+# writer account) is up and has drawn its first frame, the boot screen quits for good. Gives up
+# waiting after 60 seconds (it quits then anyway).
+uid=$(id -u writer 2>/dev/null) || uid=""
+i=0
+while [ "$i" -lt 120 ]; do
+  if [ -n "$uid" ] && ls /run/user/"$uid"/sway-ipc.*.sock >/dev/null 2>&1; then
+    sleep 2
+    break
+  fi
+  sleep 0.5
+  i=$((i + 1))
+done
+exec /usr/bin/plymouth quit --retain-splash

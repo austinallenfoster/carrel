@@ -1,7 +1,9 @@
 #!/bin/bash
 # Starts the writing apps when the Haint Blue screen comes up.
 # The logo stays up until Wi-Fi is online (up to 25 seconds), so the app opens ready
-# instead of on a "no internet" page. On the very first start, the panel asks which app
+# instead of on a "no internet" page. The app opens out of sight, on its own screen, and the
+# logo stays up (no top bar, no pointer) until the app has drawn its page; then the app and the
+# top bar appear together. On the very first start, the panel asks which app
 # to open at power-on. Still offline after that? The panel opens on the Wi-Fi tab, with
 # the app behind it (Docs Offline works without Wi-Fi).
 # shellcheck source=../apps.sh
@@ -23,16 +25,19 @@ if [[ $(carrel_app_get "${first:-x}" TYPE) != local ]] && nmcli -t -f TYPE conne
   i=0
   while (( i < 50 )) && ! online; do sleep 0.5; i=$((i + 1)); done
 fi
-# Show the top bar. Wait for the bar program first: a bar that starts a moment
-# after this message misses it and stays hidden.
+# The top bar program has to be running before it's told to show: a bar that starts a moment
+# after the message misses it and stays hidden.
 i=0
 while (( i < 20 )) && ! pgrep -u "$(id -u)" -x swaybar >/dev/null; do sleep 0.5; i=$((i + 1)); done
 sleep 1
-swaymsg bar mode dock >/dev/null 2>&1
+# The top bar, the pointer (hidden while the logo is up) and, given one, the app's screen, in
+# one step.
+show() { swaymsg "${1:+workspace $1; }bar mode dock; seat * hide_cursor 4000" >/dev/null 2>&1; }
 
 # First start with more than one app: ask which one opens at power-on. Wait for the answer
 # (or for the panel to be closed without one: then the first app, and the question comes back next time).
 if (( ${#apps[@]} > 1 )) && ! is_app "$(cat "$DEFAULT_FILE" 2>/dev/null)"; then
+  show
   /usr/lib/carrel/bin/carrel-panel welcome
   sleep 2
   while panel_open && ! is_app "$(cat "$DEFAULT_FILE" 2>/dev/null)"; do sleep 0.5; done
@@ -40,7 +45,17 @@ fi
 start=$(cat "$DEFAULT_FILE" 2>/dev/null)
 is_app "$start" || start=${apps[0]}
 
-# Still open (on the Wi-Fi tab, say)? Bring it along to the app's screen.
+# The usual start: online (or an app that doesn't need it) and no panel open. The app opens
+# on its own screen out of sight; the logo stays until it has drawn, then both appear.
+if { [[ $(carrel_app_get "$start" TYPE) == local ]] || online; } && ! panel_open; then
+  setsid /usr/lib/carrel/bin/carrel-app "$start" >/dev/null 2>&1 < /dev/null &
+  /usr/bin/python3 -I /usr/lib/carrel/bin/carrel-wait-ready "$(carrel_app_window "$start")" 40
+  show "$start"
+  exit 0
+fi
+# Otherwise (Wi-Fi to join, or the panel still open): the top bar now. A panel still open
+# (on the Wi-Fi tab, say) comes along to the app's screen.
+show
 panel_open && swaymsg "[app_id=\"io.carrel.panel\"] move container to workspace $start" >/dev/null
 [[ $(carrel_app_get "$start" TYPE) == local ]] || online || panel_open || /usr/lib/carrel/bin/carrel-panel wifi
 exec /usr/lib/carrel/bin/carrel-switch "$start"

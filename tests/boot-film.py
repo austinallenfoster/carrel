@@ -61,9 +61,14 @@ def classify(im):
     n = len(px)
     paper = sum(near(p, PAPER, 10) for p in px) / n
     mean = sum(sum(p) for p in px) / (3 * n)
-    # The top bar: a row 6 pixels down, almost all bar-coloured.
-    row = [im.getpixel((x, 6)) for x in range(0, w, max(1, w // 200))]
+    # The top bar: a row 6 pixels down almost all bar-coloured, and a row just under the bar
+    # not (a screen that's dark all over isn't the bar).
+    step = max(1, w // 200)
+    row = [im.getpixel((x, 6)) for x in range(0, w, step)]
+    under = [im.getpixel((x, 34)) for x in range(0, w, step)]
     bar = sum(near(p, BAR, 12) for p in row) / len(row)
+    if sum(near(p, BAR, 12) for p in under) / len(under) > 0.5:
+        bar = 0.0
     # Below the bar: paper (the logo screen) or something else (an app).
     below = im.crop((0, 40, w, h)).resize((96, 56), Image.BILINEAR)
     bpx = list(below.getdata())

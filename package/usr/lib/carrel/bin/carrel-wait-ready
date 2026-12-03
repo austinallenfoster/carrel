@@ -1,0 +1,66 @@
+#!/usr/bin/python3 -I
+"""Waits until a writing app's window has drawn its page (carrel-start keeps the logo up meanwhile).
+
+    carrel-wait-ready <window app_id pattern> [seconds, default 40]
+
+The app opens on its own screen, out of sight. Ready means: its window is there and has a real
+title (the page's own, not a web address or a blank placeholder), and that title has held for
+a moment, so the page has drawn. Gives up after the time given, so the app always shows.
+"""
+import json
+import re
+import subprocess
+import sys
+import time
+
+PLACEHOLDERS = {"", "about:blank", "new tab", "untitled", "loading", "loading…", "loading...", "chromium"}
+
+
+def windows(pattern):
+    try:
+        tree = json.loads(subprocess.run(["swaymsg", "-t", "get_tree"], capture_output=True, text=True, timeout=5).stdout)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return []
+    found = []
+
+    def walk(n):
+        if n.get("app_id") and pattern.search(n["app_id"]):
+            found.append(n)
+        for c in n.get("nodes", []) + n.get("floating_nodes", []):
+            walk(c)
+    walk(tree)
+    return found
+
+
+def drawn(title):
+    t = (title or "").strip()
+    if t.lower() in PLACEHOLDERS:
+        return False
+    # A web address as the title: the page hasn't said its name yet.
+    if re.match(r"^(https?://|[\w.-]+\.[a-z]{2,}(/|$))", t, re.I):
+        return False
+    return True
+
+
+def main():
+    pattern = re.compile(sys.argv[1])
+    limit = float(sys.argv[2]) if len(sys.argv) > 2 else 40
+    start, since, last = time.monotonic(), None, None
+    while time.monotonic() - start < limit:
+        titles = [w.get("name") for w in windows(pattern)]
+        title = next((t for t in titles if drawn(t)), None)
+        if title is not None:
+            if title != last:
+                since, last = time.monotonic(), title
+            elif time.monotonic() - since >= 1.2:
+                print(f"ready after {time.monotonic() - start:.1f}s: {title}")
+                return 0
+        else:
+            since = last = None
+        time.sleep(0.25)
+    print(f"not ready after {limit:.0f}s: showing it anyway")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

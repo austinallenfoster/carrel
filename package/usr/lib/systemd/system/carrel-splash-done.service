@@ -1,0 +1,8 @@
+[Unit]
+Description=Haint Blue: the boot screen quits once the Haint Blue screen is up
+After=greetd.service
+ConditionKernelCommandLine=splash
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/carrel/bin/carrel-splash-done

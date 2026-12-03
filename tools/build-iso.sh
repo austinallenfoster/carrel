@@ -28,6 +28,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 V=$(cat VERSION)
 DEB=dist/carrel_${V}_all.deb
+SWAY_DEB=dist/sway-haint-blue_${V}_amd64.deb   # tools/build-sway.sh
 WORK=${WORK:-$PWD/build/iso}
 CD_BASE=${CD_BASE:-https://cdimage.debian.org/debian-cd/current/amd64/iso-cd}
 MIRROR=${MIRROR:-https://deb.debian.org/debian}
@@ -61,6 +62,8 @@ log "Packages for the offline install (Debian container)"
 rm -rf "$WORK/repo" "$WORK/wifi" "$WORK/udeb" "$WORK/hd-media" "$WORK/notices" "$WORK/ui"
 mkdir -p "$WORK/repo" "$WORK/wifi" "$WORK/udeb" "$WORK/hd-media" "$WORK/notices" "$WORK/ui"
 cp "$DEB" "$WORK/carrel.deb"
+[[ -f $SWAY_DEB ]] || die "no $SWAY_DEB (tools/build-sway.sh builds it)"
+cp "$SWAY_DEB" "$WORK/sway.deb"
 cp iso/carrel-ui/src/carrel-screen.c "$WORK/carrel-screen.c"
 cp iso/grub-app-embedded.cfg "$WORK/grub-app-embedded.cfg"
 docker run --rm -e ABI="$abi" -e MIRROR="$MIRROR" -e HOST_UID="$(id -u)" \
@@ -78,9 +81,11 @@ docker run --rm -e ABI="$abi" -e MIRROR="$MIRROR" -e HOST_UID="$(id -u)" \
   mkdir -p /tmp/state /work/repo/partial
   : > /tmp/state/status
   apt-get -qq -o Dir::State::status=/tmp/state/status -o Dir::Cache::archives=/work/repo/ \
-    -o APT::Install-Recommends=false --download-only -y install /work/carrel.deb "linux-headers-$ABI" broadcom-sta-dkms >/dev/null
+    -o APT::Install-Recommends=false --download-only -y install /work/carrel.deb /work/sway.deb "linux-headers-$ABI" broadcom-sta-dkms >/dev/null
   rm -rf /work/repo/partial /work/repo/lock
   cp /work/carrel.deb "/work/repo/carrel_$(dpkg-deb -f /work/carrel.deb Version)_all.deb"
+  cp /work/sway.deb "/work/repo/sway_$(dpkg-deb -f /work/sway.deb Version)_amd64.deb"   # Haint Blue'"'"'s sway
+  ls /work/repo/sway_*.deb
   # Broadcom'"'"'s driver goes in its own folder, with its license (from the package, unmodified).
   mv /work/repo/broadcom-sta-dkms_*.deb /work/wifi/
   dpkg-deb --fsys-tarfile /work/wifi/broadcom-sta-dkms_*.deb \

@@ -1,0 +1,6 @@
+# Haint Blue: keep Haint Blue's own build of sway (Debian's sway with one patch, so the
+# startup logo stays on screen while sway takes over; version ...+carrel<Haint Blue version>).
+# Each Haint Blue update brings a fresh build from Debian's current sway source.
+Package: sway
+Pin: version *+carrel*
+Pin-Priority: 1001

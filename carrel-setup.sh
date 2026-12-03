@@ -15,12 +15,16 @@
 # =============================================================================
 set -euo pipefail
 
-CARREL_VERSION="1.27"
+CARREL_VERSION="1.28"
 RELEASES="https://github.com/austinallenfoster/haint-blue/releases/download"
 DEB_NAME="carrel_${CARREL_VERSION}_all.deb"
 CACHE=/var/cache/carrel
 # For testing: CARREL_DEB=/path/to/carrel.deb installs that file instead of downloading.
 CARREL_DEB=${CARREL_DEB:-}
+# Haint Blue's own build of Debian's sway (one patch: the startup logo stays on screen while
+# sway takes over; tools/build-sway.sh), published with each release. CARREL_SWAY_DEB: a file.
+SWAY_NAME="sway-haint-blue_${CARREL_VERSION}_amd64.deb"
+CARREL_SWAY_DEB=${CARREL_SWAY_DEB:-}
 # The Haint Blue installer image: CARREL_OFFLINE_REPO="/dir [/dir...]" installs everything from the
 # package folders it carries (no internet needed: the main folder, plus the Wi-Fi driver folder,
 # which is kept separate), and CARREL_ADMIN_USER names the keyholder account.
@@ -116,6 +120,18 @@ EOF
   [[ $(dpkg-deb -f "$deb" Package 2>/dev/null) == carrel && $(dpkg-deb -f "$deb" Version) == "$CARREL_VERSION" ]] \
     || die "That download isn't the Haint Blue $CARREL_VERSION package. Nothing changed."
   ok "Haint Blue $CARREL_VERSION package (fingerprint $(sha256sum "$deb" | cut -c1-12))"
+  # Haint Blue's sway (from the image's package folder when installing from it).
+  local sway=()
+  if [[ -z $CARREL_OFFLINE_REPO ]]; then
+    sway=("$CACHE/$SWAY_NAME")
+    if [[ -n $CARREL_SWAY_DEB ]]; then
+      cp "$CARREL_SWAY_DEB" "${sway[0]}"
+    else
+      download "$RELEASES/v$CARREL_VERSION/$SWAY_NAME" "${sway[0]}" || die "Couldn't download Haint Blue $CARREL_VERSION's sway. Check the internet connection and try again."
+    fi
+    [[ $(dpkg-deb -f "${sway[0]}" Package 2>/dev/null) == sway && $(dpkg-deb -f "${sway[0]}" Version) == *+carrel"$CARREL_VERSION" ]] \
+      || die "That download isn't Haint Blue $CARREL_VERSION's sway. Nothing changed."
+  fi
 
   say "3/4  Installing (10-20 minutes the first time; the Wi-Fi driver gets compiled)"
   export DEBIAN_FRONTEND=noninteractive
@@ -139,7 +155,7 @@ EOF
   # Same version already installed (a test build that was rebuilt): install it over itself.
   local again=()
   [[ $(dpkg-query -W -f='${Version}' carrel 2>/dev/null) == "$CARREL_VERSION" ]] && again=(--reinstall)
-  apt-get "${apt_opts[@]}" install --no-install-recommends "${again[@]}" "$deb"
+  apt-get "${apt_opts[@]}" install --no-install-recommends --allow-downgrades "${again[@]}" "$deb" "${sway[@]}"
   # Driver build support for the kernel that's running right now (optional).
   apt-get "${apt_opts[@]}" install --no-install-recommends "linux-headers-$(uname -r)" >/dev/null 2>&1 || true
   # Broadcom's Wi-Fi driver, only on a Mac with a Broadcom Wi-Fi chip: Broadcom's license
@@ -159,6 +175,7 @@ EOF
   /usr/sbin/carrel finish
   # Keep this version and the one before it, for `carrel rollback`.
   ls -1 "$CACHE"/carrel_*_all.deb 2>/dev/null | sort -V | head -n -2 | xargs -r rm -f
+  ls -1 "$CACHE"/sway-haint-blue_*_amd64.deb 2>/dev/null | sort -V | head -n -2 | xargs -r rm -f
 
   say "Done."
   if is_locked; then

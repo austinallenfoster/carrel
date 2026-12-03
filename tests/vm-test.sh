@@ -18,6 +18,7 @@ ADDON_VER=$(grep -o "updatecheck [^>]*version=.[0-9.]*" package/usr/lib/carrel/p
 WORK=${WORK:-$PWD/vm-work/$SCENARIO}
 IMAGE_URL=${IMAGE_URL:-https://cloud.debian.org/images/cloud/trixie/latest/debian-13-generic-amd64.qcow2}
 DEB=$(ls dist/carrel_*_all.deb | tail -n 1)
+SWAY_DEB=$(ls dist/sway-haint-blue_*_amd64.deb | tail -n 1)   # tools/build-sway.sh
 mkdir -p "$OUT" "$WORK"
 REPORT="$OUT/report.md"
 : > "$REPORT"
@@ -142,13 +143,13 @@ laptop_network() {
 
 install_package() {
   log "Installing the Haint Blue package with the setup script"
-  vmcp carrel-setup.sh "$DEB" keeper@127.0.0.1:/tmp/
+  vmcp carrel-setup.sh "$DEB" "$SWAY_DEB" keeper@127.0.0.1:/tmp/
   # Same path `carrel update` takes: the setup script's install, run as root from the admin account.
   # Broadcom's Wi-Fi driver goes only on Macs with a Broadcom Wi-Fi chip, which a virtual
   # machine never has: the fresh install pretends it has one (to check the driver installs
   # and builds), the update from 1.4 checks the driver 1.4 put everywhere comes off again.
   local wifi=none; [[ $SCENARIO == fresh ]] && wifi=broadcom
-  if vm "sudo cp /tmp/carrel-setup.sh /var/tmp/carrel-update.sh && sudo CARREL_DEB=/tmp/$(basename "$DEB") CARREL_WIFI_DRIVER=$wifi timeout 2700 bash /var/tmp/carrel-update.sh install" > "$OUT/install-package.log" 2>&1; then
+  if vm "sudo cp /tmp/carrel-setup.sh /var/tmp/carrel-update.sh && sudo CARREL_DEB=/tmp/$(basename "$DEB") CARREL_SWAY_DEB=/tmp/$(basename "$SWAY_DEB") CARREL_WIFI_DRIVER=$wifi timeout 2700 bash /var/tmp/carrel-update.sh install" > "$OUT/install-package.log" 2>&1; then
     pass "Haint Blue $(cat VERSION) package installed"
   else
     flunk "Package install failed (see install-package.log)"
@@ -354,6 +355,11 @@ check_passkeys() {
 
 check_running() {
   log "Checking the running machine"
+  # Haint Blue's own sway (the startup picture from its first frame), kept by the apt pin.
+  local sv; sv=$(vm "dpkg-query -W -f='\${Version}' sway" 2>/dev/null)
+  if [[ $sv == *+carrel* ]] && vm "apt-cache policy sway" | grep -q "1001"; then pass "Haint Blue's sway installed and kept ($sv)"; else flunk "Not Haint Blue's sway ($sv)"; fi
+  if vm "sudo cat /proc/\$(pgrep -u writer -x sway | head -n 1)/environ" | tr '\0' '\n' | grep -q '^SWAY_STARTUP_BACKGROUND=/boot/grub/carrel/menu.png'; then
+    pass "Sway starts with the boot screen's picture"; else flunk "Sway started without the startup picture"; fi
   # The top bar is dark (#1c1b19); look at the screen's top-left corner.
   local px; px=$(convert "$OUT/pkg-desktop.png" -crop 1x1+4+4 -depth 8 txt:- 2>/dev/null | grep -o '#[0-9A-F]\{6\}' | head -n 1)
   if [[ $px == "#1C1B19" ]]; then pass "Top bar visible on screen"; else flunk "Top bar not visible on screen (top-left pixel $px)"; fi
