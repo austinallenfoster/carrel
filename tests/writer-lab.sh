@@ -96,6 +96,11 @@ done
 XR=/tmp/xdg-writer; mkdir -p "$XR"; chown writer "$XR"; chmod 700 "$XR"
 { echo 'output * bg #f6f4ef solid_color'; echo 'output HEADLESS-1 resolution 1366x768'
   echo 'assign [app_id="^libreoffice-"] workspace writer'
+  echo 'bar { position top
+    height 22
+    mode dock
+    status_command echo
+  }'
   grep -E '^(default_border|default_floating_border|hide_edge_borders|client\.|font |titlebar_|title_align|for_window \[app_id="\^libreoffice|(assign|no_focus|for_window) \[app_id="\^io)' \
     "$SRC/package/usr/lib/carrel/sway.conf"; } > /tmp/sway-lab.conf
 # carrel-writer starts the tab bar from where Haint Blue installs it.
@@ -113,7 +118,7 @@ tree() { asw "swaymsg -t get_tree" > "$OUT/$1.json"; python3 - "$OUT/$1.json" <<
 import json, sys
 def walk(n, out):
     if (n.get("app_id") or "").startswith("libreoffice"):
-        out.append(f'{n["app_id"]}|{n.get("name")}|tab={n.get("deco_rect", {}).get("height", 0)}|opacity={n.get("opacity", 1)}')
+        out.append(f'{n["app_id"]}|{n.get("name")}|tab={n.get("deco_rect", {}).get("height", 0)}|opacity={n.get("opacity", 1)}|top={n.get("rect", {}).get("y")}')
     if (n.get("app_id") or "") == "io.carrel.writer-tabs":
         r = n.get("rect", {})
         out.append(f'tabbar|y={r.get("y")}|h={r.get("height")}|w={r.get("width")}|visible={n.get("visible")}')
@@ -137,6 +142,8 @@ su writer -c "cd $H/Writing && HOME=$H XDG_RUNTIME_DIR=$XR WAYLAND_DISPLAY=$WD S
 sleep 15
 t=$(tree tabs-2); echo "$t" > "$OUT/tabs-2.txt"; shot tabs-2
 if [[ $(grep -c '^libreoffice-writer|' <<<"$t") == 2 ]] && grep -q '^tabbar|y=22|h=34|w=1366|visible=True' <<<"$t"; then ok "Two documents: Haint Blue's tab bar, across the top"; else bad "Two documents: $t"; fi
+# The documents start below the tab bar (room made for it), not under it.
+if ! grep '^libreoffice-writer|' <<<"$t" | grep -qv '|top=\(5[6-9]\|[6-9][0-9]\)$'; then ok "Two documents: below the tab bar"; else bad "Documents under the tab bar: $t"; fi
 # Close the front document (as its window closes).
 asw "swaymsg kill"; sleep 6
 t=$(tree tabs-3); echo "$t" > "$OUT/tabs-3.txt"; shot tabs-3

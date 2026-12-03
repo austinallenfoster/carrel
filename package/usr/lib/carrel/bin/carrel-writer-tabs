@@ -71,7 +71,16 @@ class TabBar(Gtk.Window):
         super().__init__(title="Writer tabs")
         self.set_decorated(False)
         self.set_accept_focus(False)
-        self.set_size_request(-1, HEIGHT)
+        # The screen's full width (a floating window is the size it asks for).
+        width = 1280
+        try:
+            display = Gdk.Display.get_default()
+            monitor = display.get_primary_monitor() or display.get_monitor(0)
+            width = monitor.get_geometry().width
+        except Exception:   # noqa: BLE001 (no monitor info: the default width)
+            pass
+        self.set_default_size(width, HEIGHT)
+        self.set_size_request(width, HEIGHT)
         style = Gtk.CssProvider()
         style.load_from_data(CSS)
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
