@@ -1,11 +1,17 @@
-18:08:51  Installing (usb), no network
-18:11:00  PASS Install screen up from the installer's first moments
-18:11:00  PASS Haint Blue's install screen came up (the erase question on paper)
-18:13:03  PASS Paper the whole way from the boot menu into the install (no installer screen)
-18:14:04  PASS Installer finished and restarted (no network at all)
-18:14:04  PASS The install screen stayed up to the end
+19:35:08  Installing (usb), no network
+19:37:17  PASS Install screen up from the installer's first moments
+19:37:17  PASS Haint Blue's install screen came up (the erase question on paper)
+19:39:20  WARN The installer's own screen showed through: 1b-starting
+19:39:20    carrel-screen: ready 1280x800, 32 bits per pixel, scale 1, virtio_gpudrmfb [1.2s]
+19:39:20    carrel-screen: drew again: something else had drawn over the screen [1.4s]
+19:39:20    carrel-screen: drew again: something else had drawn over the screen [2.0s]
+19:39:20    carrel-screen: drew again: something else had drawn over the screen [11.4s]
+19:39:20    carrel-screen: drew again: something else had drawn over the screen [11.8s]
+19:39:20    carrel-screen: drew again: something else had drawn over the screen [102.2s]
+19:39:40  PASS Installer finished and restarted (no network at all)
+19:39:40  PASS The install screen stayed up to the end
 carrel: cmdline: BOOT_IMAGE=/install.amd/vmlinuz auto=true priority=critical preseed/file=/cdrom/preseed.cfg carrel/mode=usb locale=en_US.UTF-8 keyboard-configuration/xkb-keymap=us netcfg/enable=false hostname=carrel domain= quiet loglevel=1 vt.default_red=29,58,47,138,233,90,90,246,201,120,47,138,90,90,90,255 vt.default_grn=28,56,93,133,229,86,86,244,196,60,93,133,86,86,86,255 vt.default_blu=26,51,80,123,220,78,78,239,184,50,80,123,78,78,78,255 ---
-carrel: install screen on (from the start): 1280x800, 32 bits per pixel, scale 1, virtio_gpudrmfb [1.3s]
+carrel: install screen on (from the start): 1280x800, 32 bits per pixel, scale 1, virtio_gpudrmfb [1.2s]
 carrel: Erase confirmed
 carrel: mode=usb cdrom=/dev/sdb1 (sdb) hd-media= ()
 carrel: mounts: rootfs /;tmpfs /run;proc /proc;sysfs /sys;devtmpfs /dev;devpts /dev/pts;/dev/sdb1 /cdrom;
@@ -14,34 +20,34 @@ carrel: installing on /dev/sda (of 1 candidates)
 carrel: installing Haint Blue into the new system
 carrel: Haint Blue installed
 label: gpt
-label-id: 85D3B49C-51D3-417A-ADC0-E7B51B11FA89
+label-id: EC0210A4-1EBA-476C-BA1F-BBA183E9DDE0
 device: /home/runner/work/haint-blue/haint-blue/iso-work/usb/disk.raw
 unit: sectors
 first-lba: 34
 last-lba: 41943006
 sector-size: 512
 
-/home/runner/work/haint-blue/haint-blue/iso-work/usb/disk.raw1 : start=        2048, size=     1048576, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=6F19183C-70D4-480B-AA88-88F7FBF72E5C
-/home/runner/work/haint-blue/haint-blue/iso-work/usb/disk.raw2 : start=     1050624, size=    40890368, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=2FA91A4F-D612-4D3A-B7A1-185E9D3993D2
-18:14:04  PASS macOS partitions gone
-18:14:04  PASS New layout: one EFI partition and Haint Blue's system partition
-18:14:26  PASS Haint Blue 1.33 installed
-18:14:26  PASS Haint Blue's sway installed (1.10.1-2+carrel1.33)
-18:14:26  PASS Haint Blue's libwlroots-0.18 installed (0.18.2-3+carrel1.33)
-18:14:26  PASS No Broadcom driver without a Broadcom Wi-Fi chip
-18:14:26  PASS Kernel updates held
-18:14:26  PASS Debian's online sources set up for later updates
-18:14:26  PASS Package folders cleaned up
-18:14:26  PASS Keyholder account 'keeper' set up
-18:14:26  PASS Open-source notices on the machine
-18:14:26  First start
-18:15:01  PASS Paper power-on and startup screens (3 of 24 early screenshots)
-18:20:39  PASS Haint Blue's screen came up on first start
-18:20:39  PASS No Haint Blue service failed on first start
-18:20:39  Boot menu (Esc at power-on)
-18:21:00  PASS Esc at power-on shows Haint Blue's boot menu
-18:22:31  PASS Start Haint Blue from the boot menu works
-18:22:33  A normal start, filmed
-18:22:33  Default app set: docs
-18:22:33  Film: sway draws with its CPU renderer (this VM's software graphics show half-drawn frames)
-18:23:03  PASS Startup stays on the logo screen until the app (923 frames filmed)
+/home/runner/work/haint-blue/haint-blue/iso-work/usb/disk.raw1 : start=        2048, size=     1048576, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=DA7F0C4A-40F1-4A30-8B55-5A83C0BE9AE9
+/home/runner/work/haint-blue/haint-blue/iso-work/usb/disk.raw2 : start=     1050624, size=    40890368, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=47569D57-4670-4DE2-A716-840253213D4E
+19:39:40  PASS macOS partitions gone
+19:39:40  PASS New layout: one EFI partition and Haint Blue's system partition
+19:39:57  PASS Haint Blue 1.34 installed
+19:39:57  PASS Haint Blue's sway installed (1.10.1-2+carrel1.34)
+19:39:57  PASS Haint Blue's libwlroots-0.18 installed (0.18.2-3+carrel1.34)
+19:39:57  PASS No Broadcom driver without a Broadcom Wi-Fi chip
+19:39:57  PASS Kernel updates held
+19:39:57  PASS Debian's online sources set up for later updates
+19:39:57  PASS Package folders cleaned up
+19:39:57  PASS Keyholder account 'keeper' set up
+19:39:57  PASS Open-source notices on the machine
+19:39:57  First start
+19:40:32  PASS Paper power-on and startup screens (4 of 24 early screenshots)
+19:45:53  PASS Haint Blue's screen came up on first start
+19:45:53  PASS No Haint Blue service failed on first start
+19:45:53  Boot menu (Esc at power-on)
+19:46:10  PASS Esc at power-on shows Haint Blue's boot menu
+19:47:41  PASS Start Haint Blue from the boot menu works
+19:47:43  A normal start, filmed
+19:47:43  Default app set: docs
+19:47:43  Film: sway draws with its CPU renderer (this VM's software graphics show half-drawn frames)
+19:48:14  PASS Startup stays on the logo screen until the app (1180 frames filmed)

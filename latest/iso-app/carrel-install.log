@@ -1,8 +1,8 @@
 
 [1m==> 1/4  Turning on Debian's software sources (with non-free, for the MacBook Wi-Fi driver)[0m
 
-[1m==> 2/4  Getting Haint Blue 1.33[0m
-  [32m✓[0m Haint Blue 1.33 package (fingerprint 9fde4ea7814d)
+[1m==> 2/4  Getting Haint Blue 1.34[0m
+  [32m✓[0m Haint Blue 1.34 package (fingerprint fb23941fa962)
 
 [1m==> 3/4  Installing (10-20 minutes the first time; the Wi-Fi driver gets compiled)[0m
 Ign:1 file:/var/cache/carrel-repo ./ InRelease
@@ -10,39 +10,39 @@ Ign:2 file:/var/cache/carrel-wifi ./ InRelease
 Ign:3 file:/var/cache/carrel-repo ./ Release
 Ign:4 file:/var/cache/carrel-wifi ./ Release
 Ign:5 file:/var/cache/carrel-repo ./ Packages
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
 Ign:8 file:/var/cache/carrel-wifi ./ Packages
 Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
 Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
 Ign:5 file:/var/cache/carrel-repo ./ Packages
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
 Ign:8 file:/var/cache/carrel-wifi ./ Packages
 Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
 Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
 Ign:5 file:/var/cache/carrel-repo ./ Packages
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
 Ign:8 file:/var/cache/carrel-wifi ./ Packages
 Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
 Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
 Get:5 file:/var/cache/carrel-repo ./ Packages [185 kB]
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
 Get:8 file:/var/cache/carrel-wifi ./ Packages [752 B]
 Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
 Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
 Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
 Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
 Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
 Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
 Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
 Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
 Reading package lists...
@@ -516,8 +516,8 @@ Get:242 file:/var/cache/carrel-repo ./ libxcb-render-util0 0.3.10-1 [18.4 kB]
 Get:243 file:/var/cache/carrel-repo ./ libxcb-res0 1.17.0-2+b1 [106 kB]
 Get:244 file:/var/cache/carrel-repo ./ libxcb-xinput0 1.17.0-2+b1 [130 kB]
 Get:245 file:/var/cache/carrel-repo ./ libxkbcommon0 1.7.0-2 [113 kB]
-Get:246 file:/var/cache/carrel-repo ./ libwlroots-0.18 0.18.2-3+carrel1.33 [382 kB]
-Get:247 file:/var/cache/carrel-repo ./ sway 1.10.1-2+carrel1.33 [332 kB]
+Get:246 file:/var/cache/carrel-repo ./ libwlroots-0.18 0.18.2-3+carrel1.34 [382 kB]
+Get:247 file:/var/cache/carrel-repo ./ sway 1.10.1-2+carrel1.34 [331 kB]
 Get:248 file:/var/cache/carrel-repo ./ dbus-user-session 1.16.2-2 [52.1 kB]
 Get:249 file:/var/cache/carrel-repo ./ libatk1.0-0t64 2.56.2-1+deb13u2 [52.0 kB]
 Get:250 file:/var/cache/carrel-repo ./ libxi6 2:1.8.2-1 [78.9 kB]
@@ -699,7 +699,7 @@ Get:425 file:/var/cache/carrel-repo ./ cloud-guest-utils 0.33-1 [27.9 kB]
 Get:426 file:/var/cache/carrel-repo ./ libreoffice-gtk3 4:25.2.3-2+deb13u9 [510 kB]
 Get:427 file:/var/cache/carrel-repo ./ libreoffice-style-breeze 4:25.2.3-2+deb13u9 [3,361 kB]
 Get:428 file:/var/cache/carrel-repo ./ libreoffice-style-sifr 4:25.2.3-2+deb13u9 [5,114 kB]
-Get:429 file:/var/cache/carrel-repo ./ carrel 1.33 [137 kB]
+Get:429 file:/var/cache/carrel-repo ./ carrel 1.34 [137 kB]
 Preconfiguring packages ...
 Selecting previously unselected package libdbus-1-3:amd64.
 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 17079 files and directories currently installed.)
@@ -1464,11 +1464,11 @@ Selecting previously unselected package libxkbcommon0:amd64.
 Preparing to unpack .../086-libxkbcommon0_1.7.0-2_amd64.deb ...
 Unpacking libxkbcommon0:amd64 (1.7.0-2) ...
 Selecting previously unselected package libwlroots-0.18:amd64.
-Preparing to unpack .../087-libwlroots-0.18_0.18.2-3+carrel1.33_amd64.deb ...
-Unpacking libwlroots-0.18:amd64 (0.18.2-3+carrel1.33) ...
+Preparing to unpack .../087-libwlroots-0.18_0.18.2-3+carrel1.34_amd64.deb ...
+Unpacking libwlroots-0.18:amd64 (0.18.2-3+carrel1.34) ...
 Selecting previously unselected package sway.
-Preparing to unpack .../088-sway_1.10.1-2+carrel1.33_amd64.deb ...
-Unpacking sway (1.10.1-2+carrel1.33) ...
+Preparing to unpack .../088-sway_1.10.1-2+carrel1.34_amd64.deb ...
+Unpacking sway (1.10.1-2+carrel1.34) ...
 Selecting previously unselected package dbus-user-session.
 Preparing to unpack .../089-dbus-user-session_1.16.2-2_amd64.deb ...
 Unpacking dbus-user-session (1.16.2-2) ...
@@ -2013,8 +2013,8 @@ Selecting previously unselected package libreoffice-style-sifr.
 Preparing to unpack .../269-libreoffice-style-sifr_4%3a25.2.3-2+deb13u9_all.deb ...
 Unpacking libreoffice-style-sifr (4:25.2.3-2+deb13u9) ...
 Selecting previously unselected package carrel.
-Preparing to unpack .../270-carrel_1.33_all.deb ...
-Unpacking carrel (1.33) ...
+Preparing to unpack .../270-carrel_1.34_all.deb ...
+Unpacking carrel (1.34) ...
 Setting up libhwy1t64:amd64 (1.2.0-2+b2) ...
 Setting up media-types (13.0.0) ...
 Setting up bubblewrap (0.12.0-1~deb13u1) ...
@@ -2451,12 +2451,12 @@ Setting up libglx0:amd64 (1.7.0-1+b2) ...
 Setting up dconf-gsettings-backend:amd64 (0.40.0-5) ...
 Setting up linux-headers-amd64 (6.12.117-1) ...
 Setting up libgl1:amd64 (1.7.0-1+b2) ...
-Setting up libwlroots-0.18:amd64 (0.18.2-3+carrel1.33) ...
+Setting up libwlroots-0.18:amd64 (0.18.2-3+carrel1.34) ...
 Setting up x11-utils (7.7+7) ...
 Setting up chromium-common (156.0.8078.79-1~deb13u1) ...
 Setting up libreoffice-core (4:25.2.3-2+deb13u9) ...
 Setting up libgtk-3-common (3.24.49-3) ...
-Setting up sway (1.10.1-2+carrel1.33) ...
+Setting up sway (1.10.1-2+carrel1.34) ...
 Setting up gsettings-desktop-schemas (48.0-1) ...
 Setting up glib-networking-services (2.80.1-1) ...
 Setting up libgstreamer-gl1.0-0:amd64 (1.26.2-1+deb13u2) ...
@@ -2474,7 +2474,7 @@ Setting up gir1.2-soup-3.0:amd64 (3.6.5-3) ...
 Setting up gstreamer1.0-plugins-good:amd64 (1.26.2-1+deb13u2) ...
 Setting up libwebkit2gtk-4.1-0:amd64 (2.52.6-1~deb13u1) ...
 Setting up gir1.2-webkit2-4.1:amd64 (2.52.6-1~deb13u1) ...
-Setting up carrel (1.33) ...
+Setting up carrel (1.34) ...
 Running in chroot, ignoring command 'daemon-reload'
 Created symlink '/etc/systemd/system/default.target' → '/usr/lib/systemd/system/graphical.target'.
 Processing triggers for libc-bin (2.41-12+deb13u5) ...
