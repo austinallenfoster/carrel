@@ -1,0 +1,91 @@
+[error] Failed to load resource: the server responded with a status of 410 ()
+[verbose] [DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o
+[log] %c%s color: red; background: yellow; font-size: 24px; WARNING!
+[log] %c%s font-size: 18px; Using this console may allow attackers to impersonate you and steal your information using an attack called Self-XSS.
+Do not enter or paste code that you do not understand.
+[warning] No available adapters.
+[warning] No available adapters.
+[error] Failed to load resource: net::ERR_FAILED
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FAILED
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FAILED
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FAILED
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FILE_NOT_FOUND
+[error] Failed to load resource: net::ERR_FAILED
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Failed to load resource: the server responded with a status of 401 ()
+[error] Permissions policy violation: unload is not allowed in this document.
+[error] Failed to load resource: the server responded with a status of 404 ()
+[warning] No available adapters.
+[error] Failed to load resource: the server responded with a status of 404 ()
+[error] Failed to load resource: the server responded with a status of 404 ()
+[error] Failed to load resource: the server responded with a status of 404 ()
+[error] Permissions policy violation: unload is not allowed in this document.
+[info] Framing 'https://oauth.officeapps.live.com/' violates the following report-only Content Security Policy directive: "frame-ancestors https://pus1-word-view.officeapps.live.com". The violation has been logged, but no further action has been taken.
+
+[error] Permissions policy violation: unload is not allowed in this document.
+[error] Permissions policy violation: unload is not allowed in this document.
+[info] Framing 'https://oauth.officeapps.live.com/' violates the following report-only Content Security Policy directive: "frame-ancestors https://pus1-word-view.officeapps.live.com". The violation has been logged, but no further action has been taken.
+
+[log] true
+[log] Storage access: true
+[error] Permissions policy violation: unload is not allowed in this document.
+[error] Permissions policy violation: unload is not allowed in this document.
+[warning] Some icons were re-registered. Applications should only call registerIcons for any given icon once. Redefining what an icon is may have unintended consequences. Duplicates include: 
+LineSpacing_20, UxGalWordQuickFormats_20, SelectAll_20, ChangeCase_20, AllBorders_20, BoxBorder_20, BottomBorder_20, InsideBorder_20, InsideHorizontalBorder_20, InsideVerticalBorder_20 (+ 50 more)
+[warning] Some icons were re-registered. Applications should only call registerIcons for any given icon once. Redefining what an icon is may have unintended consequences. Duplicates include: 
+CancelGlyph_16, CancelGlyph_20, CancelGlyphWhite_16, CancelGlyphWhite_20, AccessMoveUpSection_16, AccessMoveUpSection_20, AccessMoveUpSectionWhite_16, AccessMoveUpSectionWhite_20, BackFluent_24, BackFluentM22_24 (+ 19 more)

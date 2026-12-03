@@ -1,0 +1,40 @@
+note: https://docs.google.com/document/d/1SO_iWam1VQ33WU082Rj3BRsQj5PzkrC8kZ-uyLvujkM/edit didn't open: Page.wait_for_selector: Timeout 30000ms exceeded.
+note: https://docs.google.com/document/d/1wsGKdiH2lOxsSlqNV_bKXDEmOlSlTHqiUF372sQahnE/edit didn't open: Page.wait_for_selector: Timeout 30000ms exceeded.
+ok    a public Google Doc opened
+      1-color: {"minimal": false, "chrome": "shown 60", "toolbar": "absent", "menubar": "shown 33", "ruler": "absent", "header": "shown 32", "banner": "shown 32", "editor": [59, 801, 1440], "button": false, "label": null, "styles": 0, "editorBg": "rgba(0, 0, 0, 0)", "bodyBg": "rgb(248, 250, 253)"}
+ok    the page as Google draws it has its menus: shown 60
+      2-paper: {"minimal": false, "chrome": "shown 60", "toolbar": "absent", "menubar": "shown 33", "ruler": "absent", "header": "shown 32", "banner": "shown 32", "editor": [59, 801, 1440], "button": false, "label": null, "styles": 1, "editorBg": "rgba(0, 0, 0, 0)", "bodyBg": "rgb(248, 250, 253)"}
+      3-paper-focus: {"minimal": true, "chrome": "absent", "toolbar": "absent", "menubar": "absent", "ruler": "absent", "header": "absent", "banner": "absent", "editor": [0, 860, 1440], "button": true, "label": "Exit focus mode", "styles": 2, "editorBg": "rgb(227, 224, 218)", "bodyBg": "rgb(227, 224, 218)"}
+ok    focus mode opens Docs' own minimal editor
+ok    focus mode hides the menus and toolbar: chrome absent, toolbar absent
+ok    focus mode keeps the writing: [0, 860, 1440]
+ok    the ghost button is there
+ok    in focus mode the ghost says Exit focus mode: Exit focus mode
+ok    hovering the ghost shows its label: 1
+ok    and the label goes away after: 0
+      4-toolbar-back: {"minimal": false, "chrome": "shown 60", "toolbar": "absent", "menubar": "shown 33", "ruler": "absent", "header": "shown 32", "banner": "shown 32", "editor": [59, 801, 1440], "button": true, "label": "Focus mode", "styles": 1, "editorBg": "rgba(0, 0, 0, 0)", "bodyBg": "rgb(248, 250, 253)"}
+ok    the ghost button brings the toolbar back: shown 60
+ok    with the toolbar back the ghost says Focus mode: Focus mode
+ok    and takes it away again: absent
+      6-paper-focus: {"minimal": true, "chrome": "absent", "toolbar": "absent", "menubar": "absent", "ruler": "absent", "header": "absent", "banner": "absent", "editor": [0, 860, 1440], "button": true, "label": "Exit focus mode", "styles": 2, "editorBg": "rgb(227, 224, 218)", "bodyBg": "rgb(227, 224, 218)"}
+      7-color-regular: {"minimal": false, "chrome": "shown 60", "toolbar": "absent", "menubar": "shown 33", "ruler": "absent", "header": "shown 32", "banner": "shown 32", "editor": [59, 801, 1440], "button": false, "label": null, "styles": 0, "editorBg": "rgba(0, 0, 0, 0)", "bodyBg": "rgb(248, 250, 253)"}
+ok    focus mode off: Docs as usual again: shown 60
+ok    the look reaches Word's page: see word-structure-2.txt
+ok    focus mode puts Word's menus and status bar away: see word-structure-2.txt
+https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fcalibre-ebook.com%2Fdownlo
+middle iframe#wacframe[0+860]
+writing none away 0 filter true styles 5
+
+https://pus1-word-view.officeapps.live.com/wv/wordviewerframe.aspx?ui=en%2DUS&rs=en%2DUS&W
+middle img#i1[11+1056] < div#WacAirSpace7c7f2f22-9928-4c1a-9133-48827607d667[10+1058] < div#WACScroller[0+8608] < div#WACContainer[0+860] < div#WACAppBase[0+860] < div#application[0+860] < div#ApplicationContainer[0+0] < form#form1[0+0] < div#applicationOuterContainer[0+0]
+writing none away 15 filter true styles 63
+
+about:blank
+middle 
+writing none away 0 filter false styles 0
+
+https://oauth.officeapps.live.com/oa/WacOAuth.aspx?replyUrl=https://pus1-word-view.officea
+middle 
+writing none away 0 filter true styles 3
+
+ALL REAL-SITE CHECKS PASSED

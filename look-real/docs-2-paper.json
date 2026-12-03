@@ -1,0 +1,19 @@
+{
+ "minimal": false,
+ "chrome": "shown 60",
+ "toolbar": "absent",
+ "menubar": "shown 33",
+ "ruler": "absent",
+ "header": "shown 32",
+ "banner": "shown 32",
+ "editor": [
+  59,
+  801,
+  1440
+ ],
+ "button": false,
+ "label": null,
+ "styles": 1,
+ "editorBg": "rgba(0, 0, 0, 0)",
+ "bodyBg": "rgb(248, 250, 253)"
+}

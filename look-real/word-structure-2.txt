@@ -1,0 +1,15 @@
+https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fcalibre-ebook.com%2Fdownlo
+middle iframe#wacframe[0+860]
+writing none away 0 filter true styles 5
+
+https://pus1-word-view.officeapps.live.com/wv/wordviewerframe.aspx?ui=en%2DUS&rs=en%2DUS&W
+middle img#i1[11+1056] < div#WacAirSpace7c7f2f22-9928-4c1a-9133-48827607d667[10+1058] < div#WACScroller[0+8608] < div#WACContainer[0+860] < div#WACAppBase[0+860] < div#application[0+860] < div#ApplicationContainer[0+0] < form#form1[0+0] < div#applicationOuterContainer[0+0]
+writing none away 15 filter true styles 63
+
+about:blank
+middle 
+writing none away 0 filter false styles 0
+
+https://oauth.officeapps.live.com/oa/WacOAuth.aspx?replyUrl=https://pus1-word-view.officea
+middle 
+writing none away 0 filter true styles 3

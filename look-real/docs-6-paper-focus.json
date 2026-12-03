@@ -1,0 +1,19 @@
+{
+ "minimal": true,
+ "chrome": "absent",
+ "toolbar": "absent",
+ "menubar": "absent",
+ "ruler": "absent",
+ "header": "absent",
+ "banner": "absent",
+ "editor": [
+  0,
+  860,
+  1440
+ ],
+ "button": true,
+ "label": "Exit focus mode",
+ "styles": 2,
+ "editorBg": "rgb(227, 224, 218)",
+ "bodyBg": "rgb(227, 224, 218)"
+}
