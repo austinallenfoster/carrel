@@ -1,8 +1,8 @@
 
 [1m==> 1/4  Turning on Debian's software sources (with non-free, for the MacBook Wi-Fi driver)[0m
 
-[1m==> 2/4  Getting Haint Blue 1.26[0m
-  [32m✓[0m Haint Blue 1.26 package (fingerprint 2361edc352c1)
+[1m==> 2/4  Getting Haint Blue 1.27[0m
+  [32m✓[0m Haint Blue 1.27 package (fingerprint be74c4fbf61b)
 
 [1m==> 3/4  Installing (10-20 minutes the first time; the Wi-Fi driver gets compiled)[0m
 Ign:1 file:/var/cache/carrel-repo ./ InRelease
@@ -10,41 +10,41 @@ Ign:2 file:/var/cache/carrel-wifi ./ InRelease
 Ign:3 file:/var/cache/carrel-repo ./ Release
 Ign:4 file:/var/cache/carrel-wifi ./ Release
 Ign:5 file:/var/cache/carrel-repo ./ Packages
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
 Ign:8 file:/var/cache/carrel-wifi ./ Packages
-Ign:9 file:/var/cache/carrel-wifi ./ Translation-en
-Ign:10 file:/var/cache/carrel-wifi ./ Translation-en_US
+Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
+Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
 Ign:5 file:/var/cache/carrel-repo ./ Packages
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
 Ign:8 file:/var/cache/carrel-wifi ./ Packages
-Ign:9 file:/var/cache/carrel-wifi ./ Translation-en
-Ign:10 file:/var/cache/carrel-wifi ./ Translation-en_US
+Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
+Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
 Ign:5 file:/var/cache/carrel-repo ./ Packages
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
 Ign:8 file:/var/cache/carrel-wifi ./ Packages
-Ign:9 file:/var/cache/carrel-wifi ./ Translation-en
-Ign:10 file:/var/cache/carrel-wifi ./ Translation-en_US
+Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
+Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
 Get:5 file:/var/cache/carrel-repo ./ Packages [185 kB]
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
 Get:8 file:/var/cache/carrel-wifi ./ Packages [752 B]
-Ign:9 file:/var/cache/carrel-wifi ./ Translation-en
-Ign:10 file:/var/cache/carrel-wifi ./ Translation-en_US
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
-Ign:9 file:/var/cache/carrel-wifi ./ Translation-en
-Ign:10 file:/var/cache/carrel-wifi ./ Translation-en_US
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
-Ign:9 file:/var/cache/carrel-wifi ./ Translation-en
-Ign:10 file:/var/cache/carrel-wifi ./ Translation-en_US
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
-Ign:9 file:/var/cache/carrel-wifi ./ Translation-en
-Ign:10 file:/var/cache/carrel-wifi ./ Translation-en_US
+Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
+Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
+Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
+Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
+Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
+Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
+Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
+Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
 Reading package lists...
 Reading package lists...
 Building dependency tree...
@@ -700,7 +700,7 @@ Get:426 file:/var/cache/carrel-repo ./ cloud-guest-utils 0.33-1 [27.9 kB]
 Get:427 file:/var/cache/carrel-repo ./ libreoffice-gtk3 4:25.2.3-2+deb13u9 [510 kB]
 Get:428 file:/var/cache/carrel-repo ./ libreoffice-style-breeze 4:25.2.3-2+deb13u9 [3,361 kB]
 Get:429 file:/var/cache/carrel-repo ./ libreoffice-style-sifr 4:25.2.3-2+deb13u9 [5,114 kB]
-Get:430 file:/var/cache/carrel-repo ./ carrel 1.26 [129 kB]
+Get:430 file:/var/cache/carrel-repo ./ carrel 1.27 [129 kB]
 Preconfiguring packages ...
 Selecting previously unselected package libdbus-1-3:amd64.
 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 17079 files and directories currently installed.)
@@ -2017,8 +2017,8 @@ Selecting previously unselected package libreoffice-style-sifr.
 Preparing to unpack .../270-libreoffice-style-sifr_4%3a25.2.3-2+deb13u9_all.deb ...
 Unpacking libreoffice-style-sifr (4:25.2.3-2+deb13u9) ...
 Selecting previously unselected package carrel.
-Preparing to unpack .../271-carrel_1.26_all.deb ...
-Unpacking carrel (1.26) ...
+Preparing to unpack .../271-carrel_1.27_all.deb ...
+Unpacking carrel (1.27) ...
 Setting up libhwy1t64:amd64 (1.2.0-2+b2) ...
 Setting up media-types (13.0.0) ...
 Setting up bubblewrap (0.12.0-1~deb13u1) ...
@@ -2482,7 +2482,7 @@ Setting up gir1.2-soup-3.0:amd64 (3.6.5-3) ...
 Setting up gstreamer1.0-plugins-good:amd64 (1.26.2-1+deb13u2) ...
 Setting up libwebkit2gtk-4.1-0:amd64 (2.52.6-1~deb13u1) ...
 Setting up gir1.2-webkit2-4.1:amd64 (2.52.6-1~deb13u1) ...
-Setting up carrel (1.26) ...
+Setting up carrel (1.27) ...
 Running in chroot, ignoring command 'daemon-reload'
 Created symlink '/etc/systemd/system/default.target' → '/usr/lib/systemd/system/graphical.target'.
 Processing triggers for libc-bin (2.41-12+deb13u5) ...

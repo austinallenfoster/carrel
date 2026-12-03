@@ -1,13 +1,13 @@
-## VM test: migrate (2026-12-02 22:58Z, package carrel_1.26_all.deb)
+## VM test: migrate (2026-12-03 00:39Z, package carrel_1.27_all.deb)
 
 - ✅ Debian 13 machine up
 - ✅ Haint Blue 1.4 installed
 - ✅ Startup stays on paper after the boot screen (no dark moment caught)
 - ✅ 1.4 running before the update
 - ✅ Keyholder lock set
-- ✅ Haint Blue 1.26 package installed
+- ✅ Haint Blue 1.27 package installed
 - ✅ Broadcom's driver (installed everywhere by 1.4) removed: no Broadcom chip here
-- ⚠️ A dark moment during startup, pictures: 05 (pkg-boot-NN.png)
+- ⚠️ A dark moment during startup, pictures: 04 (pkg-boot-NN.png)
 - ✅ First start asks which app to open (panel showing)
 - ✅ Chose Docs for power-on
 - ✅ Paper look on the sign-in page (0 red pixels)
@@ -38,7 +38,7 @@
 - ✅ Paper-and-ink text console
 - ✅ Kernel updates held
 - ✅ writer has no admin rights
-- ✅ carrel version reports 1.26
+- ✅ carrel version reports 1.27
 - ✅ Browser can use Bluetooth (phone passkeys)
 - ✅ Google's passkey pages allowed
 - ✅ Cmd+Tab's switch opens Word on its own screen

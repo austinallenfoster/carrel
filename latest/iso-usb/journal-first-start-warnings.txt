@@ -1,35 +1,67 @@
-Dec 02 23:05:46 carrel kernel: RETBleed: WARNING: Spectre v2 mitigation leaves CPU vulnerable to RETBleed attacks, data leaks possible!
-Dec 02 23:05:46 carrel kernel: XFEATURE_XTILE_DATA: calculated size is 0 bytes, cpu state 8192 bytes
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 00]: eax=000600e7 ebx=00002b00 ecx=00002b00 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 01]: eax=0000001f ebx=000029c0 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 02]: eax=00000100 ebx=00000240 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 03]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 04]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 05]: eax=00000040 ebx=00000440 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 06]: eax=00000200 ebx=00000480 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 07]: eax=00000400 ebx=00000680 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 08]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 09]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 0a]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 0b]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 0c]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 0d]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 0e]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 0f]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 10]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 11]: eax=00000040 ebx=00000ac0 ecx=00000002 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 12]: eax=00002000 ebx=00000b00 ecx=00000006 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 13]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 14]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 15]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 16]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 17]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 18]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 19]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 1a]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 1b]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: CPUID[0d, 1c]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 02 23:05:46 carrel kernel: ata1.00: Model 'QEMU HARDDISK', rev '2.5+', applying quirks: bridgeok
-Dec 02 23:05:46 carrel kernel: ata1.00: LPM support broken, forcing max_power
-Dec 02 23:05:46 carrel kernel: ata1.00: LPM support broken, forcing max_power
-Dec 02 23:05:59 carrel kernel: kauditd_printk_skb: 96 callbacks suppressed
+Dec 03 00:49:19 carrel kernel: CPA detected W^X violation: 0000000000000121 -> 0000000000000123 range: 0xffffffffc0184000 - 0xffffffffc0184fff PFN 19f7
+Dec 03 00:49:19 carrel kernel: ------------[ cut here ]------------
+Dec 03 00:49:19 carrel kernel: CPA detected W^X violation: 0000000000000121 -> 0000000000000123 range: 0xffffffffc0437000 - 0xffffffffc0437fff PFN 361a
+Dec 03 00:49:19 carrel kernel: WARNING: CPU: 0 PID: 166 at arch/x86/mm/pat/set_memory.c:665 __change_page_attr_set_clr+0xf62/0xfb0
+Dec 03 00:49:19 carrel kernel: Modules linked in: i2c_smbus lpc_ich scsi_common button(+)
+Dec 03 00:49:19 carrel kernel: CPU: 0 UID: 0 PID: 166 Comm: (udev-worker) Not tainted 6.12.117+deb13-amd64 #1  Debian 6.12.117-1
+Dec 03 00:49:19 carrel kernel: Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+Dec 03 00:49:19 carrel kernel: RIP: 0010:__change_page_attr_set_clr+0xf62/0xfb0
+Dec 03 00:49:19 carrel kernel: Code: 09 ea e9 19 fa ff ff 48 8b 4c 24 10 49 89 d9 4c 89 d6 48 89 54 24 08 48 c7 c7 38 43 d5 94 c6 05 d1 fd d7 01 01 e8 9e 76 01 00 <0f> 0b 48 8b 54 24 08 e9 22 fc ff ff 80 3d ba fd d7 01 00 0f 85 15
+Dec 03 00:49:19 carrel kernel: RSP: 0018:ffffcf29c029b608 EFLAGS: 00010286
+Dec 03 00:49:19 carrel kernel: RAX: 0000000000000000 RBX: 000000000000361a RCX: 0000000000000003
+Dec 03 00:49:19 carrel kernel: RDX: 0000000000000000 RSI: 0000000000000003 RDI: 0000000000000001
+Dec 03 00:49:19 carrel kernel: RBP: 000000000361a121 R08: 0000000000000000 R09: ffffcf29c029b488
+Dec 03 00:49:19 carrel kernel: R10: ffffffff954b43a8 R11: 0000000000000003 R12: 0000000000000001
+Dec 03 00:49:19 carrel kernel: R13: 000000000361a121 R14: 0000000000000001 R15: ffffffffc0437000
+Dec 03 00:49:19 carrel kernel: FS:  00007f13b6db5980(0000) GS:ffff8d403c000000(0000) knlGS:0000000000000000
+Dec 03 00:49:19 carrel kernel: CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+Dec 03 00:49:19 carrel kernel: CR2: 000055a3a28fb4c8 CR3: 000000007bfd0005 CR4: 0000000000770ef0
+Dec 03 00:49:19 carrel kernel: PKRU: 55555554
+Dec 03 00:49:19 carrel kernel: Call Trace:
+Dec 03 00:49:19 carrel kernel:  <TASK>
+Dec 03 00:49:19 carrel kernel:  ? __purge_vmap_area_lazy+0x13c/0x320
+Dec 03 00:49:19 carrel kernel:  ? _vm_unmap_aliases+0x217/0x260
+Dec 03 00:49:19 carrel kernel:  change_page_attr_set_clr+0x104/0x1a0
+Dec 03 00:49:19 carrel kernel:  set_memory_rw+0x28/0x40
+Dec 03 00:49:19 carrel kernel:  apply_retpolines+0x19c/0x4c0
+Dec 03 00:49:19 carrel kernel:  module_finalize+0x209/0x3e0
+Dec 03 00:49:19 carrel kernel:  ? add_kallsyms+0x293/0x310
+Dec 03 00:49:19 carrel kernel:  load_module+0x17f1/0x1e90
+Dec 03 00:49:19 carrel kernel:  ? free_unref_page_commit+0x7c/0x330
+Dec 03 00:49:19 carrel kernel:  ? vfree.part.0+0xf0/0x250
+Dec 03 00:49:19 carrel kernel:  ? kfree+0x2ea/0x350
+Dec 03 00:49:19 carrel kernel:  ? init_module_from_file+0x89/0xe0
+Dec 03 00:49:19 carrel kernel:  init_module_from_file+0x89/0xe0
+Dec 03 00:49:19 carrel kernel:  idempotent_init_module+0x11e/0x310
+Dec 03 00:49:19 carrel kernel:  __x64_sys_finit_module+0x5e/0xb0
+Dec 03 00:49:19 carrel kernel:  do_syscall_64+0x87/0x1b0
+Dec 03 00:49:19 carrel kernel:  ? vfs_read+0x24d/0x370
+Dec 03 00:49:19 carrel kernel:  ? __x64_sys_pread64+0x98/0xd0
+Dec 03 00:49:19 carrel kernel:  ? arch_exit_to_user_mode_prepare.isra.0+0x16/0xa0
+Dec 03 00:49:19 carrel kernel:  ? syscall_exit_to_user_mode+0x37/0x1b0
+Dec 03 00:49:19 carrel kernel:  ? do_syscall_64+0x93/0x1b0
+Dec 03 00:49:19 carrel kernel:  ? do_sys_openat2+0x9c/0xe0
+Dec 03 00:49:19 carrel kernel:  ? arch_exit_to_user_mode_prepare.isra.0+0x16/0xa0
+Dec 03 00:49:19 carrel kernel:  ? syscall_exit_to_user_mode+0x37/0x1b0
+Dec 03 00:49:19 carrel kernel:  ? do_syscall_64+0x93/0x1b0
+Dec 03 00:49:19 carrel kernel:  ? __count_memcg_events+0x53/0xf0
+Dec 03 00:49:19 carrel kernel:  ? count_memcg_events.constprop.0+0x1a/0x30
+Dec 03 00:49:19 carrel kernel:  ? handle_mm_fault+0x1bb/0x2c0
+Dec 03 00:49:19 carrel kernel:  ? do_user_addr_fault+0x367/0x650
+Dec 03 00:49:19 carrel kernel:  ? clear_bhb_loop+0x70/0xc0
+Dec 03 00:49:19 carrel kernel:  ? clear_bhb_loop+0x70/0xc0
+Dec 03 00:49:19 carrel kernel:  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+Dec 03 00:49:19 carrel kernel: RIP: 0033:0x7f13b791b6b9
+Dec 03 00:49:19 carrel kernel: Code: ff c3 66 2e 0f 1f 84 00 00 00 00 00 0f 1f 44 00 00 48 89 f8 48 89 f7 48 89 d6 48 89 ca 4d 89 c2 4d 89 c8 4c 8b 4c 24 08 0f 05 <48> 3d 01 f0 ff ff 73 01 c3 48 8b 0d 27 67 0d 00 f7 d8 64 89 01 48
+Dec 03 00:49:19 carrel kernel: RSP: 002b:00007ffd127405d8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+Dec 03 00:49:19 carrel kernel: RAX: ffffffffffffffda RBX: 000055a3a2915df0 RCX: 00007f13b791b6b9
+Dec 03 00:49:19 carrel kernel: RDX: 0000000000000004 RSI: 00007f13b60b344d RDI: 0000000000000012
+Dec 03 00:49:19 carrel kernel: RBP: 0000000000000004 R08: 0000000000000000 R09: 000055a3a28f8230
+Dec 03 00:49:19 carrel kernel: R10: 0000000000000000 R11: 0000000000000246 R12: 00007f13b60b344d
+Dec 03 00:49:19 carrel kernel: R13: 0000000000020000 R14: 000055a3a2918190 R15: 0000000000000000
+Dec 03 00:49:19 carrel kernel:  </TASK>
+Dec 03 00:49:19 carrel kernel: ---[ end trace 0000000000000000 ]---
+Dec 03 00:49:19 carrel kernel: ata1.00: Model 'QEMU HARDDISK', rev '2.5+', applying quirks: bridgeok
+Dec 03 00:49:19 carrel kernel: ata1.00: LPM support broken, forcing max_power
+Dec 03 00:49:19 carrel kernel: ata1.00: LPM support broken, forcing max_power
+Dec 03 00:49:31 carrel kernel: kauditd_printk_skb: 96 callbacks suppressed

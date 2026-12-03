@@ -1,28 +1,28 @@
-Dec  2 23:00:43 preseed: running preseed command preseed/early_command: sh /cdrom/carrel/confirm.sh
-Dec  2 23:00:43 carrel: cmdline: BOOT_IMAGE=/install.amd/vmlinuz auto=true priority=critical preseed/file=/cdrom/preseed.cfg carrel/mode=usb locale=en_US.UTF-8 keyboard-configuration/xkb-keymap=us netcfg/enable=false hostname=carrel domain= quiet loglevel=1 vt.default_red=29,58,47,138,233,90,90,246,201,120,47,138,90,90,90,255 vt.default_grn=28,56,93,133,229,86,86,244,196,60,93,133,86,86,86,255 vt.default_blu=26,51,80,123,220,78,78,239,184,50,80,123,78,78,78,255 ---
-Dec  2 23:00:43 carrel: install screen on (from the start): 1280x800, 32 bits per pixel, scale 1, virtio_gpudrmfb [1.2s]
-Dec  2 23:02:12 carrel: Erase confirmed
-Dec  2 23:02:15 anna[4772]: DEBUG: retrieving partman-auto 177
-Dec  2 23:02:15 anna[4772]: DEBUG: retrieving partman-auto-raid 55
-Dec  2 23:02:31 anna-install: Installing partman-auto-lvm
-Dec  2 23:02:31 anna[10094]: DEBUG: retrieving partman-auto-lvm 103
-Dec  2 23:02:31 anna-install: Installing partman-auto-crypto
-Dec  2 23:02:31 anna[10188]: DEBUG: retrieving partman-auto-crypto 38
-Dec  2 23:02:34 preseed: running preseed command partman/early_command: sh /cdrom/carrel/partition.sh
-Dec  2 23:02:34 carrel: mode=usb cdrom=/dev/sdb1 (sdb) hd-media= ()
-Dec  2 23:02:34 carrel: mounts: rootfs /;tmpfs /run;proc /proc;sysfs /sys;devtmpfs /dev;devpts /dev/pts;/dev/sdb1 /cdrom;
-Dec  2 23:02:34 carrel: candidate /dev/sda: 20 GB QEMU HARDDISK
-Dec  2 23:02:34 carrel: installing on /dev/sda (of 1 candidates)
-Dec  2 23:03:02 base-installer: deb cdrom:[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/repo/ /
-Dec  2 23:03:02 base-installer: deb cdrom:[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/wifi/ /
-Dec  2 23:03:02 base-installer: Ign:2 cdrom://[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/repo  InRelease
-Dec  2 23:03:02 base-installer: Ign:3 cdrom://[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/wifi  InRelease
-Dec  2 23:03:02 base-installer: Err:5 cdrom://[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/repo  Release
-Dec  2 23:03:02 base-installer: Err:6 cdrom://[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/wifi  Release
-Dec  2 23:03:02 base-installer: E: The repository 'cdrom://[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/repo  Release' does not have a Release file.
-Dec  2 23:03:02 base-installer: E: The repository 'cdrom://[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/wifi  Release' does not have a Release file.
-Dec  2 23:03:23 apt-setup: deb cdrom:[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/repo/ /
-Dec  2 23:03:23 apt-setup: deb cdrom:[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/wifi/ /
-Dec  2 23:03:38 preseed: running preseed command preseed/late_command: sh /cdrom/carrel/late.sh
-Dec  2 23:03:41 carrel: installing Haint Blue into the new system
-Dec  2 23:04:54 carrel: Haint Blue installed
+Dec  3 00:45:04 preseed: running preseed command preseed/early_command: sh /cdrom/carrel/confirm.sh
+Dec  3 00:45:04 carrel: cmdline: BOOT_IMAGE=/install.amd/vmlinuz auto=true priority=critical preseed/file=/cdrom/preseed.cfg carrel/mode=usb locale=en_US.UTF-8 keyboard-configuration/xkb-keymap=us netcfg/enable=false hostname=carrel domain= quiet loglevel=1 vt.default_red=29,58,47,138,233,90,90,246,201,120,47,138,90,90,90,255 vt.default_grn=28,56,93,133,229,86,86,244,196,60,93,133,86,86,86,255 vt.default_blu=26,51,80,123,220,78,78,239,184,50,80,123,78,78,78,255 ---
+Dec  3 00:45:04 carrel: install screen on (from the start): 1280x800, 32 bits per pixel, scale 1, virtio_gpudrmfb [1.2s]
+Dec  3 00:46:33 carrel: Erase confirmed
+Dec  3 00:46:35 anna[4773]: DEBUG: retrieving partman-auto 177
+Dec  3 00:46:35 anna[4773]: DEBUG: retrieving partman-auto-raid 55
+Dec  3 00:46:50 anna-install: Installing partman-auto-lvm
+Dec  3 00:46:50 anna[10083]: DEBUG: retrieving partman-auto-lvm 103
+Dec  3 00:46:51 anna-install: Installing partman-auto-crypto
+Dec  3 00:46:51 anna[10177]: DEBUG: retrieving partman-auto-crypto 38
+Dec  3 00:46:52 preseed: running preseed command partman/early_command: sh /cdrom/carrel/partition.sh
+Dec  3 00:46:52 carrel: mode=usb cdrom=/dev/sdb1 (sdb) hd-media= ()
+Dec  3 00:46:52 carrel: mounts: rootfs /;tmpfs /run;proc /proc;sysfs /sys;devtmpfs /dev;devpts /dev/pts;/dev/sdb1 /cdrom;
+Dec  3 00:46:52 carrel: candidate /dev/sda: 20 GB QEMU HARDDISK
+Dec  3 00:46:52 carrel: installing on /dev/sda (of 1 candidates)
+Dec  3 00:47:16 base-installer: deb cdrom:[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/repo/ /
+Dec  3 00:47:16 base-installer: deb cdrom:[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/wifi/ /
+Dec  3 00:47:16 base-installer: Ign:2 cdrom://[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/repo  InRelease
+Dec  3 00:47:16 base-installer: Ign:3 cdrom://[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/wifi  InRelease
+Dec  3 00:47:16 base-installer: Err:5 cdrom://[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/repo  Release
+Dec  3 00:47:16 base-installer: Err:6 cdrom://[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/wifi  Release
+Dec  3 00:47:16 base-installer: E: The repository 'cdrom://[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/repo  Release' does not have a Release file.
+Dec  3 00:47:16 base-installer: E: The repository 'cdrom://[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/wifi  Release' does not have a Release file.
+Dec  3 00:47:35 apt-setup: deb cdrom:[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/repo/ /
+Dec  3 00:47:35 apt-setup: deb cdrom:[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/wifi/ /
+Dec  3 00:47:49 preseed: running preseed command preseed/late_command: sh /cdrom/carrel/late.sh
+Dec  3 00:47:52 carrel: installing Haint Blue into the new system
+Dec  3 00:48:50 carrel: Haint Blue installed
