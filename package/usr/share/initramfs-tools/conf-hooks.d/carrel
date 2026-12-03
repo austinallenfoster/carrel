@@ -1,0 +1,7 @@
+# Haint Blue: the boot screen (Plymouth) in the startup image, so it starts there and draws the
+# moment the Intel graphics driver takes the screen over from the firmware's picture. Without
+# it, Debian leaves Plymouth out of the startup image: it only started half a second after the
+# driver, and in that gap lines of the system log showed over the boot menu's picture (seen on
+# a MacBook Air). (initramfs-tools' FRAMEBUFFER option is what puts Plymouth in; Ubuntu now sets
+# it whenever Plymouth is installed.)
+FRAMEBUFFER=y

@@ -408,6 +408,14 @@ PY
   if ! vm "dpkg-query -W -f='\${Status}' plymouth-label plymouth-label-ft 2>/dev/null" | grep -q 'ok installed' \
      && ! vm "sudo lsinitramfs /boot/initrd.img-\$(uname -r)" | grep -q 'plymouth/label'; then
     pass "No text plugin for the boot screen (system or startup image)"; else flunk "A Plymouth text plugin is still there"; fi
+  # The boot screen starts in the startup image (FRAMEBUFFER=y), with Haint Blue's theme, so
+  # it draws as soon as the graphics driver takes over.
+  local initrd; initrd=$(vm "sudo lsinitramfs /boot/initrd.img-\$(uname -r)" 2>/dev/null)
+  if grep -q 'sbin/plymouthd$' <<<"$initrd" && grep -q 'themes/carrel/carrel.script$' <<<"$initrd" && grep -q 'renderers/drm.so$' <<<"$initrd"; then
+    pass "The boot screen is in the startup image (Plymouth, its drawing plugin, Haint Blue's theme)"
+  else flunk "The boot screen isn't in the startup image"; fi
+  if vm "sudo journalctl -b -o cat -u plymouth-start" | grep -q 'Started plymouth-start'; then
+    log "  (plymouth-start ran in the running system as well)"; fi
   # Brightness through the Intel driver (no gmux here), not ACPI's (which dipped at every start).
   if vm "grep -qw acpi_backlight=native /proc/cmdline"; then pass "Screen brightness through the graphics driver (acpi_backlight=native)"
   else flunk "acpi_backlight=native missing from the start settings"; fi
