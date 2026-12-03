@@ -1,16 +1,16 @@
 sway:
-  Installed: 1.10.1-2+carrel1.34
-  Candidate: 1.10.1-2+carrel1.34
+  Installed: 1.10.1-2+carrel1.35
+  Candidate: 1.10.1-2+carrel1.35
   Version table:
- *** 1.10.1-2+carrel1.34 100
+ *** 1.10.1-2+carrel1.35 100
         100 /var/lib/dpkg/status
      1.10.1-2 500
         500 http://deb.debian.org/debian trixie/main amd64 Packages
 libwlroots-0.18:
-  Installed: 0.18.2-3+carrel1.34
-  Candidate: 0.18.2-3+carrel1.34
+  Installed: 0.18.2-3+carrel1.35
+  Candidate: 0.18.2-3+carrel1.35
   Version table:
- *** 0.18.2-3+carrel1.34 100
+ *** 0.18.2-3+carrel1.35 100
         100 /var/lib/dpkg/status
      0.18.2-3 500
         500 http://deb.debian.org/debian trixie/main amd64 Packages

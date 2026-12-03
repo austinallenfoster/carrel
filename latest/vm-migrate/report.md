@@ -1,18 +1,18 @@
-## VM test: migrate (2026-12-03 22:11Z, package carrel_1.34_all.deb)
+## VM test: migrate (2026-12-03 22:17Z, package carrel_1.35_all.deb)
 
 - ✅ Debian 13 machine up
 - ✅ Haint Blue 1.4 installed
 - ✅ Startup stays on paper after the boot screen (no dark moment caught)
 - ✅ 1.4 running before the update
 - ✅ Keyholder lock set
-- ✅ Haint Blue 1.34 package installed
+- ✅ Haint Blue 1.35 package installed
 - ✅ Broadcom's driver (installed everywhere by 1.4) removed: no Broadcom chip here
 - ✅ Startup stays on paper after the boot screen (no dark moment caught)
 - ✅ First start asks which app to open (panel showing)
 - ✅ Chose Docs for power-on
 - ✅ Paper look on the sign-in page (0 red pixels)
-- ✅ Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.34)
-- ✅ Haint Blue's wlroots installed, and apt keeps it (0.18.2-3+carrel1.34)
+- ✅ Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.35)
+- ✅ Haint Blue's wlroots installed, and apt keeps it (0.18.2-3+carrel1.35)
 - ✅ Sway starts with the boot screen's picture
 - ✅ Sway's startup cover is there to lift
 - ✅ carrel boot-report shows the startup's steps
@@ -45,10 +45,11 @@
 - ✅ Maintenance entry in boot menu
 - ✅ Boot menu: 'Start Haint Blue' (no Debian entries)
 - ✅ Paper power-on screen set up (1280x800)
+- ✅ Plain paper as Linux starts
 - ✅ Paper-and-ink text console
 - ✅ Kernel updates held
 - ✅ writer has no admin rights
-- ✅ carrel version reports 1.34
+- ✅ carrel version reports 1.35
 - ✅ Browser can use Bluetooth (phone passkeys)
 - ✅ Google's passkey pages allowed
 - ✅ Cmd+Tab's switch opens Word on its own screen
