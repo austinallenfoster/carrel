@@ -49,17 +49,12 @@ Each package's own copyright and license is installed with it, in
 Hardware firmware and processor microcode come from Debian's non-free-firmware section, each
 unmodified and under its own license (in its copyright file), as on Debian's own installer.
 
-Source code: for every Haint Blue installer image handed out (the one-click Mac installer, the
-USB sticks and the image on Macs sold with Haint Blue, final releases and test builds alike), the
-complete source code of everything on it (every Debian package at the exact version used, the
-Mac installer's boot files, and Haint Blue's own source) is published on that version's
-release, as carrel-os-<version>-source.tar.part-* with a list in carrel-os-<version>-SOURCES.txt,
-at https://github.com/austinallenfoster/haint-blue/releases
-Debian also keeps every version at https://snapshot.debian.org. If you can't get it there,
-contact Haint Blue through https://haintblue.app or open an issue at the Haint Blue address
-above: anyone who asks gets a copy of the complete corresponding source code of the GPL and
-LGPL parts, for no more than the cost of making the copy. This offer is good for at least three
-years after the last time that version was handed out.
+Source code: the complete source code of everything on each version of Haint Blue (on the
+Mac app's download, on USB sticks, on Macs sold with Haint Blue, test versions included) is
+linked from https://haintblue.app/licenses. If you can't get it there, contact Haint Blue through
+https://haintblue.app: anyone who asks gets a copy of the complete corresponding source code of
+the GPL and LGPL parts, for no more than the cost of making the copy. This offer is good for at
+least three years after the last time that version was handed out.
 
 Broadcom Wi-Fi driver (not free software)
 -----------------------------------------

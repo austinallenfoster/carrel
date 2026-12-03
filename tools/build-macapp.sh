@@ -79,10 +79,7 @@ to keep off this Mac first.
 
 https://haintblue.app
 
-Haint Blue is free software, made almost entirely of other people's free software. Its
-source code, and the complete source code of everything on the installer it downloads
-(with each version's open-source notices), are at
-https://github.com/austinallenfoster/haint-blue/releases
+Open-source licenses and source code: https://haintblue.app/licenses
 EOF
 ln -s /Applications "$stage/Applications"
 rm -f "dist/Install-Haint-Blue-$V.dmg"
