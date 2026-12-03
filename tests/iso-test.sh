@@ -274,7 +274,7 @@ if [[ $SCENARIO == usb ]]; then
   if loop=$(sudo losetup --show -f -o $((s0 * 512)) --sizelimit $((z0 * 512)) "$DISK"); then
     # The last start was stopped, not shut down: its journal is replayed first (here, not at the
     # next start, where replaying it would undo the change below).
-    sudo e2fsck -fy "$loop" > "$OUT/film-fsck.txt" 2>&1 || true
+    { sudo e2fsck -fy "$loop" 2>&1 || true; } > "$OUT/film-fsck.txt"
     sudo debugfs -w -R "rm /var/lib/carrel/default-app" "$loop" >/dev/null 2>&1 || true
     printf 'write %s /var/lib/carrel/default-app\nsif /var/lib/carrel/default-app mode 0100644\n' "$WORK/default-app" \
       | sudo debugfs -w -f - "$loop" >/dev/null 2>&1
