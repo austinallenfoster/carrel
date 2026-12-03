@@ -521,8 +521,13 @@ if [[ $SCENARIO == fresh ]]; then
   if grep -q '^Sway and the screen (recorded start):' "$OUT/boot-report-recorded.txt" \
      && grep -qE 'Current CRTC|Requesting modeset|\(preferred\)' "$OUT/boot-report-recorded.txt"; then
     pass "A recorded start shows what sway does with the screen"; else flunk "Recorded start not in carrel boot-report (boot-report-recorded.txt)"; fi
-  if [[ $(vm "cat /sys/module/drm/parameters/debug") == 0 ]]; then pass "The graphics driver's notes stop by themselves"
-  else flunk "drm.debug still on after a recorded start"; fi
+  dbg=$(vm "sudo cat /sys/module/drm/parameters/debug" 2>&1 | tr -d '[:space:]')
+  if [[ $dbg == 0 || $dbg == 0x0 ]]; then pass "The graphics driver's notes stop by themselves"
+  else
+    flunk "drm.debug still on after a recorded start ($dbg; see recorded-start.txt)"
+    vm "sudo systemctl status --no-pager carrel-splash-done; sudo journalctl -b --no-pager -u carrel-splash-done -u greetd | tail -n 30; ls -l /run/carrel" > "$OUT/recorded-start.txt" 2>&1
+    sed 's/^/    /' "$OUT/recorded-start.txt" | tail -n 25
+  fi
 fi
 
 vm "sudo journalctl -b --no-pager -p warning" > "$OUT/journal-warnings.txt" 2>&1 || true
