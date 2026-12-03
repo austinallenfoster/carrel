@@ -3,8 +3,16 @@
 # comes up on it right away. Without it the boot screen waits for the driver to load from
 # the disk later on, and anything printed meanwhile (the disk check's line) briefly shows as
 # text on a blank page before the logo.
-PREREQ=""
+# After Plymouth's own hook (it copies the boot screen in).
+PREREQ="plymouth"
 prereqs() { echo "$PREREQ"; }
 case "$1" in prereqs) prereqs; exit 0 ;; esac
 . /usr/share/initramfs-tools/hook-functions
 manual_add_modules i915
+# No text (label) plugins for the boot screen: with one, Plymouth's script plugin shows the
+# kernel's log in a console viewer over the screen as it starts (seen on a MacBook Air set up
+# by an older Haint Blue: lines of log over the boot menu's picture). Haint Blue's boot screen
+# is only pictures, so it needs none.
+for f in "$DESTDIR"/usr/lib/*/plymouth/label*.so; do
+  [ -e "$f" ] && rm -f "$f"
+done

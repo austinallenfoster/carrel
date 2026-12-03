@@ -403,6 +403,14 @@ sys.exit(0 if found and found[0].get("type") == "floating_con" and not found[0].
 PY
   then pass "A notice floats on top without taking the keyboard"; else flunk "Notice not floating, or took focus (notice.png, notice-tree.json)"; fi
   vm "sudo pkill -f carrel-notice" || true
+  # The boot screen has no text plugin (it would show the kernel's log as it starts), in the
+  # system or the startup image.
+  if ! vm "dpkg-query -W -f='\${Status}' plymouth-label plymouth-label-ft 2>/dev/null" | grep -q 'ok installed' \
+     && ! vm "sudo lsinitramfs /boot/initrd.img-\$(uname -r)" | grep -q 'plymouth/label'; then
+    pass "No text plugin for the boot screen (system or startup image)"; else flunk "A Plymouth text plugin is still there"; fi
+  # Brightness through the Intel driver (no gmux here), not ACPI's (which dipped at every start).
+  if vm "grep -qw acpi_backlight=native /proc/cmdline"; then pass "Screen brightness through the graphics driver (acpi_backlight=native)"
+  else flunk "acpi_backlight=native missing from the start settings"; fi
   # The top bar is dark (#1c1b19); look at the screen's top-left corner.
   local px; px=$(convert "$OUT/pkg-desktop.png" -crop 1x1+4+4 -depth 8 txt:- 2>/dev/null | grep -o '#[0-9A-F]\{6\}' | head -n 1)
   if [[ $px == "#1C1B19" ]]; then pass "Top bar visible on screen"; else flunk "Top bar not visible on screen (top-left pixel $px)"; fi
@@ -481,6 +489,11 @@ pass "Debian 13 machine up"
 
 if [[ $SCENARIO == migrate ]]; then
   install_14 || { cp "$WORK/serial.log" "$OUT/"; exit 1; }
+  # Like Macs set up by older versions: Plymouth's extra themes, and the text plugin they bring
+  # (with it, the boot screen showed the kernel's log as it started). The update removes them.
+  vm "sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q plymouth-themes >/dev/null 2>&1" || true
+  if vm "dpkg-query -W -f='\${Status}' plymouth-label 2>/dev/null" | grep -q 'ok installed'; then log "Old-install stand-in: plymouth-themes and plymouth-label installed"
+  else log "WARN couldn't install plymouth-themes for the old-install stand-in"; fi
   reboot_and_film "v14"
   if vm "pgrep -u writer -x sway >/dev/null"; then pass "1.4 running before the update"; else flunk "1.4 not running before the update"; fi
   # Things the handover must keep: a signed-in browser profile and a saved Wi-Fi network.

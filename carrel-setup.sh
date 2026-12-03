@@ -15,7 +15,7 @@
 # =============================================================================
 set -euo pipefail
 
-CARREL_VERSION="1.32"
+CARREL_VERSION="1.33"
 RELEASES="https://github.com/austinallenfoster/haint-blue/releases/download"
 DEB_NAME="carrel_${CARREL_VERSION}_all.deb"
 CACHE=/var/cache/carrel
@@ -179,6 +179,16 @@ EOF
   elif dpkg-query -W -f='${Status}' broadcom-sta-dkms 2>/dev/null | grep -q 'ok installed'; then
     apt-get "${apt_opts[@]}" purge broadcom-sta-dkms >/dev/null || warn "Couldn't remove Broadcom's Wi-Fi driver"
     ok "No Broadcom Wi-Fi chip here: Broadcom's driver removed"
+  fi
+  # Plymouth's text (label) plugins and the extra themes that bring them (older Haint Blue
+  # installs got them): with one, the boot screen shows the kernel's log as it starts.
+  local label=()
+  for p in plymouth-themes plymouth-label plymouth-label-ft; do
+    dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'ok installed' && label+=("$p")
+  done
+  if (( ${#label[@]} )); then
+    apt-get "${apt_opts[@]}" purge "${label[@]}" >/dev/null && update-initramfs -u >/dev/null 2>&1 \
+      && ok "Boot screen: the kernel's log no longer shows as it starts" || warn "Couldn't remove ${label[*]}"
   fi
   rm -f /usr/sbin/policy-rc.d
   trap - EXIT
