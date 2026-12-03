@@ -513,6 +513,17 @@ if [[ $SCENARIO == fresh ]]; then
   if vm "sudo grep -q -- '--unrestricted' /boot/grub/grub.cfg"; then pass "Normal boot stays password-free after locking"; else flunk "Normal boot needs a password after locking"; fi
 fi
 check_ui_update
+if [[ $SCENARIO == fresh ]]; then
+  # A recorded start for carrel boot-report (the session restarted, as at a normal start).
+  vm "sudo carrel boot-report --record >/dev/null && sudo systemctl restart greetd" || true
+  sleep 45
+  vm "sudo carrel boot-report" > "$OUT/boot-report-recorded.txt" 2>&1
+  if grep -q '^Sway and the screen (recorded start):' "$OUT/boot-report-recorded.txt" \
+     && grep -qE 'Current CRTC|Requesting modeset|\(preferred\)' "$OUT/boot-report-recorded.txt"; then
+    pass "A recorded start shows what sway does with the screen"; else flunk "Recorded start not in carrel boot-report (boot-report-recorded.txt)"; fi
+  if [[ $(vm "cat /sys/module/drm/parameters/debug") == 0 ]]; then pass "The graphics driver's notes stop by themselves"
+  else flunk "drm.debug still on after a recorded start"; fi
+fi
 
 vm "sudo journalctl -b --no-pager -p warning" > "$OUT/journal-warnings.txt" 2>&1 || true
 vm "sudo journalctl -b --no-pager -u greetd -u carrel-panel" > "$OUT/journal-carrel.txt" 2>&1 || true

@@ -371,14 +371,18 @@ cmd_boot_report() {
   grep -m1 'Kernel command line' <<<"$j" | grep -o ' ro .*' | fold -w 160 | sed 's/^/  /'
   local con; con=$(grep -E 'kernel: (Console: |fbcon: )' <<<"$j" | cut -d' ' -f3- | tr '\n' ';' | cut -c1-140)
   echo "Text console: ${con:-none took the screen}"
-  echo "Startup disk: $(grep 'carrel-startup-disk' <<<"$j" | tail -n 1 | sed 's/.*carrel-startup-disk: //' | cut -c1-140)"
+  local sd; sd=$(grep 'carrel-startup-disk\[' <<<"$j" | tail -n 1 | sed 's/.*carrel-startup-disk: //' | cut -c1-140)
+  echo "Startup disk: ${sd:-(not a Mac, or not run)}"
   echo "Seconds from power-on ($([[ $b == 0 ]] && echo 'this start' || echo 'the last normal start')):"
   grep -E 'efifb: mode|\] fb0: |fb0: .*frame buffer|i915 .*\[drm\] (Found|fb0)|Started plymouth-start|Starting plymouth-quit\.|Finished plymouth-quit\.|Started greetd|session opened for user writer|carrel-start\[|carrel-splash-done.service: Deactivated|Startup finished in .*userspace' <<<"$j" \
     | cut -c1-150 | head -n 18 | sed 's/^/  /'
   if grep -q 'sway\[' <<<"$j"; then
     echo "Sway and the screen (recorded start):"
-    grep 'sway\[' <<<"$j" | grep -iE 'modeset|mode |modes|current|preferred|connector|crtc|atomic|page.flip|commit fail|eDP|startup (background|cover)|backend' \
-      | grep -v 'Handling command' | sed -E 's/sway\[[0-9]+\]: //; s/ +/ /g' | cut -c1-150 | head -n 14 | sed 's/^/  /'
+    grep 'sway\[' <<<"$j" | grep -E 'Current CRTC|\(preferred\)|needs CRTC|Requesting modeset|Modesetting|commit failed|Page-flip failed|Startup (background|cover)' \
+      | sed -E 's/sway\[[0-9]+\]: //; s/ \[(wlr|sway)[^]]*\]//g; s/\[(backend|sway)\/[^]]*\] //; s/ +/ /g' | cut -c1-150 | head -n 8 | sed 's/^/  /'
+    echo "The graphics driver (recorded start):"
+    grep -E 'kernel: .*(fastset|full modeset|mismatch|forcing|needs modeset|pipe_bpp|max_bpc|max bpc|power (on|off)|panel)' <<<"$j" \
+      | sed -E 's/kernel: i915 [0-9a-f:.]+: \[drm[^ ]* \[i915\]\] //; s/kernel: i915 [0-9a-f:.]+: \[drm\] //' | cut -c1-150 | head -n 12 | sed 's/^/  /'
   fi
   set -o pipefail
 }
