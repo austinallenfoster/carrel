@@ -1,7 +1,5 @@
-Dec 03 17:22:02 carrel kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
-Dec 03 17:22:02 carrel kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
-Dec 03 17:22:02 carrel kernel: amd_pstate: the _CPC object is not present in SBIOS or ACPI disabled
-Dec 03 17:22:02 carrel kernel: ata1.00: Model 'QEMU HARDDISK', rev '2.5+', applying quirks: bridgeok
-Dec 03 17:22:02 carrel kernel: ata1.00: LPM support broken, forcing max_power
-Dec 03 17:22:02 carrel kernel: ata1.00: LPM support broken, forcing max_power
-Dec 03 17:22:13 carrel kernel: kauditd_printk_skb: 96 callbacks suppressed
+Dec 03 18:15:10 carrel kernel: RETBleed: WARNING: Spectre v2 mitigation leaves CPU vulnerable to RETBleed attacks, data leaks possible!
+Dec 03 18:15:10 carrel kernel: ata1.00: Model 'QEMU HARDDISK', rev '2.5+', applying quirks: bridgeok
+Dec 03 18:15:10 carrel kernel: ata1.00: LPM support broken, forcing max_power
+Dec 03 18:15:10 carrel kernel: ata1.00: LPM support broken, forcing max_power
+Dec 03 18:15:24 carrel kernel: kauditd_printk_skb: 96 callbacks suppressed

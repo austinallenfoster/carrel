@@ -1,0 +1,24 @@
+Haint Blue 1.33 · Ubuntu 24.04 PC v2 (i440FX + PIIX, arch_caps fix, 1996) · kernel 6.12.118+deb13-amd64 · virtio-pci
+Start settings:
+   ro console=tty0 console=ttyS0,115200 earlyprintk=ttyS0,115200 consoleblank=0 vt.default_red=246,178,47,138,60,110,50,29,138,200,60,160,70,130,60,29 vt.default_
+  grn=244,58,93,110,80,70,100,28,133,70,120,130,95,85,115,28 vt.default_blu=239,48,80,50,110,100,110,26,123,55,100,60,130,120,125,26 quiet splash fbcon=map:9 logl
+  evel=1 systemd.show_status=false rd.systemd.show_status=false rd.udev.log_level=0 udev.log_level=0 vt.global_cursor_default=0 plymouth.nolog mem_sleep_default=s
+  2idle acpi_backlight=native
+Text console: Console: colour dummy device 80x25;
+Startup disk: (not a Mac, or not run)
+Seconds from power-on (this start):
+  2.04 kernel: fb0: VESA VGA frame buffer device
+  2.05 kernel: virtio-pci 0000:00:03.0: [drm] fb0: virtio_gpudrmfb frame buffer device
+  2.24 systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
+  3.80 systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+  3.91 systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
+  3.92 systemd[1]: Started greetd.service - Greeter daemon.
+  3.98 greetd[764]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
+  4.02 (systemd)[779]: pam_unix(systemd-user:session): session opened for user writer(uid=1001) by writer(uid=0)
+  5.56 carrel-start[880]: Startup logo lifted
+  6.47 systemd[1]: carrel-splash-done.service: Deactivated successfully.
+  6.47 systemd[1]: Startup finished in 1.566s (kernel) + 4.909s (userspace) = 6.476s.
+  160.32 sudo[5372]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  161.06 carrel-start[5411]: Startup logo lifted
+  163.07 sudo[5717]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  235.52 sudo[6861]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
