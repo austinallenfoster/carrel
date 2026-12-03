@@ -4,7 +4,7 @@ the startup splash (Plymouth) and the Haint Blue screen all show the logo unscal
 same spot: from the Apple logo on, one paper page that never jumps.
 
 Writes /boot/grub/carrel/: splash.png (the logo and "Press Esc for maintenance", shown
-for a moment at power-on), menu.png and theme.txt (the boot menu, if Esc was pressed)
+for a moment at power-on), paper.png (plain paper, as Linux starts), menu.png and theme.txt (the boot menu, if Esc was pressed)
 and the menu highlight; and /var/lib/carrel/screen-size, which the boot menu's
 settings (/etc/default/grub.d/carrel.cfg) use as its screen mode.
 
@@ -106,6 +106,10 @@ def make(size, out):
     # Exactly where Plymouth and sway put it: centered, unscaled.
     lx, ly = (w - logo[0]) // 2, (h - logo[1]) // 2
     menu = page(w, h)
+    # Plain paper: the boot menu's last picture as Linux starts. The Intel driver's takeover of
+    # the screen can show the firmware's picture moved sideways for a moment (seen on a
+    # MacBook Air: about 128 pixels); on a plain page nothing can be seen to move.
+    write_png(os.path.join(out, "paper.png"), menu)
     paste(menu, logo, lx, ly)
     write_png(os.path.join(out, "menu.png"), menu)
     # The same picture as raw pixels, for carrel-fb-logo: it's put on the display's own frame
@@ -184,6 +188,7 @@ def main(args):
     if "--if-changed" in args:
         try:
             same = (open(SIZE_FILE).read().strip() == text and os.path.exists(os.path.join(OUT, "splash.png"))
+                    and os.path.exists(os.path.join(OUT, "paper.png"))
                     and os.path.exists(os.path.join(OUT, "logo-screen.rgb.gz")))
         except OSError:
             same = False

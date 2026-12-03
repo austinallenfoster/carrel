@@ -467,6 +467,9 @@ PY
   if vm "sudo grep -q \"Haint Blue maintenance (keyholder only)\" /boot/grub/grub.cfg"; then pass "Maintenance entry in boot menu"; else flunk "Maintenance entry missing"; fi
   if vm "sudo grep -q \"menuentry 'Start Haint Blue'\" /boot/grub/grub.cfg && ! sudo grep -q \"menuentry 'Debian GNU/Linux\" /boot/grub/grub.cfg"; then pass "Boot menu: 'Start Haint Blue' (no Debian entries)"; else flunk "Boot menu entries wrong"; fi
   if vm "sudo grep -q 'carrel/splash.png' /boot/grub/grub.cfg && test -s /boot/grub/carrel/splash.png && grep -q x /var/lib/carrel/screen-size"; then pass "Paper power-on screen set up ($(vm cat /var/lib/carrel/screen-size 2>/dev/null))"; else flunk "Power-on screen not set up"; fi
+  # As Linux starts, the boot menu shows plain paper (the driver's takeover can move the last
+  # picture sideways for a moment; plain paper can't be seen to move).
+  if vm "sudo grep -q 'carrel/paper.png' /boot/grub/grub.cfg && test -s /boot/grub/carrel/paper.png"; then pass "Plain paper as Linux starts"; else flunk "No plain-paper hand-off to Linux"; fi
   if vm "grep -qw 'vt.default_red=246,178,47,138,60,110,50,29,138,200,60,160,70,130,60,29' /proc/cmdline"; then pass "Paper-and-ink text console"; else flunk "Console palette not on the kernel command line"; fi
   if vm "apt-mark showhold | grep -qx linux-image-amd64"; then pass "Kernel updates held"; else flunk "Kernel updates not held"; fi
   if vm "id -nG writer | tr ' ' '\n' | grep -qx sudo"; then flunk "writer is an admin"; else pass "writer has no admin rights"; fi

@@ -13,9 +13,10 @@ INITRD=/boot/initrd.img-$VERSION
 ROOT_UUID=$(grub-probe --target=fs_uuid /)
 BOOT_DEVICE=$(grub-probe --target=device /boot)
 echo "menuentry 'Start Haint Blue' --class carrel --unrestricted {"
-# The splash without the Esc line while the Mac starts (the startup screen takes over
-# from this same picture).
-echo "	if [ \"\$carrel_screen\" = 1 ]; then background_image -m normal \$prefix/carrel/menu.png; fi"
+# Plain paper while the Mac starts (the startup screen then draws the logo at its spot). The
+# Intel driver's takeover of the screen can show the boot menu's last picture moved sideways
+# for a moment; on plain paper nothing can be seen to move. (Before 1.35: the logo, menu.png.)
+echo "	if [ \"\$carrel_screen\" = 1 ]; then if [ -f \$prefix/carrel/paper.png ]; then background_image -m normal \$prefix/carrel/paper.png; else background_image -m normal \$prefix/carrel/menu.png; fi; fi"
 echo "	set gfxpayload=keep"
 echo "	insmod gzio"
 prepare_grub_to_access_device "$BOOT_DEVICE" | sed 's/^/\t/'
