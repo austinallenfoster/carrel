@@ -6,23 +6,23 @@
 
 Haint Blue turns an old Intel MacBook (2011–2017) into a laptop that can only open Google Docs, Microsoft Word for the web, and LibreOffice Writer. There's no browser, desktop, messaging or apps, and no way to wander off. If you want it to stay that way even on a bad night, an optional **keyholder** (someone you trust) holds the password, so you can't undo the lock in a weak moment.
 
-It's one setup script that runs on a fresh Debian Linux install. Your online writing stays in Google Docs or OneDrive. Writer keeps its documents in a Writing folder on the Mac, and the panel copies that folder to a USB stick.
+It's one setup script that runs on a fresh Debian Linux install. Your online writing stays in Google Docs or OneDrive. Writer's documents ("offline documents") stay on the Mac, and the panel copies them to a USB stick.
 
 ## What you get
 
-- **Boots straight into your writing app.** It keeps the logo up until Wi-Fi connects, then opens Google Docs or Word, whichever you picked the first time Haint Blue started.
+- **Boots straight into your writing app.** The logo stays on screen until Wi-Fi connects and your app (Google Docs, Word or Writer, whichever you picked the first time Haint Blue started) has drawn its page; then the app and the top bar appear together.
 - **Docs, Word and Writer, side by side.** ⌘Tab (or their icons in the top bar) switches between them. Each app keeps its own screen, so switching back finds it exactly as you left it.
-- **Writer works with no internet at all.** It's only LibreOffice Writer: no Calc, Impress or the rest of the suite, no macros, no extensions, and no network. It opens and saves Word files (.docx by default), saves itself every 2 minutes, keeps a backup copy of each document, and reopens your last document when it starts. With more than one document open, each gets a tab along the top.
+- **Writer works with no internet at all.** It's only LibreOffice Writer: no Calc, Impress or the rest of the suite, no macros, no extensions, and no network. It opens and saves Word files (.docx by default), saves itself every 2 minutes, keeps a backup copy of each document, and reopens your last document when it starts. With more than one document open, each gets a tab along the top, with a ✕ to close it (⌘W closes the one in front).
 - **Only those.** The browser can open Google Docs, Word for the web, OneDrive and the two sign-in pages, and nothing else. Sheets, Slides, Excel, PowerPoint, Outlook, Teams, Copilot and every other site are blocked.
 - **No pictures from the internet:** none in Google Docs, and no image search in Word.
-- **Paper look and focus mode:** Docs and Word in grayscale, like e-ink, with Haint Blue wherever the app uses color, on a warm screen; Writer gets plain gray icons and Haint Blue highlights. Focus mode puts the menus and toolbars away: Docs opens in its own minimal editor, Word's ribbon and header are hidden, Writer shows just the page and its menu, and a little ghost at the bottom right brings them back (in Writer, View › Toolbars). Both are on from the start; the welcome steps ask about focus mode, and the panel switches between the Paper and Color looks (⌘⌥E too). Your documents keep their own fonts.
+- **Paper look and focus mode:** Docs and Word in grayscale, like e-ink, with Haint Blue wherever the app uses color, on a warm screen; Writer gets plain gray icons and Haint Blue highlights. Focus mode puts the menus and toolbars away: Docs opens in its own minimal editor, Word's ribbon and header are hidden, Writer shows just the page and its menu, and a little ghost at the bottom right (on Docs' and Word's home pages too) brings them back; hover over it for its name (in Writer, View › Toolbars). Both are on from the start; the welcome steps ask about focus mode, and the panel switches between the Paper and Color looks (⌘⌥E too). Your documents keep their own fonts.
 - **A small panel** (⌘⌥W, or click the top bar):
   - Wi-Fi, including public Wi-Fi login pages
   - Bluetooth keyboards, mice and trackpads
   - trackpad speed, scroll direction and tap to click
   - which app opens at power-on, and a list of pages the lock refused
   - updates (one click, when you choose), the optional keyholder lock and a health check
-  - copying Writer's documents to a USB stick
+  - copying your offline documents (Writer's) to a USB stick
   - time zone
   - a list of shortcuts
   - Restart and Shut down
@@ -95,7 +95,9 @@ Haint Blue is a Debian package (`carrel_<version>_all.deb`) plus a small setup s
 - `package/usr/lib/carrel/apps/` describes each writing app: its start page, the sites it may open, and its picture servers.
 - `tools/build-deb.sh` builds the package.
 - `tests/static.sh` checks the scripts, the screen config (with sway's own checker), the service files and the settings writer.
-- `tests/vm-test.sh` boots real Debian 13 virtual machines, installs Haint Blue, reboots, and checks the machine comes up as Haint Blue. It runs both a fresh install and an update from the older script version, and films startup.
+- `tests/vm-test.sh` boots real Debian 13 virtual machines, installs Haint Blue, reboots, and checks the machine comes up as Haint Blue. It runs both a fresh install and an update from the older script version.
+- `tests/iso-test.sh` installs from the installer image the way a Mac does (UEFI), and films a normal start at about 30 frames a second (`tests/boot-film.py`): every frame from the boot menu's picture to the app must be the logo screen.
+- Haint Blue runs its own build of Debian's sway with one patch (`tools/sway/startup-background.patch`, built by `tools/build-sway.sh`): sway shows the boot screen's picture from its very first frame instead of black, so the screen doesn't change as it takes over.
 - `tools/build-iso.sh` builds the installer image (the official Debian 13 netinst image plus every package Haint Blue needs, for installing with no internet), `tools/build-macapp.sh` the Mac app, and `tools/build-sources.sh` the complete source code of everything on the image.
 - GitHub Actions runs all of this on every change. Versions that pass are published as releases with the package and `carrel-setup.sh` (which installs it), and the complete source code of that version's installer image is attached to the same release. Work in progress on a `test/...` branch is published as a pre-release, for trying on a real Mac. The one-click installer files go to the download service behind haintblue.app.
 

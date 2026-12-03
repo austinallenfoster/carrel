@@ -86,6 +86,10 @@ wait_off() {   # seconds, shot prefix; screenshots every minute while it runs
   local limit=$1 start=$SECONDS n=0
   while running; do
     if (( SECONDS - start >= limit )); then return 1; fi
+    # The install failed: its screen waits for an answer, so stop waiting (a minute for the log).
+    if [[ $2 == 4-install ]] && grep -aq 'carrel: Haint Blue install failed' "$OUT/serial-install.log" 2>/dev/null; then
+      sleep 60; return 1
+    fi
     sleep 20
     if (( (SECONDS - start) / 60 > n )); then n=$(( (SECONDS - start) / 60 )); shot "$2-$(printf %02d "$n")min"; fi
   done
@@ -129,7 +133,12 @@ done
 if [[ -z $blue ]]; then pass "Paper the whole way from the boot menu into the install (no installer screen)"
 else warn "The installer's own screen showed through:$blue"; grep -a "carrel-screen:" "$OUT/serial-install.log" | tr -d "\r" | head -n 20 | while read -r l; do log "  $l"; done; fi
 if wait_off 2100 "4-install"; then pass "Installer finished and restarted (no network at all)"; else
-  shot "4-install-stuck"; flunk "Installer didn't finish in 35 minutes"; mon quit; sleep 2; fi
+  shot "4-install-stuck"
+  if grep -aq 'carrel: Haint Blue install failed' "$OUT/serial-install.log"; then
+    flunk "Haint Blue's install failed; the end of its log:"
+    grep -a 'carrel:   ' "$OUT/serial-install.log" | tr -d '\r' | while IFS= read -r l; do log "  ${l#carrel:   }"; done
+  else flunk "Installer didn't finish in 35 minutes"; fi
+  mon quit; sleep 2; fi
 grep -a 'carrel:' "$OUT/serial-install.log" | tr -d '\r' > "$OUT/installer-carrel-serial.txt" || true
 if grep -aq 'carrel: install screen off' "$OUT/serial-install.log"; then
   flunk "The install screen came off during the install: $(grep -a 'carrel: install screen off' "$OUT/serial-install.log" | tr -d '\r' | tail -n 1)"

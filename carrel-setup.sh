@@ -174,8 +174,9 @@ EOF
   say "4/4  Finishing"
   /usr/sbin/carrel finish
   # Keep this version and the one before it, for `carrel rollback`.
-  ls -1 "$CACHE"/carrel_*_all.deb 2>/dev/null | sort -V | head -n -2 | xargs -r rm -f
-  ls -1 "$CACHE"/sway-haint-blue_*_amd64.deb 2>/dev/null | sort -V | head -n -2 | xargs -r rm -f
+  # (An install from the image has no sway download here: nothing to tidy, and not an error.)
+  ls -1 "$CACHE"/carrel_*_all.deb 2>/dev/null | sort -V | head -n -2 | xargs -r rm -f || true
+  ls -1 "$CACHE"/sway-haint-blue_*_amd64.deb 2>/dev/null | sort -V | head -n -2 | xargs -r rm -f || true
 
   say "Done."
   if is_locked; then

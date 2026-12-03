@@ -357,7 +357,11 @@ check_running() {
   log "Checking the running machine"
   # Haint Blue's own sway (the startup picture from its first frame), kept by the apt pin.
   local sv; sv=$(vm "dpkg-query -W -f='\${Version}' sway" 2>/dev/null)
-  if [[ $sv == *+carrel* ]] && vm "apt-cache policy sway" | grep -q "1001"; then pass "Haint Blue's sway installed and kept ($sv)"; else flunk "Not Haint Blue's sway ($sv)"; fi
+  local pol; pol=$(vm "apt-cache policy sway" 2>/dev/null)
+  echo "$pol" > "$OUT/sway-policy.txt"
+  if [[ $sv == *+carrel* ]] && grep -q "Candidate: $sv" <<<"$pol" && ! vm "sudo apt-get -s -o Debug::NoLocking=1 upgrade" | grep -q '^Inst sway '; then
+    pass "Haint Blue's sway installed, and apt keeps it ($sv)"
+  else flunk "Haint Blue's sway not kept ($sv; see sway-policy.txt)"; fi
   if vm "sudo cat /proc/\$(pgrep -u writer -x sway | head -n 1)/environ" | tr '\0' '\n' | grep -q '^SWAY_STARTUP_BACKGROUND=/boot/grub/carrel/menu.png'; then
     pass "Sway starts with the boot screen's picture"; else flunk "Sway started without the startup picture"; fi
   # The top bar is dark (#1c1b19); look at the screen's top-left corner.
