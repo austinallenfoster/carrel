@@ -1,0 +1,62 @@
+05:22:58  Installing (usb), no network
+05:25:07  PASS Install screen up from the installer's first moments
+05:25:07  PASS Haint Blue's install screen came up (the erase question on paper)
+05:27:10  PASS Paper the whole way from the boot menu into the install (no installer screen)
+06:02:30  FAIL Installer didn't finish in 35 minutes
+06:02:32  FAIL The install screen came off during the install: carrel: install screen off: Haint Blue's install failed
+carrel: cmdline: BOOT_IMAGE=/install.amd/vmlinuz auto=true priority=critical preseed/file=/cdrom/preseed.cfg carrel/mode=usb locale=en_US.UTF-8 keyboard-configuration/xkb-keymap=us netcfg/enable=false hostname=carrel domain= quiet loglevel=1 vt.default_red=29,58,47,138,233,90,90,246,201,120,47,138,90,90,90,255 vt.default_grn=28,56,93,133,229,86,86,244,196,60,93,133,86,86,86,255 vt.default_blu=26,51,80,123,220,78,78,239,184,50,80,123,78,78,78,255 ---
+carrel: install screen on (from the start): 1280x800, 32 bits per pixel, scale 1, virtio_gpudrmfb [1.2s]
+carrel: Erase confirmed
+carrel: mode=usb cdrom=/dev/sdb1 (sdb) hd-media= ()
+carrel: mounts: rootfs /;tmpfs /run;proc /proc;sysfs /sys;devtmpfs /dev;devpts /dev/pts;/dev/sdb1 /cdrom;
+carrel: candidate /dev/sda: 20 GB QEMU HARDDISK
+carrel: installing on /dev/sda (of 1 candidates)
+carrel: installing Haint Blue into the new system
+carrel: Haint Blue install failed (see /var/log/carrel-install.log)
+carrel:   Setting up gir1.2-soup-3.0:amd64 (3.6.5-3) ...
+carrel:   Setting up gstreamer1.0-plugins-good:amd64 (1.26.2-1+deb13u2) ...
+carrel:   Setting up libwebkit2gtk-4.1-0:amd64 (2.52.6-1~deb13u1) ...
+carrel:   Setting up gir1.2-webkit2-4.1:amd64 (2.52.6-1~deb13u1) ...
+carrel:   Setting up carrel (1.28) ...
+carrel:   Running in chroot, ignoring command 'daemon-reload'
+carrel:   Created symlink '/etc/systemd/system/default.target' → '/usr/lib/systemd/system/graphical.target'.
+carrel:   Processing triggers for libc-bin (2.41-12+deb13u5) ...
+carrel:   Processing triggers for systemd (257.13-1~deb13u1) ...
+carrel:   Processing triggers for libreoffice-common (4:25.2.3-2+deb13u9) ...
+carrel:   Processing triggers for udev (257.13-1~deb13u1) ...
+carrel:   Processing triggers for procps (2:4.0.4-9) ...
+carrel:   Processing triggers for ca-certificates (20250419+deb13u1) ...
+carrel:   Updating certificates in /etc/ssl/certs...
+carrel:   0 added, 0 removed; done.
+carrel:   Running hooks in /etc/ca-certificates/update.d...
+carrel:   done.
+carrel:   Processing triggers for dictionaries-common (1.30.10) ...
+carrel:   Processing triggers for initramfs-tools (0.148.4) ...
+carrel:   update-initramfs: Generating /boot/initrd.img-6.12.117+deb13-amd64
+carrel:   W: plymouth: The plugin label-pango.so is missing, the selected theme might not work as expected.
+carrel:   W: plymouth: You might want to install the plymouth-themes package to fix this.
+carrel:   
+carrel:   [1m==> 4/4  Finishing[0m
+carrel:     [32m✓[0m Kernel updates held back so they can't break Wi-Fi (keyholder: sudo carrel update-kernel)
+carrel: install screen off: Haint Blue's install failed
+label: gpt
+label-id: A1ADE712-3D20-48BC-AD3C-DB77950A96F2
+device: /home/runner/work/haint-blue/haint-blue/iso-work/usb/disk.raw
+unit: sectors
+first-lba: 34
+last-lba: 41943006
+sector-size: 512
+
+/home/runner/work/haint-blue/haint-blue/iso-work/usb/disk.raw1 : start=        2048, size=     1048576, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=7760A0BE-8BFB-4229-BFF2-718E7C821016
+/home/runner/work/haint-blue/haint-blue/iso-work/usb/disk.raw2 : start=     1050624, size=    40890368, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=EC6E3171-411C-4924-851E-0DCCA30875DF
+06:02:32  PASS macOS partitions gone
+06:02:32  PASS New layout: one EFI partition and Haint Blue's system partition
+06:02:59  PASS Haint Blue 1.28 installed
+06:02:59  PASS No Broadcom driver without a Broadcom Wi-Fi chip
+06:02:59  PASS Kernel updates held
+06:02:59  PASS Debian's online sources set up for later updates
+06:02:59  PASS Package folders cleaned up
+06:02:59  PASS Keyholder account 'keeper' set up
+06:02:59  PASS Open-source notices on the machine
+06:02:59  First start
+06:03:34  PASS Paper power-on and startup screens (5 of 24 early screenshots)

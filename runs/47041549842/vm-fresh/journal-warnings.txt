@@ -1,0 +1,7 @@
+Dec 02 23:22:52 carrel-test kernel: acpi PNP0A03:00: fail to add MMCONFIG information, can't access extended configuration space under this bridge
+Dec 02 23:22:52 carrel-test systemd-ssh-generator[266]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+Dec 02 23:22:52 carrel-test (sd-exec-[256]: /usr/lib/systemd/system-generators/systemd-ssh-generator failed with exit status 1.
+Dec 02 23:27:17 carrel-test (uetoothd)[8052]: bluetooth.service: ConfigurationDirectory 'bluetooth' already exists but the mode is different. (File system: 755 ConfigurationDirectoryMode: 555)
+Dec 02 23:28:38 carrel-test kernel: kauditd_printk_skb: 102 callbacks suppressed
+Dec 02 23:29:27 carrel-test kernel: sd 2:0:0:0: Power-on or device reset occurred
+Dec 02 23:30:04 carrel-test kernel: device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
