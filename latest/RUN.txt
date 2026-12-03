@@ -1,4 +1,4 @@
-run 47143029029
+run 47147492807
 ref test/next
-commit fd066bf1dbe18a2a73b484fa1680b4fac6fb29d5
-result vm failure, installer image success
+commit f6ec95eb3b1dcf9d899a926ead1270be046f4955
+result vm failure, installer image cancelled

@@ -1,0 +1,37 @@
+Haint Blue 1.31 · Ubuntu 24.04 PC v2 (i440FX + PIIX, arch_caps fix, 1996) · kernel 6.12.118+deb13-amd64 · virtio-pci
+Start settings:
+   ro console=tty0 console=ttyS0,115200 earlyprintk=ttyS0,115200 consoleblank=0 vt.default_red=246,178,47,138,60,110,50,29,138,200,60,160,70,130,60,29 vt.default_
+  grn=244,58,93,110,80,70,100,28,133,70,120,130,95,85,115,28 vt.default_blu=239,48,80,50,110,100,110,26,123,55,100,60,130,120,125,26 quiet splash fbcon=map:9 logl
+  evel=1 systemd.show_status=false rd.systemd.show_status=false rd.udev.log_level=0 udev.log_level=0 vt.global_cursor_default=0 plymouth.nolog mem_sleep_default=s
+  2idle
+Text console: Console: colour dummy device 80x25;
+Startup disk: (not a Mac, or not run)
+Seconds from power-on (this start):
+  1.96 kernel: fb0: VESA VGA frame buffer device
+  1.97 kernel: virtio-pci 0000:00:03.0: [drm] fb0: virtio_gpudrmfb frame buffer device
+  2.17 systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
+  3.68 systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+  3.77 systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
+  3.80 systemd[1]: Started greetd.service - Greeter daemon.
+  3.86 greetd[766]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
+  3.95 (systemd)[784]: pam_unix(systemd-user:session): session opened for user writer(uid=1001) by writer(uid=0)
+  5.49 carrel-start[880]: Startup logo lifted
+  6.35 systemd[1]: carrel-splash-done.service: Deactivated successfully.
+  6.35 systemd[1]: Startup finished in 1.505s (kernel) + 4.851s (userspace) = 6.356s.
+  159.38 sudo[5344]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  160.04 carrel-start[5399]: Startup logo lifted
+  162.10 sudo[5736]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  233.88 sudo[6775]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  235.14 sudo[6946]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  240.19 sudo[7065]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  242.41 sudo[7277]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+Sway and the screen (recorded start):
+  445.69 00:00:00.096 [DEBUG] Current CRTC: 36
+  445.69 00:00:00.096 [INFO] 1280x800 @ 74.994 Hz (preferred)
+  445.69 00:00:00.097 [DEBUG] Connector Virtual-1 (connected, needs CRTC): CRTC 36 (no change)
+  445.69 00:00:00.097 [INFO] connector Virtual-1: Requesting modeset
+  445.69 00:00:00.097 [DEBUG] mode: 1280x800@74994mHz (preferred)
+  445.69 00:00:00.103 [INFO] Startup background: /boot/grub/carrel/menu.png
+  445.69 00:00:00.103 [INFO] Startup cover: up to 90 seconds
+  449.21 00:00:03.622 [INFO] Startup cover lifted (startup_cover off)
+The graphics driver (recorded start):

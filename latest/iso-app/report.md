@@ -1,4 +1,4 @@
-## Installer image test: app (2026-12-03 16:05Z, carrel-os-1.31.iso)
+## Installer image test: app (2026-12-03 16:26Z, carrel-os-1.31.iso)
 
 - ✅ Install screen up from the installer's first moments
 - ✅ Haint Blue's install screen came up (the erase question on paper)
