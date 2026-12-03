@@ -1,4 +1,4 @@
-## Installer image test: app (2026-12-03 07:27Z, carrel-os-1.28.iso)
+## Installer image test: app (2026-12-03 14:05Z, carrel-os-1.29.iso)
 
 - ✅ Install screen up from the installer's first moments
 - ✅ Haint Blue's install screen came up (the erase question on paper)
@@ -8,7 +8,7 @@
 - ✅ macOS partitions gone
 - ✅ New layout: one EFI partition and Haint Blue's system partition
 - ✅ Installer partition kept through the install
-- ✅ Haint Blue 1.28 installed
+- ✅ Haint Blue 1.29 installed
 - ✅ No Broadcom driver without a Broadcom Wi-Fi chip
 - ✅ Kernel updates held
 - ✅ Debian's online sources set up for later updates

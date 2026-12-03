@@ -1,10 +1,12 @@
-Dec 03 07:20:58 carrel-test kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
-Dec 03 07:20:58 carrel-test kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
-Dec 03 07:20:58 carrel-test kernel: amd_pstate: The CPPC feature is supported but currently disabled by the BIOS.
+Dec 03 13:56:24 carrel-test kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
+Dec 03 13:56:24 carrel-test kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
+Dec 03 13:56:24 carrel-test kernel: amd_pstate: The CPPC feature is supported but currently disabled by the BIOS.
                                     Please enable it if your BIOS has the CPPC option.
-Dec 03 07:20:58 carrel-test kernel: amd_pstate: the _CPC object is not present in SBIOS or ACPI disabled
-Dec 03 07:20:58 carrel-test systemd-ssh-generator[270]: Failed to query local AF_VSOCK CID: Cannot assign requested address
-Dec 03 07:20:58 carrel-test (sd-exec-[260]: /usr/lib/systemd/system-generators/systemd-ssh-generator failed with exit status 1.
-Dec 03 07:25:27 carrel-test (uetoothd)[7916]: bluetooth.service: ConfigurationDirectory 'bluetooth' already exists but the mode is different. (File system: 755 ConfigurationDirectoryMode: 555)
-Dec 03 07:26:56 carrel-test kernel: kauditd_printk_skb: 102 callbacks suppressed
-Dec 03 07:27:46 carrel-test kernel: sd 2:0:0:0: Power-on or device reset occurred
+Dec 03 13:56:24 carrel-test kernel: amd_pstate: the _CPC object is not present in SBIOS or ACPI disabled
+Dec 03 13:56:24 carrel-test systemd-ssh-generator[267]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+Dec 03 13:56:24 carrel-test (sd-exec-[257]: /usr/lib/systemd/system-generators/systemd-ssh-generator failed with exit status 1.
+Dec 03 14:00:14 carrel-test systemd-ssh-generator[7353]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+Dec 03 14:00:14 carrel-test (sd-exec-[7339]: /usr/lib/systemd/system-generators/systemd-ssh-generator failed with exit status 1.
+Dec 03 14:00:44 carrel-test (uetoothd)[8823]: bluetooth.service: ConfigurationDirectory 'bluetooth' already exists but the mode is different. (File system: 755 ConfigurationDirectoryMode: 555)
+Dec 03 14:02:21 carrel-test kernel: kauditd_printk_skb: 102 callbacks suppressed
+Dec 03 14:03:10 carrel-test kernel: sd 2:0:0:0: Power-on or device reset occurred

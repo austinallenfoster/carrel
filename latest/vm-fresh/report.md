@@ -1,16 +1,18 @@
-## VM test: fresh (2026-12-03 07:14Z, package carrel_1.28_all.deb)
+## VM test: fresh (2026-12-03 13:50Z, package carrel_1.29_all.deb)
 
 - ✅ Debian 13 machine up
-- ✅ Haint Blue 1.28 package installed
+- ✅ Haint Blue 1.29 package installed
 - ✅ Broadcom Wi-Fi driver installed (kept) and built, on a Mac with a Broadcom chip
 - ✅ Without a Broadcom chip, no Broadcom driver (this test machine)
 - ✅ Startup stays on paper after the boot screen (no dark moment caught)
 - ✅ First start asks which app to open (panel showing)
 - ✅ Chose Docs for power-on
 - ✅ Paper look on the sign-in page (0 red pixels)
-- ✅ Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.28)
+- ✅ Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.29)
 - ✅ Sway starts with the boot screen's picture
 - ✅ Sway's startup cover is there to lift
+- ✅ carrel boot-report shows the startup's steps
+- ✅ A notice floats on top without taking the keyboard
 - ✅ Top bar visible on screen
 - ✅ Quill at the top left of the bar
 - ✅ Trackpad settings saved from the panel
@@ -38,7 +40,7 @@
 - ✅ Paper-and-ink text console
 - ✅ Kernel updates held
 - ✅ writer has no admin rights
-- ✅ carrel version reports 1.28
+- ✅ carrel version reports 1.29
 - ✅ Browser can use Bluetooth (phone passkeys)
 - ✅ Google's passkey pages allowed
 - ✅ Cmd+Tab's switch opens Word on its own screen

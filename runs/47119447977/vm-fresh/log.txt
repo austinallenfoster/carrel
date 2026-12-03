@@ -1,0 +1,89 @@
+13:50:10  Downloading the Debian 13 image
+13:50:18  Starting the virtual machine
+13:50:38  ssh ready after 20s
+13:50:39  PASS Debian 13 machine up
+13:50:39  Installing the Haint Blue package with the setup script
+13:51:55  PASS Haint Blue 1.29 package installed
+13:51:56  PASS Broadcom Wi-Fi driver installed (kept) and built, on a Mac with a Broadcom chip
+13:51:56  PASS Without a Broadcom chip, no Broadcom driver (this test machine)
+13:51:56  Handing the VM's network to NetworkManager, as on a laptop
+13:51:56  Rebooting; filming startup
+13:53:16  PASS Startup stays on paper after the boot screen (no dark moment caught)
+13:53:17  ssh ready after 1s
+13:54:47  Answering the first-start question
+13:54:48  PASS First start asks which app to open (panel showing)
+13:54:48  PASS Chose Docs for power-on
+13:56:01  PASS Paper look on the sign-in page (0 red pixels)
+13:56:01  Checking the running machine
+13:56:02  PASS Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.29)
+13:56:02  PASS Sway starts with the boot screen's picture
+13:56:02  PASS Sway's startup cover is there to lift
+13:56:03  PASS carrel boot-report shows the startup's steps
+13:56:08  PASS A notice floats on top without taking the keyboard
+13:56:09  PASS Top bar visible on screen
+13:56:09  PASS Quill at the top left of the bar
+13:56:09  PASS Trackpad settings saved from the panel
+13:56:09  PASS greetd running
+13:56:09  PASS carrel-panel running
+13:56:10  PASS NetworkManager running
+13:56:10  PASS No failed services
+13:56:10  PASS Startup finished
+13:56:10  PASS Haint Blue screen (sway) running as writer
+13:56:10  PASS Docs (Chromium app window) running
+13:56:11  PASS Docs window on screen
+13:56:11  PASS Top bar showing
+13:56:14  PASS Top bar: app icons (Docs bright), Wi-Fi and the time
+13:56:15  PASS Paper-mode add-on installed in the browser
+13:56:15  PASS No sway error bar
+13:56:15  PASS Panel answers on 127.0.0.1:8099
+13:56:15  PASS Paper-mode add-on served
+13:56:15  PASS Paper look and focus mode on from the start
+13:56:15  PASS Browser lock in place
+13:56:16  PASS Internet pictures blocked
+13:56:16  PASS Boot screen set up
+13:56:16  PASS Maintenance entry in boot menu
+13:56:16  PASS Boot menu: 'Start Haint Blue' (no Debian entries)
+13:56:17  PASS Paper power-on screen set up (1280x800)
+13:56:17  PASS Paper-and-ink text console
+13:56:17  PASS Kernel updates held
+13:56:17  PASS writer has no admin rights
+13:56:17  PASS carrel version reports 1.29
+13:56:23  PASS Browser can use Bluetooth (phone passkeys)
+13:56:23  PASS Google's passkey pages allowed
+13:56:23  Switching to Word
+13:57:40  PASS Cmd+Tab's switch opens Word on its own screen
+13:57:40  PASS Word's screen is showing
+13:57:40  PASS Docs still open behind it
+13:57:40  PASS Word runs in its own browser profile
+13:57:40  PASS Look add-on 1.7 installed for Word
+13:57:41  Blocked on the way to Word's sign-in: 
+13:57:56  PASS Blocked-sites log records refused pages
+13:57:57  PASS Cmd+Tab bound to the app switcher
+13:57:57  PASS Bing image search blocked
+13:58:01  Opening Writer
+13:58:02  PASS Writer is one of the apps (local)
+13:58:48  PASS Writer opens on its own screen
+13:58:48  PASS No LibreOffice start screen
+13:58:49  PASS Writer runs without network (a network space of its own)
+13:58:49  PASS Writer's network space is empty
+13:58:49  PASS Only LibreOffice Writer installed (no Calc, Impress, Draw, Base, Math)
+13:58:49  PASS Writing folder with Backups
+13:58:50  PASS Writer set up for the paper look and focus mode
+13:58:50  PASS Macros and add-ons switched off for Writer
+13:58:56  PASS Panel finds the USB stick
+13:58:59  PASS Writer's documents copied to the USB stick (read back from the stick)
+13:59:00  PASS USB stick let go after the copy
+13:59:13  PASS Panel from the ghost opens at the left, under the bar
+13:59:25  PASS Panel from the wifi opens at the right, under the bar
+13:59:28  PASS Time zone set from the panel
+13:59:28  PASS Health check runs from the panel
+13:59:28  Locking from the panel
+13:59:28  PASS Panel refuses an empty keyholder password
+13:59:29  PASS Keyholder lock set from the panel
+13:59:29  PASS Panel won't lock twice
+13:59:29  PASS Normal boot stays password-free after locking
+13:59:29  Updating from the panel
+13:59:30  PASS Updates tab finds a newer Haint Blue
+13:59:30  PASS Update started with one click, no password ("locked": true)
+13:59:34  PASS Update ran from the panel and finished
+13:59:34  Done (passed)

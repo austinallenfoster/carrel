@@ -249,7 +249,7 @@
               "sticky": false,
               "floating": "auto_off",
               "scratchpad_state": "none",
-              "pid": 5451,
+              "pid": 5456,
               "app_id": "chrome-docs.google.com__document_u_0_-Default",
               "visible": false,
               "max_render_time": 0,
@@ -275,7 +275,7 @@
           "representation": "H[chrome-docs.google.com__document_u_0_-Default]"
         },
         {
-          "id": 8,
+          "id": 9,
           "type": "workspace",
           "orientation": "horizontal",
           "percent": null,
@@ -313,7 +313,7 @@
           "window": null,
           "nodes": [
             {
-              "id": 9,
+              "id": 10,
               "type": "con",
               "orientation": "none",
               "percent": 1.0,
@@ -356,7 +356,7 @@
               "sticky": false,
               "floating": "auto_off",
               "scratchpad_state": "none",
-              "pid": 7642,
+              "pid": 7896,
               "app_id": "chrome-word.cloud.microsoft__-Default",
               "visible": false,
               "max_render_time": 0,
@@ -371,7 +371,7 @@
           ],
           "floating_nodes": [],
           "focus": [
-            9
+            10
           ],
           "fullscreen_mode": 1,
           "sticky": false,
@@ -382,7 +382,7 @@
           "representation": "H[chrome-word.cloud.microsoft__-Default]"
         },
         {
-          "id": 11,
+          "id": 12,
           "type": "workspace",
           "orientation": "horizontal",
           "percent": null,
@@ -420,7 +420,7 @@
           "window": null,
           "nodes": [
             {
-              "id": 13,
+              "id": 14,
               "type": "con",
               "orientation": "none",
               "percent": 1.0,
@@ -458,7 +458,7 @@
               "window": null,
               "nodes": [
                 {
-                  "id": 12,
+                  "id": 13,
                   "type": "con",
                   "orientation": "none",
                   "percent": 1.0,
@@ -501,7 +501,7 @@
                   "sticky": false,
                   "floating": "auto_off",
                   "scratchpad_state": "none",
-                  "pid": 9902,
+                  "pid": 10213,
                   "app_id": "libreoffice-writer",
                   "visible": true,
                   "max_render_time": 0,
@@ -516,7 +516,7 @@
               ],
               "floating_nodes": [],
               "focus": [
-                12
+                13
               ],
               "fullscreen_mode": 0,
               "sticky": false,
@@ -526,7 +526,7 @@
           ],
           "floating_nodes": [],
           "focus": [
-            13
+            14
           ],
           "fullscreen_mode": 1,
           "sticky": false,
@@ -539,9 +539,9 @@
       ],
       "floating_nodes": [],
       "focus": [
-        11,
+        12,
         6,
-        8
+        9
       ],
       "fullscreen_mode": 0,
       "sticky": false,
