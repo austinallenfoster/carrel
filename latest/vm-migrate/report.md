@@ -1,17 +1,18 @@
-## VM test: migrate (2026-12-03 16:35Z, package carrel_1.31_all.deb)
+## VM test: migrate (2026-12-03 17:07Z, package carrel_1.32_all.deb)
 
 - ✅ Debian 13 machine up
 - ✅ Haint Blue 1.4 installed
 - ✅ Startup stays on paper after the boot screen (no dark moment caught)
 - ✅ 1.4 running before the update
 - ✅ Keyholder lock set
-- ✅ Haint Blue 1.31 package installed
+- ✅ Haint Blue 1.32 package installed
 - ✅ Broadcom's driver (installed everywhere by 1.4) removed: no Broadcom chip here
 - ✅ Startup stays on paper after the boot screen (no dark moment caught)
 - ✅ First start asks which app to open (panel showing)
 - ✅ Chose Docs for power-on
 - ✅ Paper look on the sign-in page (0 red pixels)
-- ✅ Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.31)
+- ✅ Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.32)
+- ✅ Haint Blue's wlroots installed, and apt keeps it (0.18.2-3+carrel1.32)
 - ✅ Sway starts with the boot screen's picture
 - ✅ Sway's startup cover is there to lift
 - ✅ carrel boot-report shows the startup's steps
@@ -44,7 +45,7 @@
 - ✅ Paper-and-ink text console
 - ✅ Kernel updates held
 - ✅ writer has no admin rights
-- ✅ carrel version reports 1.31
+- ✅ carrel version reports 1.32
 - ✅ Browser can use Bluetooth (phone passkeys)
 - ✅ Google's passkey pages allowed
 - ✅ Cmd+Tab's switch opens Word on its own screen

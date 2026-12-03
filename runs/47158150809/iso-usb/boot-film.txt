@@ -1,0 +1,4 @@
+1271 frames in 26.62 s (47.7 a second)
+  paper       0.02s –   11.58s  (529 frames)
+  app        11.60s –   26.62s  (742 frames)
+RESULT: the logo screen from its first frame until the app

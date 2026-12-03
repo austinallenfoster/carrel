@@ -1,0 +1,52 @@
+{
+  "id": "bar-0",
+  "mode": "dock",
+  "hidden_state": "hide",
+  "position": "top",
+  "status_command": "\/usr\/bin\/python3 -I \/usr\/lib\/carrel\/bin\/carrel-status",
+  "font": "DejaVu Sans 10",
+  "gaps": {
+    "top": 0,
+    "right": 0,
+    "bottom": 0,
+    "left": 0
+  },
+  "bar_height": 22,
+  "status_padding": 1,
+  "status_edge_padding": 10,
+  "wrap_scroll": false,
+  "workspace_buttons": false,
+  "strip_workspace_numbers": false,
+  "strip_workspace_name": false,
+  "workspace_min_width": 0,
+  "binding_mode_indicator": false,
+  "verbose": false,
+  "pango_markup": true,
+  "colors": {
+    "background": "#1c1b19ff",
+    "statusline": "#ece8dfff",
+    "separator": "#1c1b19ff",
+    "focused_background": "#1c1b19ff",
+    "focused_statusline": "#ece8dfff",
+    "focused_separator": "#1c1b19ff",
+    "focused_workspace_border": "#4c7899ff",
+    "focused_workspace_bg": "#285577ff",
+    "focused_workspace_text": "#ffffffff",
+    "inactive_workspace_border": "#333333ff",
+    "inactive_workspace_bg": "#222222ff",
+    "inactive_workspace_text": "#888888ff",
+    "active_workspace_border": "#333333ff",
+    "active_workspace_bg": "#5f676aff",
+    "active_workspace_text": "#ffffffff",
+    "urgent_workspace_border": "#2f343aff",
+    "urgent_workspace_bg": "#900000ff",
+    "urgent_workspace_text": "#ffffffff",
+    "binding_mode_border": "#2f343aff",
+    "binding_mode_bg": "#900000ff",
+    "binding_mode_text": "#ffffffff"
+  },
+  "tray_outputs": [
+    "none"
+  ],
+  "tray_padding": 2
+}
