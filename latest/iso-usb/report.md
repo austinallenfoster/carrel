@@ -1,4 +1,4 @@
-## Installer image test: usb (2026-12-03 07:03Z, carrel-os-1.28.iso)
+## Installer image test: usb (2026-12-03 07:31Z, carrel-os-1.28.iso)
 
 - ✅ Install screen up from the installer's first moments
 - ✅ Haint Blue's install screen came up (the erase question on paper)
@@ -19,6 +19,6 @@
 - ✅ No Haint Blue service failed on first start
 - ✅ Esc at power-on shows Haint Blue's boot menu
 - ✅ Start Haint Blue from the boot menu works
-- ❌ Startup leaves the logo screen before the app: RESULT: 6 frames between the logo and the app weren't the logo screen: 12.11s other, 12.15s other, 12.19s other, 12.22s other, 12.26s other, 12.29s other
+- ✅ Startup stays on the logo screen until the app (1204 frames filmed)
 
-**RESULT: FAILED**
+**RESULT: PASSED**

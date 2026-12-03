@@ -1,0 +1,4 @@
+run 47055907028
+ref test/next
+commit eb68e853f4bd543acdcce2961120b684a6b94c68
+result vm success, installer image success

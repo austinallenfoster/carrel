@@ -2,7 +2,7 @@
 [1m==> 1/4  Turning on Debian's software sources (with non-free, for the MacBook Wi-Fi driver)[0m
 
 [1m==> 2/4  Getting Haint Blue 1.28[0m
-  [32m✓[0m Haint Blue 1.28 package (fingerprint 67c6c9864c9c)
+  [32m✓[0m Haint Blue 1.28 package (fingerprint 1ac82549b9fa)
 
 [1m==> 3/4  Installing (10-20 minutes the first time; the Wi-Fi driver gets compiled)[0m
 Hit:1 http://deb.debian.org/debian trixie InRelease
@@ -69,16 +69,16 @@ The following packages will be upgraded:
 1 upgraded, 70 newly installed, 0 to remove and 0 not upgraded.
 Need to get 105 MB/105 MB of archives.
 After this operation, 337 MB of additional disk space will be used.
-Get:1 /var/cache/carrel/sway-haint-blue_1.28_amd64.deb sway amd64 1.10.1-2+carrel1.28 [331 kB]
+Get:1 /var/cache/carrel/sway-haint-blue_1.28_amd64.deb sway amd64 1.10.1-2+carrel1.28 [332 kB]
 Get:2 /var/cache/carrel/carrel_1.28_all.deb carrel all 1.28 [133 kB]
 Get:3 http://security.debian.org/debian-security trixie-security/main amd64 fonts-opensymbol all 4:102.12+LibO26.8.3.1-0+deb13u1 [136 kB]
 Get:4 http://deb.debian.org/debian trixie/main amd64 liblangtag-common all 0.6.7-1 [191 kB]
-Get:5 http://security.debian.org/debian-security trixie-security/main amd64 libreoffice-style-colibre all 4:26.8.3.1-0+deb13u1 [7372 kB]
-Get:6 http://deb.debian.org/debian trixie/main amd64 liblangtag1 amd64 0.6.7-1+b2 [51.2 kB]
-Get:7 http://deb.debian.org/debian trixie/main amd64 libnumbertext-data all 1.0.11-4 [70.4 kB]
-Get:8 http://deb.debian.org/debian trixie/main amd64 libargon2-1 amd64 0~20190702+dfsg-4+b2 [21.4 kB]
-Get:9 http://deb.debian.org/debian trixie/main amd64 libboost-iostreams1.83.0 amd64 1.83.0-4.2 [254 kB]
-Get:10 http://deb.debian.org/debian trixie/main amd64 libboost-thread1.83.0 amd64 1.83.0-4.2 [270 kB]
+Get:5 http://deb.debian.org/debian trixie/main amd64 liblangtag1 amd64 0.6.7-1+b2 [51.2 kB]
+Get:6 http://deb.debian.org/debian trixie/main amd64 libnumbertext-data all 1.0.11-4 [70.4 kB]
+Get:7 http://deb.debian.org/debian trixie/main amd64 libargon2-1 amd64 0~20190702+dfsg-4+b2 [21.4 kB]
+Get:8 http://deb.debian.org/debian trixie/main amd64 libboost-iostreams1.83.0 amd64 1.83.0-4.2 [254 kB]
+Get:9 http://deb.debian.org/debian trixie/main amd64 libboost-thread1.83.0 amd64 1.83.0-4.2 [270 kB]
+Get:10 http://security.debian.org/debian-security trixie-security/main amd64 libreoffice-style-colibre all 4:26.8.3.1-0+deb13u1 [7372 kB]
 Get:11 http://deb.debian.org/debian trixie/main amd64 libboost-locale1.83.0 amd64 1.83.0-4.2 [473 kB]
 Get:12 http://deb.debian.org/debian trixie/main amd64 libclucene-core1t64 amd64 2.3.3.4+dfsg-1.2+b1 [512 kB]
 Get:13 http://deb.debian.org/debian trixie/main amd64 libclucene-contribs1t64 amd64 2.3.3.4+dfsg-1.2+b1 [84.4 kB]
@@ -95,23 +95,23 @@ Get:23 http://deb.debian.org/debian trixie/main amd64 gpg amd64 2.4.7-21+deb13u1
 Get:24 http://security.debian.org/debian-security trixie-security/main amd64 libreoffice-uiconfig-common all 4:26.8.3.1-0+deb13u1 [398 kB]
 Get:25 http://security.debian.org/debian-security trixie-security/main amd64 libuno-sal3t64 amd64 4:26.8.3.1-0+deb13u1 [220 kB]
 Get:26 http://deb.debian.org/debian trixie/main amd64 pinentry-curses amd64 1.3.1-2 [86.4 kB]
-Get:27 http://deb.debian.org/debian trixie/main amd64 gpg-agent amd64 2.4.7-21+deb13u1+b5 [271 kB]
-Get:28 http://deb.debian.org/debian trixie/main amd64 gpgsm amd64 2.4.7-21+deb13u1+b5 [276 kB]
-Get:29 http://deb.debian.org/debian trixie/main amd64 gnupg all 2.4.7-21+deb13u1 [417 kB]
-Get:30 http://security.debian.org/debian-security trixie-security/main amd64 libuno-salhelpergcc3-3t64 amd64 4:26.8.3.1-0+deb13u1 [62.7 kB]
-Get:31 http://security.debian.org/debian-security trixie-security/main amd64 libuno-cppu3t64 amd64 4:26.8.3.1-0+deb13u1 [127 kB]
-Get:32 http://deb.debian.org/debian trixie/main amd64 libmythes-1.2-0 amd64 2:1.2.5-1+b2 [10.8 kB]
-Get:33 http://deb.debian.org/debian trixie/main amd64 libnumbertext-1.0-0 amd64 1.0.11-4+b2 [109 kB]
-Get:34 http://security.debian.org/debian-security trixie-security/main amd64 uno-libs-private amd64 4:26.8.3.1-0+deb13u1 [247 kB]
-Get:35 http://deb.debian.org/debian trixie/main amd64 libpoppler147 amd64 25.03.0-5+deb13u4 [2036 kB]
-Get:36 http://security.debian.org/debian-security trixie-security/main amd64 libuno-cppuhelpergcc3-3t64 amd64 4:26.8.3.1-0+deb13u1 [327 kB]
-Get:37 http://security.debian.org/debian-security trixie-security/main amd64 libuno-purpenvhelpergcc3-3t64 amd64 4:26.8.3.1-0+deb13u1 [59.4 kB]
-Get:38 http://security.debian.org/debian-security trixie-security/main amd64 ure amd64 4:26.8.3.1-0+deb13u1 [1267 kB]
-Get:39 http://deb.debian.org/debian trixie/main amd64 libyajl2 amd64 2.1.0-5+b2 [23.3 kB]
-Get:40 http://deb.debian.org/debian trixie/main amd64 libraptor2-0 amd64 2.0.16-6 [177 kB]
-Get:41 http://deb.debian.org/debian trixie/main amd64 libltdl7 amd64 2.5.4-4 [416 kB]
-Get:42 http://deb.debian.org/debian trixie/main amd64 libmhash2 amd64 0.9.9.9-10 [92.4 kB]
-Get:43 http://security.debian.org/debian-security trixie-security/main amd64 libreoffice-common all 4:26.8.3.1-0+deb13u1 [21.7 MB]
+Get:27 http://security.debian.org/debian-security trixie-security/main amd64 libuno-salhelpergcc3-3t64 amd64 4:26.8.3.1-0+deb13u1 [62.7 kB]
+Get:28 http://security.debian.org/debian-security trixie-security/main amd64 libuno-cppu3t64 amd64 4:26.8.3.1-0+deb13u1 [127 kB]
+Get:29 http://deb.debian.org/debian trixie/main amd64 gpg-agent amd64 2.4.7-21+deb13u1+b5 [271 kB]
+Get:30 http://security.debian.org/debian-security trixie-security/main amd64 uno-libs-private amd64 4:26.8.3.1-0+deb13u1 [247 kB]
+Get:31 http://deb.debian.org/debian trixie/main amd64 gpgsm amd64 2.4.7-21+deb13u1+b5 [276 kB]
+Get:32 http://security.debian.org/debian-security trixie-security/main amd64 libuno-cppuhelpergcc3-3t64 amd64 4:26.8.3.1-0+deb13u1 [327 kB]
+Get:33 http://security.debian.org/debian-security trixie-security/main amd64 libuno-purpenvhelpergcc3-3t64 amd64 4:26.8.3.1-0+deb13u1 [59.4 kB]
+Get:34 http://security.debian.org/debian-security trixie-security/main amd64 ure amd64 4:26.8.3.1-0+deb13u1 [1267 kB]
+Get:35 http://deb.debian.org/debian trixie/main amd64 gnupg all 2.4.7-21+deb13u1 [417 kB]
+Get:36 http://deb.debian.org/debian trixie/main amd64 libmythes-1.2-0 amd64 2:1.2.5-1+b2 [10.8 kB]
+Get:37 http://deb.debian.org/debian trixie/main amd64 libnumbertext-1.0-0 amd64 1.0.11-4+b2 [109 kB]
+Get:38 http://security.debian.org/debian-security trixie-security/main amd64 libreoffice-common all 4:26.8.3.1-0+deb13u1 [21.7 MB]
+Get:39 http://deb.debian.org/debian trixie/main amd64 libpoppler147 amd64 25.03.0-5+deb13u4 [2036 kB]
+Get:40 http://deb.debian.org/debian trixie/main amd64 libyajl2 amd64 2.1.0-5+b2 [23.3 kB]
+Get:41 http://deb.debian.org/debian trixie/main amd64 libraptor2-0 amd64 2.0.16-6 [177 kB]
+Get:42 http://deb.debian.org/debian trixie/main amd64 libltdl7 amd64 2.5.4-4 [416 kB]
+Get:43 http://deb.debian.org/debian trixie/main amd64 libmhash2 amd64 0.9.9.9-10 [92.4 kB]
 Get:44 http://deb.debian.org/debian trixie/main amd64 librasqal3t64 amd64 0.9.33-2.1+b2 [191 kB]
 Get:45 http://deb.debian.org/debian trixie/main amd64 librdf0t64 amd64 1.0.17-4+b1 [107 kB]
 Get:46 http://deb.debian.org/debian trixie/main amd64 librevenge-0.0-0 amd64 0.0.5-3+b2 [295 kB]
@@ -127,13 +127,13 @@ Get:55 http://deb.debian.org/debian trixie/main amd64 libmd4c0 amd64 0.5.2-2+b1 
 Get:56 http://deb.debian.org/debian trixie/main amd64 libmwaw-0.3-3 amd64 0.3.22-1+b2 [2840 kB]
 Get:57 http://deb.debian.org/debian trixie/main amd64 libodfgen-0.1-1 amd64 0.1.8-2+b2 [313 kB]
 Get:58 http://deb.debian.org/debian trixie/main amd64 libstaroffice-0.0-0 amd64 0.0.7-1+b2 [735 kB]
-Get:59 http://deb.debian.org/debian trixie/main amd64 libwpd-0.10-10 amd64 0.10.3-2+b2 [263 kB]
-Get:60 http://deb.debian.org/debian trixie/main amd64 libwpg-0.3-3 amd64 0.3.4-3+b2 [81.3 kB]
-Get:61 http://deb.debian.org/debian trixie/main amd64 libwps-0.4-4 amd64 0.4.14-2+b2 [913 kB]
-Get:62 http://security.debian.org/debian-security trixie-security/main amd64 libeot0 amd64 0.01-5+deb13u1 [27.1 kB]
-Get:63 http://security.debian.org/debian-security trixie-security/main amd64 libgpgme11t64 amd64 1.24.2-3+deb13u1 [346 kB]
-Get:64 http://security.debian.org/debian-security trixie-security/main amd64 libgpgmepp6t64 amd64 1.24.2-3+deb13u1 [341 kB]
-Get:65 http://security.debian.org/debian-security trixie-security/main amd64 libreoffice-core amd64 4:26.8.3.1-0+deb13u1 [34.6 MB]
+Get:59 http://security.debian.org/debian-security trixie-security/main amd64 libeot0 amd64 0.01-5+deb13u1 [27.1 kB]
+Get:60 http://security.debian.org/debian-security trixie-security/main amd64 libgpgme11t64 amd64 1.24.2-3+deb13u1 [346 kB]
+Get:61 http://deb.debian.org/debian trixie/main amd64 libwpd-0.10-10 amd64 0.10.3-2+b2 [263 kB]
+Get:62 http://security.debian.org/debian-security trixie-security/main amd64 libgpgmepp6t64 amd64 1.24.2-3+deb13u1 [341 kB]
+Get:63 http://security.debian.org/debian-security trixie-security/main amd64 libreoffice-core amd64 4:26.8.3.1-0+deb13u1 [34.6 MB]
+Get:64 http://deb.debian.org/debian trixie/main amd64 libwpg-0.3-3 amd64 0.3.4-3+b2 [81.3 kB]
+Get:65 http://deb.debian.org/debian trixie/main amd64 libwps-0.4-4 amd64 0.4.14-2+b2 [913 kB]
 Get:66 http://security.debian.org/debian-security trixie-security/main amd64 libreoffice-base-core amd64 4:26.8.3.1-0+deb13u1 [809 kB]
 Get:67 http://security.debian.org/debian-security trixie-security/main amd64 libreoffice-uiconfig-writer all 4:26.8.3.1-0+deb13u1 [298 kB]
 Get:68 http://security.debian.org/debian-security trixie-security/main amd64 libreoffice-writer amd64 4:26.8.3.1-0+deb13u1 [10.1 MB]
@@ -141,7 +141,7 @@ Get:69 http://security.debian.org/debian-security trixie-security/main amd64 lib
 Get:70 http://security.debian.org/debian-security trixie-security/main amd64 libreoffice-style-breeze all 4:26.8.3.1-0+deb13u1 [3365 kB]
 Get:71 http://security.debian.org/debian-security trixie-security/main amd64 libreoffice-style-sifr all 4:26.8.3.1-0+deb13u1 [5143 kB]
 apt-listchanges: Reading changelogs...
-Fetched 105 MB in 1s (206 MB/s)
+Fetched 105 MB in 0s (292 MB/s)
 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 54213 files and directories currently installed.)
 Preparing to unpack .../00-sway-haint-blue_1.28_amd64.deb ...
 Unpacking sway (1.10.1-2+carrel1.28) over (1.10.1-2) ...

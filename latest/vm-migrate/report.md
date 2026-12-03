@@ -1,4 +1,4 @@
-## VM test: migrate (2026-12-03 06:47Z, package carrel_1.28_all.deb)
+## VM test: migrate (2026-12-03 07:13Z, package carrel_1.28_all.deb)
 
 - ✅ Debian 13 machine up
 - ✅ Haint Blue 1.4 installed
@@ -13,6 +13,7 @@
 - ✅ Paper look on the sign-in page (0 red pixels)
 - ✅ Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.28)
 - ✅ Sway starts with the boot screen's picture
+- ✅ Sway's startup cover is there to lift
 - ✅ Top bar visible on screen
 - ✅ Quill at the top left of the bar
 - ✅ Trackpad settings saved from the panel
