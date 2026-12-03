@@ -15,6 +15,7 @@ import threading
 
 import gi
 gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
 from gi.repository import GLib, Gtk, Gdk  # noqa: E402
 
 HEIGHT = 34
@@ -24,12 +25,11 @@ EXTENSIONS = re.compile(r"\.(docx|odt|doc|rtf|txt|fodt|md)$", re.I)
 CSS = b"""
 window { background: #e7e3da; }
 box.tabs { padding: 0 8px; }
-button.tab { background: transparent; border: none; box-shadow: none; border-radius: 7px 7px 0 0;
-             padding: 0 4px 0 12px; margin: 5px 2px 0; min-height: 0; color: #6f6a61; }
-button.tab:hover { background: #efece5; }
-button.tab.active { background: #f6f4ef; color: #1d1c1a; }
-button.tab label { font: 13px "DejaVu Sans"; }
-button.close { background: transparent; border: none; box-shadow: none; padding: 0 6px; margin: 0 0 0 4px;
+eventbox.tab { background: transparent; border-radius: 7px 7px 0 0; margin: 5px 2px 0; color: #6f6a61; }
+eventbox.tab:hover { background: #efece5; }
+eventbox.tab.active { background: #f6f4ef; color: #1d1c1a; }
+eventbox.tab label { font: 13px "DejaVu Sans"; padding: 0 2px 0 12px; }
+button.close { background: transparent; border: none; box-shadow: none; padding: 0 6px; margin: 0 4px 0 4px;
                min-height: 0; min-width: 0; color: #8a857b; border-radius: 5px; }
 button.close:hover { background: #dcd8cf; color: #1d1c1a; }
 """
@@ -89,6 +89,7 @@ class TabBar(Gtk.Window):
         self.add(self.box)
         self.state = None
         self.gap = None
+        self.places = []
 
     def update(self, docs, shown):
         state = [(d["id"], d["name"], d["front"]) for d in docs]
@@ -97,9 +98,11 @@ class TabBar(Gtk.Window):
             self.state = state
             for child in self.box.get_children():
                 self.box.remove(child)
+            self.places = []
             for d in docs:
                 self.box.pack_start(self.tab(d), False, False, 0)
             self.box.show_all()
+            GLib.timeout_add(300, self.where)
         if want_bar and not self.get_visible():
             self.show_all()
         elif not want_bar and self.get_visible():
@@ -112,10 +115,15 @@ class TabBar(Gtk.Window):
         return False
 
     def tab(self, d):
-        b = Gtk.Button()
-        b.get_style_context().add_class("tab")
+        # A tab is a plain area (click: show that document) holding the name and a ✕ button of
+        # its own. (Not a button inside a button: GTK's outer button takes every click, so the
+        # ✕ inside it never got one.)
+        area = Gtk.EventBox()
+        area.get_style_context().add_class("tab")
         if d["front"]:
-            b.get_style_context().add_class("active")
+            area.get_style_context().add_class("active")
+        area.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.ENTER_NOTIFY_MASK
+                        | Gdk.EventMask.LEAVE_NOTIFY_MASK)
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
         name = Gtk.Label(label=d["name"])
         name.set_max_width_chars(28)
@@ -123,12 +131,35 @@ class TabBar(Gtk.Window):
         row.pack_start(name, False, False, 0)
         x = Gtk.Button(label="✕")
         x.get_style_context().add_class("close")
+        x.set_relief(Gtk.ReliefStyle.NONE)
         x.set_tooltip_text("Close " + d["name"])
         x.connect("clicked", lambda *_: self.close_doc(d["id"]))
         row.pack_start(x, False, False, 0)
-        b.add(row)
-        b.connect("clicked", lambda *_: sway(f"[con_id={d['id']}] focus"))
-        return b
+        area.add(row)
+        area.connect("button-press-event",
+                     lambda _w, e: e.button == 1 and sway(f"[con_id={d['id']}] focus") is None)
+        self.places.append((d, area, x))
+        return area
+
+    def where(self):
+        """Where each tab and its ✕ are, in the bar (for tests: $XDG_RUNTIME_DIR/carrel-writer-tabs.json)."""
+        import json
+        import os
+        out = []
+        for d, area, x in self.places:
+            a, b = area.get_allocation(), x.get_allocation()
+            ax, ay = area.translate_coordinates(self, a.width // 2, a.height // 2) or (0, 0)
+            bx, by = x.translate_coordinates(self, b.width // 2, b.height // 2) or (0, 0)
+            out.append({"id": d["id"], "name": d["name"], "front": d["front"], "tab": [ax, ay], "close": [bx, by]})
+        run = os.environ.get("XDG_RUNTIME_DIR")
+        if run:
+            try:
+                with open(os.path.join(run, "carrel-writer-tabs.json.tmp"), "w") as fh:
+                    json.dump(out, fh)
+                os.replace(os.path.join(run, "carrel-writer-tabs.json.tmp"), os.path.join(run, "carrel-writer-tabs.json"))
+            except OSError:
+                pass
+        return False
 
     @staticmethod
     def close_doc(cid):

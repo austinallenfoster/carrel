@@ -1,0 +1,80 @@
+#!/usr/bin/python3 -I
+"""A small Haint Blue notice in the top-right corner, over whatever is open (the low-battery
+warning, from carrel-watch).
+
+    carrel-notice "Battery at 10%. Plug in your charger."
+
+It floats (sway.conf): nothing beneath it moves, and it never takes the keyboard, so typing
+carries on in the app. Its ✕ closes it; so does `pkill -f carrel-notice` (carrel-watch, once
+the charger is in). It closes by itself after an hour at the most.
+(Before 1.29 this was sway's own warning bar, swaynag: it pushed the app down, took the
+keyboard, and could be left behind blank over the app.)
+"""
+import subprocess
+import sys
+
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import GLib, Gdk, Gtk  # noqa: E402
+
+APP_ID = "io.carrel.notice"
+CSS = b"""
+window { background: #1d1c1a; border-radius: 10px; }
+box.notice { padding: 10px 8px 10px 16px; }
+label { color: #f6f4ef; font: 14px "DejaVu Sans"; }
+button.close { background: transparent; border: none; box-shadow: none; padding: 2px 8px;
+               min-height: 0; min-width: 0; color: #cdc8be; border-radius: 6px; }
+button.close:hover { background: #3a3936; color: #f6f4ef; }
+"""
+
+
+def corner(win):
+    """Top-right, just under the top bar (sway places a floating window centered)."""
+    try:
+        display = Gdk.Display.get_default()
+        monitor = display.get_primary_monitor() or display.get_monitor(0)
+        width = monitor.get_geometry().width
+        x = max(0, width - win.get_allocated_width() - 14)
+        subprocess.run(["swaymsg", f'[app_id="^io\\.carrel\\.notice$"] move absolute position {x} 32'],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+    except Exception:   # noqa: BLE001 (centered, then)
+        pass
+    return False
+
+
+def main():
+    text = " ".join(sys.argv[1:]).strip() or "Haint Blue"
+    GLib.set_prgname(APP_ID)   # the window id sway.conf's rules look for
+    win = Gtk.Window(title="Haint Blue notice")
+    win.set_decorated(False)
+    win.set_accept_focus(False)
+    win.set_resizable(False)
+    style = Gtk.CssProvider()
+    style.load_from_data(CSS)
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), style,
+                                             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+    row.get_style_context().add_class("notice")
+    label = Gtk.Label(label=text)
+    label.set_line_wrap(True)
+    label.set_max_width_chars(40)
+    row.pack_start(label, True, True, 0)
+    close = Gtk.Button(label="✕")
+    close.get_style_context().add_class("close")
+    close.set_relief(Gtk.ReliefStyle.NONE)
+    close.set_valign(Gtk.Align.CENTER)
+    close.set_tooltip_text("Close")
+    close.connect("clicked", lambda *_: Gtk.main_quit())
+    row.pack_start(close, False, False, 0)
+    win.add(row)
+    win.connect("destroy", Gtk.main_quit)
+    GLib.timeout_add_seconds(3600, Gtk.main_quit)
+    win.connect("map-event", lambda *_: GLib.timeout_add(60, corner, win) and False)
+    win.show_all()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

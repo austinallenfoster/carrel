@@ -14,7 +14,7 @@ bad()  { echo "FAIL  $*"; fails=$((fails + 1)); }
 export DEBIAN_FRONTEND=noninteractive
 apt-get -qq update && apt-get -qq install -y --no-install-recommends libreoffice-writer libreoffice-gtk3 \
   libreoffice-style-colibre libreoffice-style-sifr hunspell-en-us python3 python3-uno xvfb xauth \
-  imagemagick fonts-dejavu-core fonts-liberation2 dbus-x11 procps sway grim python3-gi gir1.2-gtk-3.0 >/dev/null || { echo "apt failed"; exit 1; }
+  imagemagick fonts-dejavu-core fonts-liberation2 dbus-x11 procps sway grim python3-gi gir1.2-gtk-3.0 xdotool >/dev/null || { echo "apt failed"; exit 1; }
 soffice --version | tee "$OUT/version.txt"
 install -m 0644 "$SRC/package/usr/lib/libreoffice/share/registry/haint-blue.xcd" /usr/lib/libreoffice/share/registry/
 mkdir -p /var/lib/carrel
@@ -144,15 +144,39 @@ t=$(tree tabs-2); echo "$t" > "$OUT/tabs-2.txt"; shot tabs-2
 if [[ $(grep -c '^libreoffice-writer|' <<<"$t") == 2 ]] && grep -q '^tabbar|y=22|h=34|w=1366|visible=True' <<<"$t"; then ok "Two documents: Haint Blue's tab bar, across the top"; else bad "Two documents: $t"; fi
 # The documents start below the tab bar (room made for it), not under it.
 if ! grep '^libreoffice-writer|' <<<"$t" | grep -qv '|top=\(5[6-9]\|[6-9][0-9]\)$'; then ok "Two documents: below the tab bar"; else bad "Documents under the tab bar: $t"; fi
-# Close the front document (as its window closes).
-asw "swaymsg kill"; sleep 6
+# Clicking the tabs. A headless sway has no mouse, so a second copy of the tab bar runs on the
+# X screen (Xvfb), talking to the same sway, and xdotool clicks it: GTK's own click handling
+# (where a ✕ inside a tab's button never got a click) and what each click does to Writer.
+XT=/tmp/xdg-tabs; mkdir -p "$XT"; chown writer "$XT"; chmod 700 "$XT"
+su writer -c "XDG_RUNTIME_DIR=$XT SWAYSOCK=$SOCK DISPLAY=:99 GDK_BACKEND=x11 python3 -I $SRC/package/usr/lib/carrel/bin/carrel-writer-tabs" > "$OUT/tabs-x11.log" 2>&1 &
+sleep 6
+DISPLAY=:99 import -window root "$OUT/tabs-x11.png" 2>/dev/null
+cp "$XT/carrel-writer-tabs.json" "$OUT/" 2>/dev/null
+spot() {   # back|front tab|close -> "x y" on the X screen
+  python3 -c '
+import json, sys
+tabs = json.load(open(sys.argv[1]))
+t = next(t for t in tabs if t["front"] == (sys.argv[2] == "front"))
+print(*t[sys.argv[3]])' "$XT/carrel-writer-tabs.json" "$1" "$2" 2>/dev/null
+}
+front_name() { python3 -c 'import json,sys; print(next(t["name"] for t in json.load(open(sys.argv[1])) if t["front"]))' "$XT/carrel-writer-tabs.json" 2>/dev/null; }
+before=$(front_name); xy=$(spot back tab)
+if [[ -n $xy ]]; then
+  DISPLAY=:99 xdotool mousemove $xy click 1; sleep 3
+  after=$(front_name)
+  if [[ -n $after && $after != "$before" ]]; then ok "Clicking a tab shows that document ($before -> $after)"; else bad "Clicking a tab didn't switch ($before -> $after)"; fi
+else bad "The tab bar didn't say where its tabs are (carrel-writer-tabs.json)"; fi
+# Its ✕ closes that document (an unchanged one closes without asking).
+xy=$(spot front close)
+[[ -n $xy ]] && DISPLAY=:99 xdotool mousemove $xy click 1
+sleep 6
 t=$(tree tabs-3); echo "$t" > "$OUT/tabs-3.txt"; shot tabs-3
+if [[ $(grep -c '^libreoffice-writer|' <<<"$t") == 1 ]]; then ok "A tab's ✕ closes its document"; else bad "A tab's ✕ didn't close it: $t"; fi
 if [[ $(grep -c '^libreoffice-writer|' <<<"$t") == 1 ]] && grep -q 'tab=0|' <<<"$t" && ! grep -q '^tabbar|.*visible=True' <<<"$t"; then ok "Back to one document: tab bar gone"; else bad "After closing one: $t"; fi
-# (Closing the last document with LibreOffice's ✕ needs a mouse, which a headless screen
-# hasn't got: tests/writer-tabs-test.py checks what carrel-writer does then, and the ✕ itself
-# is tried on a real Mac.)
+# (Closing the last document with LibreOffice's own ✕ needs a mouse on sway's screen:
+# tests/writer-tabs-test.py checks what carrel-writer does then.)
 if grep -q 'libreoffice-startcenter|.*opacity=1' "$OUT"/tabs-*.txt; then bad "A start screen showed"; else ok "No start screen showed"; fi
 cp "$XR/carrel-writer.log" "$OUT/" 2>/dev/null
-pkill -u writer -f soffice.bin; pkill -u writer sway
+pkill -u writer -f soffice.bin; pkill -u writer -f carrel-writer-tabs; pkill -u writer sway
 
 echo; if (( fails )); then echo "$fails FAILED"; exit 1; else echo "ALL WRITER CHECKS PASSED"; fi

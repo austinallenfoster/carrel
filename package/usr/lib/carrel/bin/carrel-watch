@@ -28,9 +28,11 @@ while sleep 2; do
     cap=$(cat "$BAT/capacity" 2>/dev/null || echo 100)
     state=$(cat "$BAT/status" 2>/dev/null || echo Unknown)
     if [[ $state == Discharging && $cap -le 10 && $warned -eq 0 ]]; then
-      swaynag -t warning -m "Battery at ${cap}%. Plug in your charger." >/dev/null 2>&1 &
+      /usr/bin/python3 -I /usr/lib/carrel/bin/carrel-notice "Battery at ${cap}%. Plug in your charger." >/dev/null 2>&1 &
       warned=1
     elif [[ $state != Discharging ]]; then
+      # Charging again: the warning goes away by itself.
+      (( warned )) && pkill -u "$(id -u)" -f /usr/lib/carrel/bin/carrel-notice
       warned=0
     fi
   fi

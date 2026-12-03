@@ -368,6 +368,31 @@ check_running() {
   # screenshots below show the app and the top bar, so the cover is off.
   if writer_sway "-r startup_cover off" 2>/dev/null | grep -q '"success": *true'; then
     pass "Sway's startup cover is there to lift"; else flunk "Sway doesn't know 'startup_cover off'"; fi
+  # The keyholder's one-screen startup report (to photograph): it runs, with the startup's steps.
+  vm "sudo carrel boot-report" > "$OUT/boot-report.txt" 2>&1
+  if grep -q '^Seconds from power-on' "$OUT/boot-report.txt" && grep -q 'Startup logo lifted' "$OUT/boot-report.txt"; then
+    pass "carrel boot-report shows the startup's steps"; else flunk "carrel boot-report (see boot-report.txt)"; fi
+  # A notice (the low-battery warning) floats on top and leaves the keyboard with the app.
+  local uid sock; uid=$(vm id -u writer 2>/dev/null)
+  sock=$(vm "sudo sh -c 'ls /run/user/$uid/sway-ipc.*.sock | head -n 1'" 2>/dev/null)
+  local wd; wd=$(vm "sudo ls /run/user/$uid" 2>/dev/null | grep -E '^wayland-[0-9]+$' | head -n 1)
+  vm "sudo -u writer env XDG_RUNTIME_DIR=/run/user/$uid WAYLAND_DISPLAY=${wd:-wayland-1} SWAYSOCK=$sock setsid python3 -I /usr/lib/carrel/bin/carrel-notice 'A test notice' >/dev/null 2>&1 < /dev/null &"
+  sleep 4; shot notice
+  writer_sway "-t get_tree" > "$OUT/notice-tree.json" 2>/dev/null
+  if python3 - "$OUT/notice-tree.json" <<'PY'
+import json, sys
+def walk(n, out):
+    if n.get("app_id") == "io.carrel.notice":
+        out.append(n)
+    for c in n.get("nodes", []) + n.get("floating_nodes", []):
+        walk(c, out)
+    return out
+tree = json.load(open(sys.argv[1]))
+found = walk(tree, [])
+sys.exit(0 if found and found[0].get("type") == "floating_con" and not found[0].get("focused") else 1)
+PY
+  then pass "A notice floats on top without taking the keyboard"; else flunk "Notice not floating, or took focus (notice.png, notice-tree.json)"; fi
+  vm "sudo pkill -f carrel-notice" || true
   # The top bar is dark (#1c1b19); look at the screen's top-left corner.
   local px; px=$(convert "$OUT/pkg-desktop.png" -crop 1x1+4+4 -depth 8 txt:- 2>/dev/null | grep -o '#[0-9A-F]\{6\}' | head -n 1)
   if [[ $px == "#1C1B19" ]]; then pass "Top bar visible on screen"; else flunk "Top bar not visible on screen (top-left pixel $px)"; fi

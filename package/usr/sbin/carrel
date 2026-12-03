@@ -12,6 +12,7 @@
 #    sudo carrel update-kernel   Install held-back kernel updates (every few months).
 #    sudo carrel apply           Re-apply /etc/carrel/carrel.conf after editing it.
 #    sudo carrel blocked         Pages the lock refused lately (to fine-tune an app's site list).
+#    sudo carrel boot-report     How the last normal start went, on one screen (to photograph).
 #    carrel version              Show the installed version.
 #
 #  These run from "Haint Blue maintenance" in the boot menu, logged in as the admin.
@@ -348,6 +349,26 @@ cmd_rollback() {
   ok "Back on Haint Blue $old_ver. Reboot to use it:  sudo reboot"
 }
 
+# =============================================================================
+#  boot-report: how the last normal start went, on one screen (to photograph and send)
+# =============================================================================
+cmd_boot_report() {
+  need_root
+  local b=-1
+  # Run from maintenance right after a normal start, the normal start is the one before this.
+  grep -qw splash /proc/cmdline && b=0
+  set +o pipefail
+  echo "Haint Blue $(version) · $(cat /sys/class/dmi/id/product_name 2>/dev/null) · kernel $(uname -r)"
+  echo "Graphics: $(lspci -nnk 2>/dev/null | grep -A3 -E 'VGA|Display' | grep -E 'VGA|Display|driver in use' | sed 's/^[0-9a-f:.]* //; s/Kernel driver in use: /driver /' | tr '\n' ' ' | cut -c1-150)"
+  echo "Start settings: $(journalctl -b "$b" -k -o cat --no-pager 2>/dev/null | grep -m1 'Command line' | grep -o 'quiet.*' | cut -c1-150)"
+  echo "Seconds from power-on (the normal start$([[ $b == 0 ]] && echo ', this one')):"
+  journalctl -b "$b" -o short-monotonic --no-pager 2>/dev/null \
+    | grep -E 'i915|fb0|efifb|simpledrm|[Pp]lymouth|greetd|carrel-(splash|start|boot)|sway|Startup|ready after|not ready|Reached target Graphical' \
+    | grep -vE 'audit|apparmor' \
+    | sed -E 's/^\[ *([0-9]+\.[0-9]{2})[0-9]*\] [^ ]+ /\1 /' | cut -c1-118 | head -n 34
+  set -o pipefail
+}
+
 case "${1:-}" in
   lock)           cmd_lock "${2:-}" ;;
   doctor)         cmd_doctor ;;
@@ -358,5 +379,6 @@ case "${1:-}" in
   finish)         cmd_finish ;;
   blocked)        cmd_blocked ;;
   version)        version; echo ;;
-  *) sed -n '2,18p' "${BASH_SOURCE[0]}"; exit 1 ;;
+  boot-report)    cmd_boot_report ;;
+  *) sed -n '2,19p' "${BASH_SOURCE[0]}"; exit 1 ;;
 esac

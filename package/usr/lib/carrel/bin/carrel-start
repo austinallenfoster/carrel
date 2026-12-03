@@ -36,6 +36,7 @@ sleep 1
 show() {
   swaymsg "${1:+workspace $1; }bar mode dock; seat * hide_cursor 4000" >/dev/null 2>&1
   swaymsg startup_cover off >/dev/null 2>&1
+  logger -t carrel-start "Startup logo lifted${1:+ ($1)}"
 }
 
 # First start with more than one app: ask which one opens at power-on. Wait for the answer
@@ -55,7 +56,8 @@ is_app "$start" || start=${apps[0]}
 if { [[ $(carrel_app_get "$start" TYPE) == local ]] || online; } && ! panel_open; then
   swaymsg "workspace $start; bar mode dock" >/dev/null 2>&1
   setsid /usr/lib/carrel/bin/carrel-app "$start" >/dev/null 2>&1 < /dev/null &
-  /usr/bin/python3 -I /usr/lib/carrel/bin/carrel-wait-ready "$(carrel_app_window "$start")" 40
+  logger -t carrel-start "Opening $start beneath the startup logo"
+  /usr/bin/python3 -I /usr/lib/carrel/bin/carrel-wait-ready "$(carrel_app_window "$start")" 40 2>&1 | logger -t carrel-start
   show "$start"
   exit 0
 fi
