@@ -1,0 +1,2 @@
+- ✅ Install screen up from the installer's first moments
+- ✅ Haint Blue's install screen came up (the erase question on paper)
