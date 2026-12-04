@@ -27,7 +27,7 @@ It's one setup script that runs on a fresh Debian Linux install. Your online wri
   - a list of shortcuts
   - Restart and Shut down
 - **A thin, quiet top bar**: the Haint Blue ghost at the left; at the right, small icons for your apps (the one you're in is bright), Wi-Fi and the battery, and the time. Click an app to switch to it, or the ghost (or anything else) to open the panel, right under what you clicked. A ✕ Close button appears whenever a pop-up opens.
-- **Haint Blue from power-on to the page.** After the Apple logo it's one paper page with the Haint Blue logo through the whole startup, never Linux's text. For maintenance, the keyholder presses Esc while "Press Esc for maintenance" shows.
+- **Haint Blue from power-on to the page.** After the Mac's own startup screen it's black for a moment while Linux loads, then the Haint Blue screen (the logo and a progress bar) until the app, never Linux's text. Maintenance is in the panel (Keyholder → Open terminal, with the keyholder's password); if Haint Blue itself won't start, the keyholder holds Esc while the Mac starts for the boot menu.
 - **Sleeps when you close the lid,** and wakes when you open it.
 - **Updates without a USB stick:** an alert when one is out, then one click. Nothing updates by itself.
 
@@ -119,7 +119,7 @@ Have a request? Open an issue.
 
 Haint Blue never keeps a way in for anyone else. Whoever owns the Mac can always get full control of it:
 
-- **Not locked:** be your own keyholder: open the panel → **Keyholder** and set a password yourself. That's the admin password, and it opens **Haint Blue maintenance** in the boot menu (press Esc at startup), with full `sudo` rights.
+- **Not locked:** be your own keyholder: open the panel → **Keyholder** and set a password yourself. That's the admin password, and it opens the panel's maintenance terminal (Keyholder → Open terminal) and **Haint Blue maintenance** in the boot menu (hold Esc at startup), signed in as `keeper`, with full `sudo` rights.
 - **Locked:** the keyholder you chose has that password. Haint Blue doesn't set the Mac's firmware password; if one is set, the keyholder set it in macOS Recovery and can remove it there.
 - **Without the passwords:** hold Option at startup and start from a USB stick (unless a firmware password is set) to reinstall Debian, Haint Blue, or any changed version of them.
 

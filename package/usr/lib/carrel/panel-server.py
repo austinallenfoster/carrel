@@ -12,6 +12,7 @@ import os
 import random
 import re
 import subprocess
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -1252,6 +1253,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, set_touchpad(body))
         if path == "/api/keyholder/lock":
             return self.send(200, lock_carrel(body.get("password", "")))
+        if path == "/api/keyholder/terminal":
+            return self.send(200, open_maintenance(body.get("password", "")))
         if path == "/api/timezone":
             return self.send(200, set_timezone(body.get("timezone", "")))
         if path == "/api/update/install":
@@ -1267,6 +1270,51 @@ class Handler(BaseHTTPRequestHandler):
             subprocess.Popen(["systemctl", "poweroff"])
             return None
         return self.send(404, {"error": "not found"})
+
+
+def writer_session():
+    """The writer's session: (uid, runtime dir, Wayland display name), or None."""
+    import glob
+    import pwd
+    try:
+        user = pwd.getpwnam(read_conf().get("WRITER_USER", "writer"))
+    except KeyError:
+        return None
+    run = f"/run/user/{user.pw_uid}"
+    displays = sorted(os.path.basename(d) for d in glob.glob(f"{run}/wayland-*") if not d.endswith(".lock"))
+    return (user.pw_uid, run, displays[0]) if displays else None
+
+
+def open_maintenance(password):
+    """The keyholder's maintenance terminal, from the panel: once their password checks out
+    (with the same wait after wrong tries as everywhere), a terminal in the writer's session,
+    signed in as the admin (keeper) with full sudo. Closing it ends that session."""
+    if not locked():
+        return {"ok": False, "error": "Set up a keyholder first (Lock, above): maintenance uses their password."}
+    wait = password_wait()
+    if wait:
+        return {"ok": False, "error": f"Too many wrong passwords. Try again in {max(1, wait // 60)} minute(s)."}
+    admin = admin_user() or "keeper"
+    ok = password_ok(admin, password)
+    _note_try(ok)
+    if not ok:
+        return {"ok": False, "error": "That's not the keyholder's password."}
+    session = writer_session()
+    if not session:
+        return {"ok": False, "error": "Couldn't find the Haint Blue screen to open the terminal on."}
+    _uid, run, display = session
+    env = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "XDG_RUNTIME_DIR": run, "WAYLAND_DISPLAY": display,
+           "HOME": "/root", "LANG": os.environ.get("LANG", "C.UTF-8")}
+    try:
+        subprocess.Popen(["foot", "--app-id=io.carrel.maintenance", "--title=Haint Blue maintenance",
+                          "-o", "colors.background=1f1e1b", "-o", "colors.foreground=ece8df",
+                          "-o", "main.pad=14x12", "--", "runuser", "-l", admin],
+                         env=env, start_new_session=True, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError as e:
+        return {"ok": False, "error": f"Couldn't open the terminal ({e.strerror})."}
+    print(f"carrel-panel: maintenance terminal opened for {admin}", file=sys.stderr, flush=True)
+    return {"ok": True}
 
 
 def screen_down():

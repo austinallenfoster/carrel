@@ -43,4 +43,18 @@ with tempfile.TemporaryDirectory() as d:
     fake.pop("BootCurrent")
     none_ok = m["firmware_prefix"](g) is None
     print(("ok    " if none_ok else "FAIL  ") + "no BootCurrent: the short form")
-    sys.exit(0 if got == want and good and full_ok and other is None and none_ok else 1)
+    # Clearing macOS's firmware entries: Apple's go, except those kept; others' stay.
+    vars_dir = os.path.join(d, "efivars")
+    os.makedirs(vars_dir)
+    apple, glob_ = m["APPLE"], m["GLOBAL"]
+    for n in ["boot-args", "SystemAudioVolume", "efi-apple-recovery", "prev-lang:kbd", "csr-active-config",
+              "efi-boot-device", "efi-boot-device-data", "backlight-level", "fmm-computer-name"]:
+        open(os.path.join(vars_dir, f"{n}-{apple}"), "wb").write(b"\x07\0\0\0x")
+    open(os.path.join(vars_dir, f"BootOrder-{glob_}"), "wb").write(b"\x07\0\0\0x")
+    m["VARS"], m["CLEARED"] = vars_dir, os.path.join(d, "cleared")
+    m["clear_macos"](False)
+    left = sorted(f.rsplit("-", 5)[0] for f in os.listdir(vars_dir))
+    want_left = sorted(["efi-boot-device", "efi-boot-device-data", "backlight-level", "fmm-computer-name", "BootOrder"])
+    clear_ok = left == want_left and os.path.exists(m["CLEARED"])
+    print(("ok    " if clear_ok else "FAIL  ") + f"clearing macOS's firmware entries leaves {left}")
+    sys.exit(0 if got == want and good and full_ok and other is None and none_ok and clear_ok else 1)

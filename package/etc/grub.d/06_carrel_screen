@@ -1,7 +1,10 @@
 #!/bin/sh
-# Haint Blue's power-on screen: paper, the logo and "Press Esc for maintenance" for a moment
-# (made for this Mac's screen by carrel-boot-screen), then Haint Blue starts. Esc shows the
-# boot menu (Start Haint Blue, or the keyholder's maintenance entry) on a dark page, the panel's.
+# Haint Blue's power-on screen (the silent start, 1.43): plain black, nothing to read, for a
+# second, then Haint Blue starts; its own screen is the first thing to show. Esc held (or
+# pressed) in that second shows the boot menu (Start Haint Blue, or the keyholder's
+# maintenance entry) on a dark page, the panel's. The graphics driver's takeover (a sideways
+# jump, or a blink on some Macs) happens on black, so it can't be seen. (Before 1.43: paper,
+# the logo and "Press Esc for maintenance" for two seconds; still so if black.png is missing.)
 # Without graphics: the plain text menu, for 3 seconds.
 # (GRUB's script language has no && or ||: nested ifs.)
 set -e
@@ -13,9 +16,20 @@ if [ "$feature_all_video_module" = y ]; then insmod all_video; else insmod efi_g
 set carrel_screen=0
 if loadfont $prefix/fonts/unicode.pf2; then
   if terminal_output gfxterm; then
-    background_color '#f6f4ef'
-    if background_image -m normal $prefix/carrel/splash.png; then
-      set carrel_screen=1
+    if [ -f $prefix/carrel/black.png ]; then
+      background_color '#000000'
+      if background_image -m normal $prefix/carrel/black.png; then
+        set carrel_screen=1
+        set carrel_wait=1
+        # A longer window for Esc, if a keyholder wants one (sudo grub-editenv - set carrel_esc_wait=3).
+        if [ -n "$carrel_esc_wait" ]; then set carrel_wait=$carrel_esc_wait; fi
+      fi
+    else
+      background_color '#f6f4ef'
+      if background_image -m normal $prefix/carrel/splash.png; then
+        set carrel_screen=1
+        set carrel_wait=2
+      fi
     fi
   fi
 fi
@@ -24,7 +38,7 @@ if [ "$carrel_screen" = 1 ]; then
   set color_normal=black/black
   set menu_color_normal=black/black
   clear
-  if sleep --interruptible 2; then
+  if sleep --interruptible $carrel_wait; then
     set timeout_style=hidden
     set timeout=0
   else

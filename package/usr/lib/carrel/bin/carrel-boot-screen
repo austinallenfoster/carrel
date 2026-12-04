@@ -4,7 +4,9 @@ the startup splash (Plymouth) and the Haint Blue screen all show the logo unscal
 same spot: from the Apple logo on, one paper page that never jumps.
 
 Writes /boot/grub/carrel/: splash.png (the logo and "Press Esc for maintenance", shown
-for a moment at power-on), paper.png (plain paper, as Linux starts), menu.png (the logo on paper: the Haint Blue screen's
+for a moment at power-on; since 1.43 only if black.png is missing), black.png (the power-on screen and
+the hand-off to Linux since 1.43: plain black, so the graphics driver's takeover can't be seen),
+paper.png (plain paper, as Linux starts, before 1.43), menu.png (the logo on paper: the Haint Blue screen's
 startup picture), menu-dark.png and theme.txt (the boot menu, if Esc was pressed: on the panel's
 dark grey, with light text)
 and the menu highlight; and /var/lib/carrel/screen-size, which the boot menu's
@@ -114,6 +116,8 @@ def make(size, out):
     # the screen can show the firmware's picture moved sideways for a moment (seen on a
     # MacBook Air: about 128 pixels); on a plain page nothing can be seen to move.
     write_png(os.path.join(out, "paper.png"), menu)
+    # The silent start (1.43): black from the firmware's spinner until the Haint Blue screen.
+    write_png(os.path.join(out, "black.png"), page(w, h, (0, 0, 0)))
     paste(menu, logo, lx, ly)
     write_png(os.path.join(out, "menu.png"), menu)
     # The same picture as raw pixels, for carrel-fb-logo: it's put on the display's own frame
@@ -208,6 +212,7 @@ def main(args):
         try:
             same = (open(SIZE_FILE).read().strip() == text and os.path.exists(os.path.join(OUT, "splash.png"))
                     and os.path.exists(os.path.join(OUT, "paper.png"))
+                    and os.path.exists(os.path.join(OUT, "black.png"))
                     and os.path.exists(os.path.join(OUT, "menu-dark.png"))
                     and os.path.exists(os.path.join(OUT, "box-dark.png"))
                     and os.path.exists(os.path.join(OUT, "logo-screen.rgb.gz")))

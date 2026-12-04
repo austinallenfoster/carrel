@@ -145,9 +145,10 @@ EOF
   Locked. Last step, keyholder: make sure the Mac's FIRMWARE password is set
   (see the guide). Without it, someone could boot from a USB stick.
 
-  To get back in later: reboot, press Esc at "Press Esc for maintenance",
-  choose "Haint Blue maintenance (keyholder only)",
-  enter user "keyholder" + the boot password, then log in as '$admin'.
+  To get back in later: in the panel, Keyholder -> Open terminal (the password).
+  Or, if Haint Blue won't start: hold Esc while the Mac starts (the screen
+  stays black), choose "Haint Blue maintenance (keyholder only)", sign in as
+  "keeper" with the password, then log in as '$admin' with the same password.
 
   Reboot now:  sudo reboot
 
@@ -167,10 +168,10 @@ lock_boot_menu() {   # password
   rm -f /etc/grub.d/01_writerdeck_password
   cat > /etc/grub.d/01_carrel_password <<EOF
 #!/bin/sh
-# Haint Blue: only the keyholder may edit boot entries or use the maintenance entry.
+# Haint Blue: only the keyholder (signing in as keeper) may edit boot entries or use the maintenance entry.
 cat <<'GRUB'
-set superusers="keyholder"
-password_pbkdf2 keyholder $hash
+set superusers="keeper"
+password_pbkdf2 keeper $hash
 GRUB
 EOF
   chmod 0700 /etc/grub.d/01_carrel_password

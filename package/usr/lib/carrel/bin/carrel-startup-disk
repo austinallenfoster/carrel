@@ -18,7 +18,14 @@ firmware's memory isn't written on every start), and it keeps a copy of what was
 /var/lib/carrel/startup-disk.before. Holding Option at power-on still shows every disk, and
 resetting the Mac's NVRAM (Cmd+Option+P+R) clears the choice; Haint Blue still starts then,
 just after the search.
-    carrel-startup-disk [--dry-run]
+
+macOS also leaves entries of its own in the firmware's memory, and with them some Macs search
+for half a minute at power-on even with the startup disk set (a 2017 13" Air: 33 seconds, then
+1.5 after an NVRAM reset). --clear-macos clears them as an NVRAM reset does (Apple's own
+variables, except the startup disk this sets, the screen's brightness and Find My Mac's), then
+sets the startup disk. The installer runs it before its last restart, so the first start is
+already clean; on a Mac installed before 1.43 it runs once, at the next start.
+    carrel-startup-disk [--dry-run] [--clear-macos]
 """
 import os
 import struct
@@ -32,6 +39,11 @@ VARS = "/sys/firmware/efi/efivars"
 BOOT_FILE = "\\EFI\\BOOT\\BOOTX64.EFI"
 ATTRS = 0x7          # non-volatile, boot service and runtime access
 BEFORE = "/var/lib/carrel/startup-disk.before"
+CLEARED = "/var/lib/carrel/firmware-cleared"
+# Apple's variables an NVRAM reset would clear but these keep: the startup disk (set again just
+# after), the screen's brightness, and Find My Mac's.
+KEEP = ("efi-boot-device", "efi-boot-device-data", "backlight-level")
+KEEP_PREFIXES = ("fmm-",)
 
 
 def say(msg):
@@ -167,12 +179,42 @@ def write_var(name, value):
         f.write(struct.pack("<I", ATTRS) + value)
 
 
+def clear_macos(dry):
+    """Clear Apple's firmware variables macOS left, as an NVRAM reset does (see KEEP)."""
+    gone, kept = [], 0
+    for f in sorted(os.listdir(VARS)):
+        if not f.endswith("-" + APPLE):
+            continue
+        name = f[:-len(APPLE) - 1]
+        if name in KEEP or name.startswith(KEEP_PREFIXES):
+            continue
+        if dry:
+            gone.append(name)
+            continue
+        p = os.path.join(VARS, f)
+        subprocess.run(["chattr", "-i", p], check=False, stderr=subprocess.DEVNULL)
+        try:
+            os.remove(p)
+            gone.append(name)
+        except OSError:
+            kept += 1                       # the firmware's own, protected: left as they are
+    what = "would clear" if dry else "cleared"
+    say(f"{what} {len(gone)} of macOS's firmware entries" + (f": {', '.join(gone)}" if gone else "")
+        + (f" ({kept} protected, left)" if kept else ""))
+    if not dry:
+        os.makedirs(os.path.dirname(CLEARED), exist_ok=True)
+        with open(CLEARED, "w") as f:
+            f.write(" ".join(gone) + "\n")
+
+
 def main():
     dry = "--dry-run" in sys.argv
     if not is_mac():
         say("not a Mac: nothing to do"); return 0
     if not os.path.isdir(VARS):
         say("no firmware variables (not started in UEFI mode?)"); return 0
+    if "--clear-macos" in sys.argv or not os.path.exists(CLEARED):
+        clear_macos(dry)
     dev = esp()
     if not dev:
         say("no boot partition mounted at /boot/efi"); return 0

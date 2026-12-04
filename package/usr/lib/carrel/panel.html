@@ -227,8 +227,13 @@
         <li>Choose <b>Turn On Firmware Password</b>, type a password twice (it can be the same one), and click <b>Set Password</b>.</li>
         <li>Quit, then choose <b>Restart</b> from the Apple menu. Haint Blue starts as usual.</li>
       </ol>
-      <p class="meta wrap">To get into maintenance mode later: at startup press <b>Esc</b> while "Press Esc for maintenance" shows, choose <b>Haint Blue maintenance</b>, sign in as <b>keyholder</b> with the password, then log in as <b id="adminname">the admin</b> with the same password.</p>
     </div>
+  </section>
+  <section id="maintsec" hidden>
+    <h2><span>Maintenance</span></h2>
+    <p class="meta wrap">For your keyholder: a terminal signed in as <b id="adminname">keeper</b>, with full admin rights, for updates, the boot report and settings beyond the panel. Closing it closes the session.</p>
+    <div class="form"><input id="maintpw" type="password" placeholder="Keyholder's password" autocomplete="off"><button class="primary" id="maintgo">Open terminal</button></div>
+    <p class="meta wrap">If Haint Blue itself won't start: hold <kbd>Esc</kbd> while the Mac starts up (the screen stays black) for the boot menu, choose <b>Haint Blue maintenance</b>, and sign in as <b>keeper</b> with the same password.</p>
   </section>
   <section>
     <h2><span>Health check</span><button id="docgo">Run</button></h2>
@@ -617,10 +622,12 @@ async function refreshKeyholder() {
     $("lockstatus").innerHTML = `<b>Locked</b>${since ? " since " + esc(since) : ""}. Your keyholder's password is needed for maintenance mode and to change what's allowed. Updates install without it.`;
     $("lockform").hidden = true;
     $("fwsteps").hidden = false;
+    $("maintsec").hidden = false;
   } else {
     $("lockstatus").innerHTML = "<b>Not locked yet.</b> Until your keyholder locks it, anyone at this Mac could change Haint Blue's settings.";
     $("lockform").hidden = false;
     $("fwsteps").hidden = true;
+    $("maintsec").hidden = true;
   }
 }
 $("lockgo").onclick = async () => {
@@ -637,6 +644,19 @@ $("lockgo").onclick = async () => {
   refreshKeyholder();
   refreshUpdate(false);
 };
+async function openMaintenance() {
+  const pw = $("maintpw").value;
+  if (!pw) { msg("Type the keyholder's password first.", true); return; }
+  $("maintgo").disabled = true;
+  let r;
+  try { r = await api("/api/keyholder/terminal", { password: pw }); } catch (e) { r = { ok: false, error: "Couldn't reach Haint Blue. Try again." }; }
+  $("maintgo").disabled = false;
+  $("maintpw").value = "";
+  if (!r.ok) { msg(r.error, true); return; }
+  msg("Maintenance terminal open.");
+}
+$("maintgo").onclick = openMaintenance;
+$("maintpw").onkeydown = (e) => { if (e.key === "Enter") openMaintenance(); };
 $("docgo").onclick = async () => {
   $("docgo").disabled = true;
   $("doclog").hidden = false;

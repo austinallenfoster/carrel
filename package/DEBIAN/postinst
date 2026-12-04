@@ -91,6 +91,11 @@ if [ -x /etc/grub.d/09_carrel ] && /etc/grub.d/09_carrel 2>/dev/null | grep -q "
 else
   chmod +x /etc/grub.d/10_linux /etc/grub.d/30_uefi-firmware 2>/dev/null || true
 fi
+# One name for the keyholder everywhere (1.43): the boot menu's sign-in is keeper, as the
+# maintenance login is (it was keyholder); same password.
+if [ -f /etc/grub.d/01_carrel_password ] && grep -q 'superusers="keyholder"' /etc/grub.d/01_carrel_password; then
+  sed -i 's/^set superusers="keyholder"$/set superusers="keeper"/; s/^password_pbkdf2 keyholder /password_pbkdf2 keeper /' /etc/grub.d/01_carrel_password
+fi
 if command -v update-grub >/dev/null; then
   update-grub >/dev/null 2>&1 || update-grub
 fi

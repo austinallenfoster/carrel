@@ -124,6 +124,24 @@ lock_it() {   # command
   fi
 }
 
+# The keyholder's maintenance terminal, from the panel's Keyholder tab (as its button sends):
+# refused with a wrong password; with theirs, a terminal on the Haint Blue screen, signed in as
+# keeper. And the boot menu's sign-in is keeper too.
+check_maintenance_terminal() {
+  log "Checking the maintenance terminal"
+  local api='curl -fsS -m 60 -H "X-Writerdeck: 1" -H "Content-Type: application/json"'
+  if vm "$api -d '{\"password\": \"not-it\"}' http://127.0.0.1:8099/api/keyholder/terminal" | grep -q '"ok": false'; then
+    pass "Maintenance terminal refused with a wrong password"; else flunk "Maintenance terminal opened with a wrong password"; fi
+  vm "$api -d '{\"password\": \"admin-pass\"}' http://127.0.0.1:8099/api/keyholder/terminal" > "$OUT/maintenance-terminal.json" 2>&1
+  sleep 4
+  shot maintenance-terminal
+  if grep -q '"ok": true' "$OUT/maintenance-terminal.json" && writer_sway "-t get_tree" 2>/dev/null | grep -q '"app_id": "io.carrel.maintenance"' \
+     && vm "pgrep -u keeper -x bash >/dev/null"; then
+    pass "Maintenance terminal opens from the panel, signed in as keeper"; else flunk "No maintenance terminal (maintenance-terminal.json, .png)"; fi
+  writer_sway "'[app_id=\"io.carrel.maintenance\"] kill'" >/dev/null 2>&1; sleep 1
+  if vm "sudo grep -q 'superusers=\"keeper\"' /boot/grub/grub.cfg"; then pass "The boot menu's sign-in is keeper"; else flunk "The boot menu's sign-in isn't keeper"; fi
+}
+
 # The keyholder lock, from the panel's Keyholder tab (same request its Lock button sends).
 panel_lock() {
   log "Locking from the panel"
@@ -531,10 +549,10 @@ PY
   if vm "grep -q 'Theme=carrel' /etc/plymouth/plymouthd.conf && grep -qw splash /proc/cmdline"; then pass "Boot screen set up"; else flunk "Boot screen not set up"; fi
   if vm "sudo grep -q \"Haint Blue maintenance (keyholder only)\" /boot/grub/grub.cfg"; then pass "Maintenance entry in boot menu"; else flunk "Maintenance entry missing"; fi
   if vm "sudo grep -q \"menuentry 'Start Haint Blue'\" /boot/grub/grub.cfg && ! sudo grep -q \"menuentry 'Debian GNU/Linux\" /boot/grub/grub.cfg"; then pass "Boot menu: 'Start Haint Blue' (no Debian entries)"; else flunk "Boot menu entries wrong"; fi
-  if vm "sudo grep -q 'carrel/splash.png' /boot/grub/grub.cfg && test -s /boot/grub/carrel/splash.png && grep -q x /var/lib/carrel/screen-size"; then pass "Paper power-on screen set up ($(vm cat /var/lib/carrel/screen-size 2>/dev/null))"; else flunk "Power-on screen not set up"; fi
+  if vm "sudo grep -q 'carrel/splash.png' /boot/grub/grub.cfg && test -s /boot/grub/carrel/splash.png && grep -q x /var/lib/carrel/screen-size"; then pass "Power-on screens set up ($(vm cat /var/lib/carrel/screen-size 2>/dev/null))"; else flunk "Power-on screen not set up"; fi
   # As Linux starts, the boot menu shows plain paper (the driver's takeover can move the last
   # picture sideways for a moment; plain paper can't be seen to move).
-  if vm "sudo grep -q 'carrel/paper.png' /boot/grub/grub.cfg && test -s /boot/grub/carrel/paper.png"; then pass "Plain paper as Linux starts"; else flunk "No plain-paper hand-off to Linux"; fi
+  if vm "sudo grep -q 'carrel/black.png' /boot/grub/grub.cfg && test -s /boot/grub/carrel/black.png && sudo grep -q 'carrel_wait=1' /boot/grub/grub.cfg"; then pass "Silent start: black power-on screen and hand-off to Linux, one second for Esc"; else flunk "The silent start isn't set up in the boot menu"; fi
   if vm "grep -qw 'vt.default_red=31,214,120,200,127,190,127,236,155,230,150,225,160,210,160,250' /proc/cmdline"; then pass "Dark text console (light on the panel's grey)"; else flunk "Console palette not on the kernel command line"; fi
   if vm "apt-mark showhold | grep -qx linux-image-amd64"; then pass "Kernel updates held"; else flunk "Kernel updates not held"; fi
   if vm "id -nG writer | tr ' ' '\n' | grep -qx sudo"; then flunk "writer is an admin"; else pass "writer has no admin rights"; fi
@@ -608,6 +626,7 @@ if [[ $SCENARIO == fresh ]]; then
   if grep -q 'health check' "$OUT/panel-doctor.json"; then pass "Health check runs from the panel"; else flunk "Health check from the panel failed"; fi
   panel_lock
   if vm "sudo grep -q -- '--unrestricted' /boot/grub/grub.cfg"; then pass "Normal boot stays password-free after locking"; else flunk "Normal boot needs a password after locking"; fi
+  check_maintenance_terminal
 fi
 check_ui_update
 if [[ $SCENARIO == fresh ]]; then

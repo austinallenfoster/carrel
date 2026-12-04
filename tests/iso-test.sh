@@ -197,7 +197,7 @@ fi
 # --- first start -----------------------------------------------------------------------------
 log "First start"
 boot firstboot
-# The power-on screen and the startup splash: paper from the boot menu on.
+# The startup screen: paper with the logo, after the black power-on screen (silent start).
 paper_at() { [[ $(convert "$WORK/peek.ppm" -crop 1x1+"$1"+"$2" -depth 8 txt:- 2>/dev/null | grep -o '#[0-9A-F]\{6\}' | head -n 1) == "#F6F4EF" ]]; }
 peek() { rm -f "$WORK/peek.ppm"; mon "screendump $WORK/peek.ppm"; sleep 0.3; [[ -s $WORK/peek.ppm ]]; }
 paper_shots=0
@@ -207,7 +207,7 @@ for i in $(seq -w 1 24); do
   convert "$WORK/peek.ppm" "$OUT/5-boot-$i.png" 2>/dev/null
   paper_at 4 4 && paper_shots=$((paper_shots + 1))
 done
-if (( paper_shots >= 3 )); then pass "Paper power-on and startup screens ($paper_shots of 24 early screenshots)"; else flunk "No paper power-on screen (see 5-boot-*.png)"; fi
+if (( paper_shots >= 3 )); then pass "Haint Blue's startup screen (paper with the logo) ($paper_shots of 24 early screenshots)"; else flunk "No paper power-on screen (see 5-boot-*.png)"; fi
 sleep 70; shot "5-first-start"
 sleep 80; shot "6-first-start-later"
 sleep 150                                   # the system log reaches the disk every 5 minutes
@@ -244,14 +244,31 @@ if grep -q 'carrel-installer-cleanup.service: Failed\|Failed to start carrel' "$
 # --- the boot menu: Esc at the power-on screen ------------------------------------------
 if [[ $SCENARIO == usb ]]; then
   log "Boot menu (Esc at power-on)"
+  # The silent start gives a second for Esc on a black screen; a virtual machine's screenshots
+  # are too slow to be sure of it, so the installed disk gets the keyholders' setting for a
+  # longer window (carrel_esc_wait, in GRUB's environment), five seconds. (Test disk only.)
+  line=$(sfdisk -d "$DISK" | grep -i 'type=0FC63DAF-8483-4772-8E79-3D69D8477DE4' | head -n 1)
+  s0=$(sed -n 's/.*start= *\([0-9]*\).*/\1/p' <<<"$line"); z0=$(sed -n 's/.*size= *\([0-9]*\).*/\1/p' <<<"$line")
+  rm -f "$WORK/grubenv"; grub-editenv "$WORK/grubenv" create; grub-editenv "$WORK/grubenv" set carrel_esc_wait=5
+  if loop=$(sudo losetup --show -f -o $((s0 * 512)) --sizelimit $((z0 * 512)) "$DISK"); then
+    { sudo e2fsck -fy "$loop" 2>&1 || true; } > "$OUT/menu-fsck.txt"
+    sudo debugfs -w -R "rm /boot/grub/grubenv" "$loop" >/dev/null 2>&1 || true
+    printf 'write %s /boot/grub/grubenv\nsif /boot/grub/grubenv mode 0100644\n' "$WORK/grubenv" | sudo debugfs -w -f - "$loop" >/dev/null 2>&1
+    sudo debugfs -R "cat /boot/grub/grubenv" "$loop" 2>/dev/null | grep -q carrel_esc_wait=5 && log "Esc window set to five seconds for this test"
+    sudo losetup -d "$loop"
+  fi
   boot menu
-  seen=0
-  for _ in $(seq 60); do   # wait for the paper power-on screen (Esc before it would open the VM's firmware setup)
-    sleep 0.5
-    if peek && paper_at 4 4; then seen=1; break; fi
+  seen=0 fw=0
+  black_at() { [[ $(convert "$WORK/peek.ppm" -crop 1x1+"$1"+"$2" -depth 8 txt:- 2>/dev/null | grep -o '#[0-9A-F]\{6\}' | head -n 1) == "#000000" ]]; }
+  dark_at() { [[ $(convert "$WORK/peek.ppm" -crop 1x1+"$1"+"$2" -depth 8 txt:- 2>/dev/null | grep -o '#[0-9A-F]\{6\}' | head -n 1) == "#1F1E1B" ]]; }
+  for _ in $(seq 80); do   # Esc on the black power-on screen (not before: it would open the VM's firmware setup)
+    sleep 0.4
+    peek || continue
+    if dark_at 4 4; then seen=1; break; fi
+    if black_at 4 4; then (( fw )) && key esc; else fw=1; fi
   done
   if [[ $seen == 1 ]]; then
-    key esc; sleep 3; shot "7-boot-menu"
+    sleep 2; shot "7-boot-menu"
     # The menu on its dark page, the chosen line's highlight (a lighter band) there.
     hl=$(convert "$OUT/7-boot-menu.png" -depth 8 txt:- 2>/dev/null | grep -c '#35332F' || true)
     if (( ${hl:-0} > 1000 )); then pass "Esc at power-on shows Haint Blue's boot menu"; else flunk "No boot menu after Esc (see 7-boot-menu.png)"; fi
@@ -260,7 +277,7 @@ if [[ $SCENARIO == usb ]]; then
     bar=$(convert "$OUT/8-started-from-menu.png" -crop 1280x1+0+4 -depth 8 txt:- 2>/dev/null | grep -c '#1C1B19')
     if (( ${bar:-0} > 800 )); then pass "Start Haint Blue from the boot menu works"; else flunk "Haint Blue didn't start from the boot menu (see 8-started-from-menu.png)"; fi
   else
-    flunk "Power-on screen not seen for the boot menu test"
+    flunk "No boot menu after Esc on the black power-on screen (see 5-boot-*.png)"
   fi
   mon quit; sleep 2
 fi

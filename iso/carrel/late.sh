@@ -29,6 +29,15 @@ if in-target env CARREL_OFFLINE_REPO="$folders" CARREL_ADMIN_USER=keeper \
      sh -c "bash $repo/carrel-setup.sh install > /var/log/carrel-install.log 2>&1"; then
   log "Haint Blue installed"
   rm -rf "/target$repo" "/target$wifi"
+  # A clean first start: clear the entries macOS left in the firmware's memory (as an NVRAM
+  # reset does) and set the startup disk, so the Mac goes straight to Haint Blue, with no
+  # half-minute search on the Apple logo and nothing for the owner to do.
+  if [ -d /sys/firmware/efi/efivars ]; then
+    mkdir -p /target/sys/firmware/efi/efivars 2>/dev/null
+    [ -n "$(ls /target/sys/firmware/efi/efivars 2>/dev/null | head -n 1)" ] \
+      || mount -t efivarfs efivarfs /target/sys/firmware/efi/efivars 2>/dev/null || true
+    in-target /usr/lib/carrel/bin/carrel-startup-disk --clear-macos 2>&1 | while IFS= read -r l; do log "$l"; done
+  fi
 else
   log "Haint Blue install failed (see /var/log/carrel-install.log)"
   tail -n 25 /target/var/log/carrel-install.log 2>/dev/null | while IFS= read -r l; do log "  $l"; done
