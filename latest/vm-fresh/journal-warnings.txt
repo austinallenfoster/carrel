@@ -1,13 +1,15 @@
-Dec 04 13:36:38 carrel-test kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
-Dec 04 13:36:38 carrel-test kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
-Dec 04 13:36:38 carrel-test kernel: amd_pstate: the _CPC object is not present in SBIOS or ACPI disabled
-Dec 04 13:36:38 carrel-test systemd-ssh-generator[271]: Failed to query local AF_VSOCK CID: Cannot assign requested address
-Dec 04 13:36:38 carrel-test (sd-exec-[261]: /usr/lib/systemd/system-generators/systemd-ssh-generator failed with exit status 1.
-Dec 04 13:36:40 carrel-test kernel: device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
-Dec 04 13:41:08 carrel-test (uetoothd)[8707]: bluetooth.service: ConfigurationDirectory 'bluetooth' already exists but the mode is different. (File system: 755 ConfigurationDirectoryMode: 555)
-Dec 04 13:43:09 carrel-test kernel: kauditd_printk_skb: 102 callbacks suppressed
-Dec 04 13:43:59 carrel-test kernel: sd 2:0:0:0: Power-on or device reset occurred
-Dec 04 13:44:54 carrel-test kernel: kauditd_printk_skb: 76 callbacks suppressed
-Dec 04 13:44:59 carrel-test kernel: kauditd_printk_skb: 40 callbacks suppressed
-Dec 04 13:45:05 carrel-test systemd[1]: carrel-splash-done.service: Failed with result 'exit-code'.
-Dec 04 13:45:05 carrel-test systemd[1]: Failed to start carrel-splash-done.service - Haint Blue: the boot screen quits once the Haint Blue screen is up.
+Dec 04 13:55:43 carrel-test kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
+Dec 04 13:55:43 carrel-test kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
+Dec 04 13:55:43 carrel-test kernel: amd_pstate: the _CPC object is not present in SBIOS or ACPI disabled
+Dec 04 13:55:43 carrel-test systemd-ssh-generator[271]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+Dec 04 13:55:43 carrel-test (sd-exec-[261]: /usr/lib/systemd/system-generators/systemd-ssh-generator failed with exit status 1.
+Dec 04 13:55:46 carrel-test kernel: device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
+Dec 04 14:00:11 carrel-test (uetoothd)[9254]: bluetooth.service: ConfigurationDirectory 'bluetooth' already exists but the mode is different. (File system: 755 ConfigurationDirectoryMode: 555)
+Dec 04 14:00:14 carrel-test systemd-ssh-generator[9563]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+Dec 04 14:00:14 carrel-test (sd-exec-[9553]: /usr/lib/systemd/system-generators/systemd-ssh-generator failed with exit status 1.
+Dec 04 14:02:12 carrel-test kernel: kauditd_printk_skb: 102 callbacks suppressed
+Dec 04 14:03:02 carrel-test kernel: sd 2:0:0:0: Power-on or device reset occurred
+Dec 04 14:03:57 carrel-test kernel: kauditd_printk_skb: 76 callbacks suppressed
+Dec 04 14:04:02 carrel-test kernel: kauditd_printk_skb: 40 callbacks suppressed
+Dec 04 14:04:08 carrel-test systemd[1]: carrel-splash-done.service: Failed with result 'exit-code'.
+Dec 04 14:04:08 carrel-test systemd[1]: Failed to start carrel-splash-done.service - Haint Blue: the boot screen quits once the Haint Blue screen is up.

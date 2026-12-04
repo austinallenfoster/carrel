@@ -8,17 +8,17 @@ Text console: Console: colour dummy device 80x25;
 Startup disk: (not a Mac, or not run)
 Brightness: no backlight found
 Seconds from power-on (this start):
-  2.80 kernel: fb0: VESA VGA frame buffer device
-  3.12 systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
-  5.00 systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+  2.82 kernel: fb0: VESA VGA frame buffer device
+  3.11 systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
+  5.01 systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
   5.22 systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
-  5.25 systemd[1]: Started greetd.service - Greeter daemon.
-  5.33 greetd[771]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
-  5.38 (systemd)[814]: pam_unix(systemd-user:session): session opened for user writer(uid=1001) by writer(uid=0)
-  7.46 carrel-start[1041]: Startup logo lifted
-  8.31 systemd[1]: carrel-splash-done.service: Deactivated successfully.
-  8.34 systemd[1]: Startup finished in 2.107s (kernel) + 6.232s (userspace) = 8.340s.
-  165.65 sudo[5627]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
-  166.08 carrel-start[5668]: Startup logo lifted
-  168.66 sudo[6013]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
-  242.60 sudo[7192]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  5.26 systemd[1]: Started greetd.service - Greeter daemon.
+  5.37 greetd[766]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
+  5.45 (systemd)[816]: pam_unix(systemd-user:session): session opened for user writer(uid=1001) by writer(uid=0)
+  7.48 carrel-start[1042]: Startup logo lifted
+  8.35 systemd[1]: carrel-splash-done.service: Deactivated successfully.
+  8.35 systemd[1]: Startup finished in 2.058s (kernel) + 6.293s (userspace) = 8.352s.
+  163.93 sudo[5558]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  164.57 carrel-start[5637]: Startup logo lifted
+  166.99 sudo[5957]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  241.07 sudo[7091]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)

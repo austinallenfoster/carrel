@@ -1,11 +1,11 @@
 label: gpt
-label-id: 71AFC25E-88A3-4199-A324-A4DC4FB9285B
+label-id: 559F457B-AE5E-43C8-ABCA-27D5F9C76E27
 device: /home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw
 unit: sectors
 first-lba: 2048
 last-lba: 41943006
 sector-size: 512
 
-/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw1 : start=        2048, size=      409600, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=2EEFE19F-8416-405B-B890-EF6EBE05D61B, name="EFI"
-/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw2 : start=      411648, size=    31457280, type=7C3457EF-0000-11AA-AA11-00306543ECAC, uuid=52683447-BF16-4243-B130-BCDC9D1790B2, name="Macintosh HD"
-/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw3 : start=    31868928, size=    10072064, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=1F012703-D3C7-4E21-8B0C-106DDB153AAD, name="CARRELINST"
+/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw1 : start=        2048, size=      409600, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=2C443EC5-D8FD-4543-9E91-FF8779DB0192, name="EFI"
+/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw2 : start=      411648, size=    31457280, type=7C3457EF-0000-11AA-AA11-00306543ECAC, uuid=8E8EFA4A-9197-4D91-BA04-68C83DE25E25, name="Macintosh HD"
+/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw3 : start=    31868928, size=    10072064, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=A09EE795-A812-4615-83BD-49D58D8534D4, name="CARRELINST"
