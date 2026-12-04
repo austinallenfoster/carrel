@@ -1,18 +1,18 @@
-## VM test: migrate (2026-12-04 18:10Z, package carrel_1.42_all.deb)
+## VM test: migrate (2026-12-04 19:34Z, package carrel_1.43_all.deb)
 
 - ✅ Debian 13 machine up
 - ✅ Haint Blue 1.4 installed
 - ✅ Startup stays on paper after the boot screen (no dark moment caught)
 - ✅ 1.4 running before the update
 - ✅ Keyholder lock set
-- ✅ Haint Blue 1.42 package installed
+- ✅ Haint Blue 1.43 package installed
 - ✅ Broadcom's driver (installed everywhere by 1.4) removed: no Broadcom chip here
 - ✅ Startup stays on paper after the boot screen (no dark moment caught)
 - ✅ First start asks which app to open (panel showing)
 - ✅ Chose Docs for power-on
 - ✅ Paper look on the sign-in page (0 red pixels)
-- ✅ Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.42)
-- ✅ Haint Blue's wlroots installed, and apt keeps it (0.18.2-3+carrel1.42)
+- ✅ Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.43)
+- ✅ Haint Blue's wlroots installed, and apt keeps it (0.18.2-3+carrel1.43)
 - ✅ Sway starts with the boot screen's picture
 - ✅ Sway's startup cover is there to lift
 - ✅ carrel boot-report shows the startup's steps
@@ -52,12 +52,12 @@
 - ✅ Boot screen set up
 - ✅ Maintenance entry in boot menu
 - ✅ Boot menu: 'Start Haint Blue' (no Debian entries)
-- ✅ Paper power-on screen set up (1440x900)
-- ✅ Plain paper as Linux starts
+- ✅ Power-on screens set up (1440x900)
+- ✅ Silent start: black power-on screen and hand-off to Linux, one second for Esc
 - ✅ Dark text console (light on the panel's grey)
 - ✅ Kernel updates held
 - ✅ writer has no admin rights
-- ✅ carrel version reports 1.42
+- ✅ carrel version reports 1.43
 - ✅ Shutting down: the logo page back over the screen, untinted
 - ✅ Shutting down: the warm tint stays off
 - ✅ Startup progress on the logo: the bar, the ghost and the step's line

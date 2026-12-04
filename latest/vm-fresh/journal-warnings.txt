@@ -1,41 +1,13 @@
-Dec 04 12:12:21 carrel-test kernel: RETBleed: WARNING: Spectre v2 mitigation leaves CPU vulnerable to RETBleed attacks, data leaks possible!
-Dec 04 12:12:21 carrel-test kernel: XFEATURE_XTILE_DATA: calculated size is 0 bytes, cpu state 8192 bytes
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 00]: eax=000600e7 ebx=00002b00 ecx=00002b00 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 01]: eax=0000001f ebx=000029c0 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 02]: eax=00000100 ebx=00000240 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 03]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 04]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 05]: eax=00000040 ebx=00000440 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 06]: eax=00000200 ebx=00000480 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 07]: eax=00000400 ebx=00000680 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 08]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 09]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 0a]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 0b]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 0c]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 0d]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 0e]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 0f]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 10]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 11]: eax=00000040 ebx=00000ac0 ecx=00000002 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 12]: eax=00002000 ebx=00000b00 ecx=00000006 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 13]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 14]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 15]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 16]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 17]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 18]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 19]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 1a]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 1b]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: CPUID[0d, 1c]: eax=00000000 ebx=00000000 ecx=00000000 edx=00000000
-Dec 04 12:12:21 carrel-test kernel: acpi PNP0A03:00: fail to add MMCONFIG information, can't access extended configuration space under this bridge
-Dec 04 12:12:21 carrel-test systemd-ssh-generator[266]: Failed to query local AF_VSOCK CID: Cannot assign requested address
-Dec 04 12:12:21 carrel-test (sd-exec-[256]: /usr/lib/systemd/system-generators/systemd-ssh-generator failed with exit status 1.
-Dec 04 12:12:23 carrel-test kernel: device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
-Dec 04 12:16:50 carrel-test (uetoothd)[8705]: bluetooth.service: ConfigurationDirectory 'bluetooth' already exists but the mode is different. (File system: 755 ConfigurationDirectoryMode: 555)
-Dec 04 12:18:49 carrel-test kernel: kauditd_printk_skb: 102 callbacks suppressed
-Dec 04 12:19:38 carrel-test kernel: sd 2:0:0:0: Power-on or device reset occurred
-Dec 04 12:20:23 carrel-test kernel: kauditd_printk_skb: 76 callbacks suppressed
-Dec 04 12:20:34 carrel-test systemd[1]: carrel-splash-done.service: Failed with result 'exit-code'.
-Dec 04 12:20:34 carrel-test systemd[1]: Failed to start carrel-splash-done.service - Haint Blue: the boot screen quits once the Haint Blue screen is up.
+Dec 04 13:36:38 carrel-test kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
+Dec 04 13:36:38 carrel-test kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
+Dec 04 13:36:38 carrel-test kernel: amd_pstate: the _CPC object is not present in SBIOS or ACPI disabled
+Dec 04 13:36:38 carrel-test systemd-ssh-generator[271]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+Dec 04 13:36:38 carrel-test (sd-exec-[261]: /usr/lib/systemd/system-generators/systemd-ssh-generator failed with exit status 1.
+Dec 04 13:36:40 carrel-test kernel: device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
+Dec 04 13:41:08 carrel-test (uetoothd)[8707]: bluetooth.service: ConfigurationDirectory 'bluetooth' already exists but the mode is different. (File system: 755 ConfigurationDirectoryMode: 555)
+Dec 04 13:43:09 carrel-test kernel: kauditd_printk_skb: 102 callbacks suppressed
+Dec 04 13:43:59 carrel-test kernel: sd 2:0:0:0: Power-on or device reset occurred
+Dec 04 13:44:54 carrel-test kernel: kauditd_printk_skb: 76 callbacks suppressed
+Dec 04 13:44:59 carrel-test kernel: kauditd_printk_skb: 40 callbacks suppressed
+Dec 04 13:45:05 carrel-test systemd[1]: carrel-splash-done.service: Failed with result 'exit-code'.
+Dec 04 13:45:05 carrel-test systemd[1]: Failed to start carrel-splash-done.service - Haint Blue: the boot screen quits once the Haint Blue screen is up.
