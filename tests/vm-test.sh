@@ -478,6 +478,10 @@ PY
   else flunk "acpi_backlight=native missing from the start settings"; fi
   if vm "sudo grep -A8 \"maintenance (keyholder only)\" /boot/grub/grub.cfg | grep -qw acpi_backlight=native"; then pass "Maintenance has the same brightness control"
   else flunk "Maintenance start lacks acpi_backlight=native"; fi
+  if vm "grep -qw drm_kms_helper.fbdev_emulation=0 /proc/cmdline && [ ! -e /dev/fb0 ]"; then pass "No text-console screen layer on a normal start (the driver's first picture is the boot screen's)"
+  else flunk "fbdev emulation still on in a normal start"; fi
+  if vm "sudo grep -A8 \"maintenance (keyholder only)\" /boot/grub/grub.cfg | grep -q fbdev_emulation"; then flunk "Maintenance start lost its text console layer"
+  else pass "Maintenance keeps its text console layer"; fi
   if vm "systemctl cat systemd-backlight@backlight:intel_backlight.service 2>/dev/null | grep -q carrel-backlight"; then pass "Screen brightness comes back in a fade (carrel-backlight)"
   else flunk "systemd-backlight not set to fade the brightness in"; fi
   # The top bar is dark (#1c1b19); look at the screen's top-left corner.
