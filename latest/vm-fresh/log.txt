@@ -1,0 +1,112 @@
+18:09:58  Downloading the Debian 13 image
+18:10:04  Starting the virtual machine
+18:10:20  ssh ready after 16s
+18:10:20  PASS Debian 13 machine up
+18:10:20  Installing the Haint Blue package with the setup script
+18:12:09  PASS Haint Blue 1.42 package installed
+18:12:10  PASS Broadcom Wi-Fi driver installed (kept) and built, on a Mac with a Broadcom chip
+18:12:10  PASS Without a Broadcom chip, no Broadcom driver (this test machine)
+18:12:10  Handing the VM's network to NetworkManager, as on a laptop
+18:12:10  Rebooting; filming startup
+18:13:31  PASS Startup stays on paper after the boot screen (no dark moment caught)
+18:13:31  ssh ready after 0s
+18:15:02  Answering the first-start question
+18:15:03  PASS First start asks which app to open (panel showing)
+18:15:03  PASS Chose Docs for power-on
+18:16:18  PASS Paper look on the sign-in page (0 red pixels)
+18:16:18  Checking the running machine
+18:16:20  PASS Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.42)
+18:16:21  PASS Haint Blue's wlroots installed, and apt keeps it (0.18.2-3+carrel1.42)
+18:16:21  PASS Sway starts with the boot screen's picture
+18:16:21  PASS Sway's startup cover is there to lift
+18:16:22  PASS carrel boot-report shows the startup's steps
+18:16:22  PASS carrel boot-report --record marks the next start to record
+18:16:22  PASS Warm tint arrives as the startup logo lifts
+18:16:24  PASS Sway lifts the logo with the colour change ('startup_cover off gamma')
+18:16:24  PASS Startup progress pictures go on the logo ('startup_cover layer')
+18:16:25  PASS Startup progress pictures go with the logo
+18:16:33  PASS A notice floats on top without taking the keyboard
+18:16:34  PASS No text plugin for the boot screen (system or startup image)
+18:16:34  PASS The boot screen is in the startup image (Plymouth, its drawing plugin, Haint Blue's theme)
+18:16:34    (plymouth-start ran in the running system as well)
+18:16:35  PASS Screen brightness through the graphics driver (acpi_backlight=native)
+18:16:35  PASS Maintenance has the same brightness control
+18:16:35  PASS No text-console screen layer on a normal start (the driver's first picture is the boot screen's)
+18:16:35  PASS Maintenance keeps its text console layer
+18:16:35  PASS Screen brightness comes back in a fade (carrel-backlight)
+18:16:35  PASS Top bar visible on screen
+18:16:35  PASS Quill at the top left of the bar
+18:16:36  PASS Trackpad settings saved from the panel
+18:16:36  PASS greetd running
+18:16:36  PASS carrel-panel running
+18:16:36  PASS NetworkManager running
+18:16:37  PASS No failed services
+18:16:37  PASS Startup finished
+18:16:37  PASS Haint Blue screen (sway) running as writer
+18:16:37  PASS Docs (Chromium app window) running
+18:16:38  PASS Docs window on screen
+18:16:38  PASS Top bar showing
+18:16:42  PASS Top bar: app icons (Docs bright), Wi-Fi and the time
+18:16:42  PASS Paper-mode add-on installed in the browser
+18:16:42  PASS No sway error bar
+18:16:42  PASS Panel answers on 127.0.0.1:8099
+18:16:42  PASS Paper-mode add-on served
+18:16:43  PASS Paper look and focus mode on from the start
+18:16:43  PASS Browser lock in place
+18:16:43  PASS Internet pictures blocked
+18:16:43  PASS Boot screen set up
+18:16:43  PASS Maintenance entry in boot menu
+18:16:43  PASS Boot menu: 'Start Haint Blue' (no Debian entries)
+18:16:44  PASS Paper power-on screen set up (1440x900)
+18:16:44  PASS Plain paper as Linux starts
+18:16:44  PASS Dark text console (light on the panel's grey)
+18:16:44  PASS Kernel updates held
+18:16:45  PASS writer has no admin rights
+18:16:45  PASS carrel version reports 1.42
+18:16:50  Checking the screen going down
+18:16:56  PASS Shutting down: the logo page back over the screen, untinted
+18:16:57  PASS Shutting down: the warm tint stays off
+18:17:02  PASS Startup progress on the logo: the bar, the ghost and the step's line
+18:17:09  PASS Browser can use Bluetooth (phone passkeys)
+18:17:09  PASS Google's passkey pages allowed
+18:17:09  Switching to Word
+18:18:26  PASS Cmd+Tab's switch opens Word on its own screen
+18:18:26  PASS Word's screen is showing
+18:18:26  PASS Docs still open behind it
+18:18:26  PASS Word runs in its own browser profile
+18:18:26  PASS Look add-on 1.7 installed for Word
+18:18:27  Blocked on the way to Word's sign-in: 
+18:18:43  PASS Blocked-sites log records refused pages
+18:18:43  PASS Cmd+Tab bound to the app switcher
+18:18:43  PASS Bing image search blocked
+18:18:48  Opening Writer
+18:18:48  PASS Writer is one of the apps (local)
+18:19:35  PASS Writer opens on its own screen
+18:19:35  PASS No LibreOffice start screen
+18:19:35  PASS Writer runs without network (a network space of its own)
+18:19:35  PASS Writer's network space is empty
+18:19:36  PASS Only LibreOffice Writer installed (no Calc, Impress, Draw, Base, Math)
+18:19:36  PASS Writing folder with Backups
+18:19:36  PASS Writer set up for the paper look and focus mode
+18:19:36  PASS Macros and add-ons switched off for Writer
+18:19:43  PASS Panel finds the USB stick
+18:19:46  PASS Writer's documents copied to the USB stick (read back from the stick)
+18:19:46  PASS USB stick let go after the copy
+18:19:59  PASS Panel from the ghost opens at the left, under the bar
+18:20:11  PASS Panel from the wifi opens at the right, under the bar
+18:20:14  PASS Time zone set from the panel
+18:20:15  PASS Health check runs from the panel
+18:20:15  Locking from the panel
+18:20:15  PASS Panel refuses an empty keyholder password
+18:20:16  PASS Keyholder lock set from the panel
+18:20:16  PASS Panel won't lock twice
+18:20:16  PASS Normal boot stays password-free after locking
+18:20:16  Updating from the panel
+18:20:17  PASS Updates tab finds a newer Haint Blue
+18:20:17  PASS Update started with one click, no password ("locked": true)
+18:20:21  PASS Update ran from the panel and finished
+18:20:21  PASS --record puts the recording settings in the next start
+18:21:07  PASS After a recorded start the boot menu is back to normal
+18:21:07  PASS A recorded start shows what sway does with the screen
+18:21:07  PASS The graphics driver's notes stop by themselves
+18:21:08  Done (passed)
