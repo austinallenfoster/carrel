@@ -10,6 +10,8 @@ screen: crisp, no blur.
   U+E010 to U+E01D  the battery, empty to full (14 steps)
   U+E020  Docs   U+E021  Word   U+E022  LibreOffice Writer   (a page with its letter:
           plain shapes of Haint Blue's own, not the companies' logos)
+  U+E004  the speaker, sounding        U+E005  the speaker with a slash (sound off)
+  U+E030 to U+E040  the volume, empty to full (16 steps)
 
 Usage: make-icon-font.py OUT.ttf"""
 import sys
@@ -45,6 +47,69 @@ BOLT = """
 .##...
 ##....
 """
+
+SPEAKER = """
+......#.
+.....##.
+....#.#.
+####..#.
+#.....#.
+#.....#.
+####..#.
+....#.#.
+.....##.
+......#.
+"""
+
+
+def speaker(sounding):
+    """The speaker: with two waves while it sounds, or crossed by a slash (a pixel of
+    space beside the slash, so it reads as a slash, not part of the speaker)."""
+    body = SPEAKER.strip().splitlines()
+    if sounding:
+        w, h = 15, 12
+        grid = [["."] * w for _ in range(h)]
+        for y, row in enumerate(body):
+            for x, c in enumerate(row):
+                if c == "#":
+                    grid[y + 1][x] = "#"
+        for x, y in ((9, 4), (10, 5), (10, 6), (9, 7),
+                     (11, 2), (12, 3), (13, 4), (13, 5), (13, 6), (13, 7), (12, 8), (11, 9)):
+            grid[y + 1][x] = "#"
+    else:
+        w = h = 12
+        grid = [["."] * w for _ in range(h)]
+        for y, row in enumerate(body):
+            for x, c in enumerate(row):
+                if c == "#":
+                    grid[y + 1][x + 2] = "#"
+        for i in range(h):
+            if i + 1 < w:
+                grid[i][i + 1] = "."
+            grid[i][i] = "#"
+    return "\n".join("".join(r) for r in grid)
+
+
+# The volume: a bar two pixels a step, solid as far as the volume goes and a thin line after.
+VOLUME_STEPS = 16
+
+
+def volume(level):
+    w, h = 2 * VOLUME_STEPS, 5
+    rows = []
+    for y in range(h):
+        row = ""
+        for x in range(w):
+            filled = x < 2 * level
+            end = x in (0, w - 1)
+            if filled:
+                on = not (end and y in (0, h - 1))   # rounded ends
+            else:
+                on = y == h // 2
+            row += "#" if on else "."
+        rows.append(row)
+    return "\n".join(rows)
+
 
 # The battery: an outline with a nub, filled from the left in 13 steps.
 BATTERY_W, BATTERY_H, BATTERY_INNER = 19, 10, 13
@@ -156,7 +221,11 @@ def main(out):
         "doc-docs": (0xE020, page("D"), -186),
         "doc-word": (0xE021, page("W"), -186),
         "doc-libreoffice": (0xE022, page("L"), -186),
+        "speaker": (0xE004, speaker(True), -124),
+        "speaker-off": (0xE005, speaker(False), -124),
     }
+    for level in range(VOLUME_STEPS + 1):
+        icons[f"volume{level}"] = (0xE030 + level, volume(level), 124)
     for level in range(BATTERY_INNER + 1):
         icons[f"battery{level}"] = (0xE010 + level, battery(level), -62)
     order = [".notdef", "bluetooth", "ghost"] + list(icons)

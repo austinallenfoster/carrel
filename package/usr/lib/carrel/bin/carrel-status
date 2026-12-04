@@ -6,6 +6,8 @@ Feeds sway's built-in bar (i3bar JSON protocol). The app icons switch between th
 apps (the one showing is bright); clicking anything else opens the panel, which has
 everything else (Wi-Fi details, Bluetooth, shortcuts, paper mode, updates).
 Bluetooth only shows while something is connected. An update shows as a short note.
+The speaker shows for a moment when a volume key is pressed, with the volume beside it; while
+the sound is off (muted, or all the way down) a speaker with a slash stays (carrel-sound).
 The ghost sits at the far left (its block stretches across the empty part of the
 bar, so the whole left side opens the panel too).
 While a pop-up window is open on this screen (something Docs or Word opened, or the
@@ -39,11 +41,15 @@ EDGE_PADDING = 10
 # screen's pixels.
 ICON_SIZE = 12390   # Pango units (1/1024 pt): 12.1 pt = 16.1 px per em at 96 dpi
 QUILL, WIFI, BOLT = "\ue000", "\ue001", "\ue003"
+SPEAKER, SPEAKER_OFF = "\ue004", "\ue005"
+VOLUME_STEPS = 16   # \ue030 (nothing) to \ue040 (all the way up)
+VOLUME_SHOWS = 1.8  # seconds the volume stays on the bar after a volume key
+SOUND = "/usr/lib/carrel/bin/carrel-sound"
 BATTERY_STEPS = 13  # filled columns: \ue010 (empty) to \ue01d (full)
 APP_ICONS = {"docs": "\ue020", "word": "\ue021", "writer": "\ue022", "libreoffice": "\ue022"}
 # Which panel tab each part of the bar opens.
 # (The battery and the clock don't open it: a click shows the percentage, or the date.)
-TABS = {"bluetooth": "bluetooth", "update": "updates", "quill": "home", "wifi": "wifi"}
+TABS = {"bluetooth": "bluetooth", "update": "updates", "quill": "home", "wifi": "wifi", "sound": "settings"}
 show = {"battery": False, "clock": False}
 # DIM: the writing app that isn't on screen. Clearly there (it was close to invisible on the
 # bar's ink, so it read as a gap), just quieter than the one you're in.
@@ -119,6 +125,33 @@ def bluetooth():
         return ("ᛒ", INK)
     return None
 wake = threading.Event()
+# When the bar should next change by itself (the volume going away), in time.time().
+redraw_at = [0.0]
+
+
+def sound():
+    """(markup, color): the speaker and the volume for a moment after a volume key; a speaker
+    with a slash while the sound is off; nothing otherwise."""
+    if os.environ.get("CARREL_SOUND_STATE"):   # for the tests
+        raw = os.environ["CARREL_SOUND_STATE"]
+    else:
+        raw = run([SOUND, "state"])
+    try:
+        s = json.loads(raw)
+        level, muted, changed = s.get("level"), bool(s.get("muted")), float(s.get("changed") or 0)
+    except (ValueError, TypeError, AttributeError):
+        return None
+    if level is None:
+        return None
+    off = muted or level == 0
+    recent = time.time() - changed < VOLUME_SHOWS
+    if recent:
+        redraw_at[0] = changed + VOLUME_SHOWS + 0.05
+        meter = icon(chr(0xE030 + max(0, min(VOLUME_STEPS, level))))
+        return (icon(SPEAKER_OFF if off else SPEAKER) + " " + meter, DIM if off else INK)
+    if off:
+        return (icon(SPEAKER_OFF), INK)
+    return None
 
 
 def run(args):
@@ -300,6 +333,9 @@ def line():
     bt = bluetooth()
     if bt:
         blocks.append(block("bluetooth", *bt))
+    vol = sound()
+    if vol:
+        blocks.append(block("sound", *vol))
     blocks.append(block("wifi", *wifi()))
     bat = battery()
     if bat:
@@ -335,7 +371,7 @@ def watch_windows():
     """Refresh the bar as soon as a window opens or closes, or the app changes."""
     while True:
         try:
-            proc = subprocess.Popen(["swaymsg", "-t", "subscribe", "-m", '["window", "workspace"]'],
+            proc = subprocess.Popen(["swaymsg", "-t", "subscribe", "-m", '["window", "workspace", "tick"]'],
                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
             for _ in proc.stdout:
                 wake.set()
@@ -354,7 +390,9 @@ def main():
     threading.Thread(target=watch_windows, daemon=True).start()
     while True:
         print(json.dumps(line()) + ",", flush=True)
-        wake.wait(5)
+        # Every 5 seconds, or sooner when the volume is due to go away.
+        due = redraw_at[0] - time.time()
+        wake.wait(min(5, due) if due > 0 else 5)
         wake.clear()
 
 

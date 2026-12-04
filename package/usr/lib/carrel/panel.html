@@ -163,6 +163,11 @@
     </div>
     <div class="form"><select id="tzall"></select><button id="tzset">Set</button></div>
   </section>
+  <section id="soundsec">
+    <h2><span>Start and shut-down sounds</span></h2>
+    <div class="seg" id="soundseg"><button data-v="true">On</button><button data-v="false">Off</button></div>
+    <p class="meta wrap">A quiet whistle as Haint Blue starts, and as it shuts down. They follow the Mac's volume: none while the sound is off (<kbd>F10</kbd>) or all the way down.</p>
+  </section>
   <section id="trackpadsec">
     <h2><span>Trackpad: scrolling speed</span></h2>
     <div class="seg" data-key="scroll"><button data-v="slowest">Slowest</button><button data-v="slow">Slow</button><button data-v="normal">Normal</button><button data-v="fast">Fast</button><button data-v="fastest">Fastest</button></div>
@@ -273,6 +278,7 @@
       <tr><td>Battery, clock</td><td>Click for the battery percentage, or the date; again to hide it</td></tr>
       <tr><td><kbd>F1</kbd> <kbd>F2</kbd></td><td>Screen brightness</td></tr>
       <tr><td><kbd>F5</kbd> <kbd>F6</kbd></td><td>Keyboard light</td></tr>
+      <tr><td><kbd>F10</kbd> <kbd>F11</kbd> <kbd>F12</kbd></td><td>Sound off or back on, quieter, louder (the top bar shows the volume)</td></tr>
     </table>
   </section>
   <section>
@@ -501,7 +507,7 @@ function showTab(name) {
   if (name === "home") refreshHome();
   if (tab === "bluetooth") refreshBT();
   if (tab === "apps") refreshApps();
-  if (tab === "settings") { refreshTouchpad(); refreshTimezone(); refreshLook(); }
+  if (tab === "settings") { refreshTouchpad(); refreshSound(); refreshTimezone(); refreshLook(); }
   if (tab === "keyholder") refreshKeyholder();
   if (tab === "updates") refreshUpdate(true);
 }
@@ -723,6 +729,19 @@ document.querySelectorAll("#tab-settings #trackpadsec .seg").forEach((seg) => {
     showTouchpad(r);
   }));
 });
+
+// ---- the start and shut-down sounds
+function showSound(t) {
+  $("soundseg").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === String(t.sounds)));
+}
+async function refreshSound() {
+  try { showSound(await api("/api/sound")); } catch (e) {}
+}
+$("soundseg").querySelectorAll("button").forEach((b) => (b.onclick = async () => {
+  const r = await api("/api/sound", { sounds: b.dataset.v === "true" });
+  if (r && r.ok === false) { msg(r.error, true); return; }
+  showSound(r);
+}));
 
 // ---- Offline documents (Writer's) onto a USB stick
 let usbBusy = false;

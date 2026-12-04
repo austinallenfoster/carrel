@@ -77,6 +77,7 @@ boot() {
     -drive "file=$WORK/disk.qcow2,if=virtio" -drive "file=$WORK/seed.img,if=virtio,format=raw" \
     -netdev user,id=n0,hostfwd=tcp::2222-:22 -device virtio-net-pci,netdev=n0 \
     -device virtio-vga -display none -device qemu-xhci,id=xhci \
+    -audiodev "wav,id=snd0,path=$WORK/sound.wav" -device intel-hda -device hda-output,audiodev=snd0 \
     -monitor "unix:$WORK/mon.sock,server,nowait" -serial "file:$WORK/serial.log" \
     -pidfile "$WORK/qemu.pid" -daemonize
 }
@@ -138,6 +139,10 @@ check_maintenance_terminal() {
   if grep -q '"ok": true' "$OUT/maintenance-terminal.json" && writer_sway "-t get_tree" 2>/dev/null | grep -q '"app_id": "io.carrel.maintenance"' \
      && vm "pgrep -u keeper -x bash >/dev/null"; then
     pass "Maintenance terminal opens from the panel, signed in as keeper"; else flunk "No maintenance terminal (maintenance-terminal.json, .png)"; fi
+  # An update restarts the panel: the terminal (with the update in it) stays open.
+  vm "sudo systemctl restart carrel-panel" >/dev/null 2>&1; sleep 3
+  if writer_sway "-t get_tree" 2>/dev/null | grep -q '"app_id": "io.carrel.maintenance"'; then
+    pass "The maintenance terminal stays open when the panel restarts (as in an update)"; else flunk "The maintenance terminal closed with the panel"; fi
   writer_sway "'[app_id=\"io.carrel.maintenance\"] kill'" >/dev/null 2>&1; sleep 1
   if vm "sudo grep -q 'superusers=\"keeper\"' /boot/grub/grub.cfg"; then pass "The boot menu's sign-in is keeper"; else flunk "The boot menu's sign-in isn't keeper"; fi
 }
@@ -414,6 +419,70 @@ PY
   sleep 3
 }
 
+# The sound: a sound card (QEMU's Intel HD Audio, recorded to sound.wav), the volume keys
+# (F10 to F12 on a Mac) and what the top bar shows, the sounds playing (heard in the recording).
+check_sound() {
+  log "Checking the sound"
+  local uid st before after
+  uid=$(vm id -u writer 2>/dev/null)
+  sstate() { vm "sudo -u writer env XDG_RUNTIME_DIR=/run/user/$uid /usr/lib/carrel/bin/carrel-sound state" 2>/dev/null; }
+  level() { python3 -I -c 'import json,sys; s=json.load(sys.stdin); print(s.get("level"), s.get("muted"))' 2>/dev/null; }
+  st=$(sstate); log "sound: $st"
+  if [[ $st == *'"card": "'* && $st != *'"level": null'* ]]; then pass "A sound card and its volume ($st)"
+  else flunk "No sound card or volume control ($st)"; vm "cat /proc/asound/cards; amixer scontrols" 2>&1 | sed 's/^/    | /'; return; fi
+  vm "sudo -u writer env XDG_RUNTIME_DIR=/run/user/$uid /usr/lib/carrel/bin/carrel-sound down" >/dev/null 2>&1   # room to go up
+  read -r l0 _ < <(sstate | level)
+  monitor "sendkey volumeup"; sleep 0.3; monitor "sendkey volumeup"; sleep 0.6
+  shot sound-volume
+  read -r l1 m1 < <(sstate | level)
+  if [[ $l0 =~ ^[0-9]+$ && $l1 =~ ^[0-9]+$ ]] && (( l1 == l0 + 2 )) && [[ $m1 == False ]]; then pass "Volume up key: two steps ($l0 to $l1 of 16)"
+  else flunk "Volume up key: $l0 to $l1 (muted $m1)"; fi
+  sleep 3; shot sound-after
+  # The bar: the speaker and the volume right after the key, gone a couple of seconds later.
+  ink() { convert "$OUT/$1.png" -crop 600x22+680+0 -fx '(r>0.7 && g>0.7) ? 1 : 0' -format '%[fx:round(mean*w*h)]' info: 2>/dev/null; }
+  local a b; a=$(ink sound-volume); b=$(ink sound-after)
+  if (( ${a:-0} > ${b:-0} + 40 )); then pass "The top bar shows the volume for a moment ($a then $b bright pixels)"
+  else flunk "The top bar didn't show the volume (sound-volume.png: $a, sound-after.png: $b)"; fi
+  monitor "sendkey audiomute"; sleep 3
+  shot sound-muted
+  read -r _ m2 < <(sstate | level)
+  local c; c=$(ink sound-muted)
+  if [[ $m2 == True ]] && (( ${c:-0} > ${b:-0} + 12 )); then pass "Mute key: sound off, and the speaker with a slash stays in the bar"
+  else flunk "Mute key: muted $m2, bar $c vs $b (sound-muted.png)"; fi
+  before=$(stat -c %s "$WORK/sound.wav" 2>/dev/null || echo 0)
+  vm "sudo -u writer env XDG_RUNTIME_DIR=/run/user/$uid /usr/lib/carrel/bin/carrel-sound play start" >/dev/null 2>&1
+  monitor "sendkey audiomute"; sleep 1
+  read -r _ m3 < <(sstate | level)
+  [[ $m3 == False ]] || flunk "Mute key again: still muted"
+  if vm "sudo -u writer env XDG_RUNTIME_DIR=/run/user/$uid /usr/lib/carrel/bin/carrel-sound play start"; then pass "The start sound plays"
+  else flunk "The start sound didn't play"; fi
+  vm "sudo -u writer env XDG_RUNTIME_DIR=/run/user/$uid /usr/lib/carrel/bin/carrel-sound play shutdown" >/dev/null 2>&1
+  sleep 1
+  after=$(stat -c %s "$WORK/sound.wav" 2>/dev/null || echo 0)
+  # Heard: the recording grew, and what it got isn't silence.
+  if python3 -I - "$WORK/sound.wav" "$before" <<'PY'
+import array, sys
+path, start = sys.argv[1], int(sys.argv[2])
+with open(path, "rb") as fh:
+    fh.seek(max(start, 44))
+    data = fh.read()
+data = data[: len(data) // 2 * 2]
+a = array.array("h", data)
+loud = max((abs(x) for x in a), default=0)
+print(f"{len(a)} samples since, loudest {loud}")
+sys.exit(0 if loud > 300 else 1)
+PY
+  then pass "The sounds reach the speakers ($before to $after bytes recorded)"; else flunk "Nothing heard from the sounds ($before to $after bytes)"; fi
+  # Off in the panel: nothing plays (and nothing waits).
+  local api='curl -fsS -m 30 -H "X-Writerdeck: 1" -H "Content-Type: application/json"'
+  vm "$api -d '{\"sounds\": false}' http://127.0.0.1:8099/api/sound" > "$OUT/sound-off.json" 2>&1
+  local t0=$SECONDS
+  vm "sudo -u writer env XDG_RUNTIME_DIR=/run/user/$uid /usr/lib/carrel/bin/carrel-sound play start" >/dev/null 2>&1
+  if grep -q '"sounds": false' "$OUT/sound-off.json" && (( SECONDS - t0 < 2 )); then pass "Sounds off in the panel: none play"
+  else flunk "Sounds off in the panel: $(cat "$OUT/sound-off.json")"; fi
+  vm "$api -d '{\"sounds\": true}' http://127.0.0.1:8099/api/sound" >/dev/null 2>&1
+}
+
 check_running() {
   log "Checking the running machine"
   # Haint Blue's own sway (the startup picture from its first frame), kept by the apt pin.
@@ -612,6 +681,7 @@ reboot_and_film "pkg"
 first_start
 check_running
 check_going_down
+check_sound
 check_passkeys
 check_switching
 check_writer

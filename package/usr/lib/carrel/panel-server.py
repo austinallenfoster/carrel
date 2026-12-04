@@ -97,6 +97,33 @@ def touchpad_settings():
     return settings
 
 
+# ---- the start and shut-down sounds (carrel-sound plays them unless they're off here)
+SOUND_FILE = os.path.join(STATE_DIR, "sound.json")
+
+
+def sound_settings():
+    try:
+        with open(SOUND_FILE) as fh:
+            saved = json.load(fh)
+    except (OSError, ValueError):
+        saved = {}
+    on = saved.get("sounds", True) if isinstance(saved, dict) else True
+    return {"sounds": on is not False}
+
+
+def set_sound(body):
+    settings = sound_settings()
+    if isinstance(body.get("sounds"), bool):
+        settings["sounds"] = body["sounds"]
+    os.makedirs(STATE_DIR, exist_ok=True)
+    tmp = SOUND_FILE + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(settings, fh)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, SOUND_FILE)
+    return {"ok": True, **settings}
+
+
 def set_touchpad(body):
     settings = touchpad_settings()
     for key, value in body.items():
@@ -1194,6 +1221,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, usb_status())
         if url.path == "/api/touchpad":
             return self.send(200, touchpad_settings())
+        if url.path == "/api/sound":
+            return self.send(200, sound_settings())
         if url.path == "/api/keyholder":
             return self.send(200, keyholder_status())
         if url.path == "/api/doctor":
@@ -1251,6 +1280,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, clear_blocked())
         if path == "/api/touchpad":
             return self.send(200, set_touchpad(body))
+        if path == "/api/sound":
+            return self.send(200, set_sound(body))
         if path == "/api/keyholder/lock":
             return self.send(200, lock_carrel(body.get("password", "")))
         if path == "/api/keyholder/terminal":
@@ -1306,7 +1337,11 @@ def open_maintenance(password):
     env = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "XDG_RUNTIME_DIR": run, "WAYLAND_DISPLAY": display,
            "HOME": "/root", "LANG": os.environ.get("LANG", "C.UTF-8")}
     try:
-        subprocess.Popen(["foot", "--app-id=io.carrel.maintenance", "--title=Haint Blue maintenance",
+        # In a scope of its own, so it isn't the panel's: an update restarts the panel, and the
+        # terminal (with the update still printing in it) has to stay open.
+        subprocess.Popen(["systemd-run", "--scope", "--quiet", "--collect",
+                          f"--unit=carrel-maintenance-{int(time.time() * 1000)}",
+                          "foot", "--app-id=io.carrel.maintenance", "--title=Haint Blue maintenance",
                           "-o", "colors.background=1f1e1b", "-o", "colors.foreground=ece8df",
                           "-o", "main.pad=14x12", "--", "runuser", "-l", admin],
                          env=env, start_new_session=True, stdin=subprocess.DEVNULL,
@@ -1320,7 +1355,9 @@ def open_maintenance(password):
 def screen_down():
     """Before shutting down or restarting: the Haint Blue logo back over the screen, in the
     same frame as the warm tint leaves (carrel-paper down, in the writer's session), so the
-    screen goes down on the page it came up on, untinted, like the shutdown screen after it."""
+    screen goes down on the page it came up on, untinted, like the shutdown screen after it.
+    Then the shut-down sound, waited for (about two seconds; nothing while the sound or the
+    sounds are off): the session it plays in ends as the Mac shuts down."""
     import pwd
     try:
         user = pwd.getpwnam(read_conf().get("WRITER_USER", "writer"))
@@ -1331,6 +1368,12 @@ def screen_down():
         subprocess.run(["runuser", "-u", user.pw_name, "--", "env", f"XDG_RUNTIME_DIR={run}",
                         f"SWAYSOCK={socks[-1]}", "/usr/lib/carrel/bin/carrel-paper", "down"],
                        timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        pass
+    try:
+        subprocess.run(["runuser", "-u", user.pw_name, "--", "env", f"XDG_RUNTIME_DIR={run}",
+                        "/usr/lib/carrel/bin/carrel-sound", "play", "shutdown"],
+                       timeout=6, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except Exception:
         pass
 

@@ -18,6 +18,9 @@ STAGE=$RUN/carrel-start-stage
 stage() { echo "$*" > "$STAGE.new" && mv -f "$STAGE.new" "$STAGE"; }
 stage prepare
 setsid /usr/lib/carrel/bin/carrel-start-progress >/dev/null 2>&1 < /dev/null &
+# The start sound, as the logo comes up (quiet, and nothing while the sound is off or the
+# sounds are off in the panel).
+setsid /usr/lib/carrel/bin/carrel-sound play start >/dev/null 2>&1 < /dev/null &
 mapfile -t apps < <(carrel_apps)
 
 online() {

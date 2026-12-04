@@ -1,0 +1,171 @@
+#!/usr/bin/python3 -I
+"""Haint Blue's sound: the volume keys, the speaker in the top bar, and the start and shut-down
+sounds (a quiet theremin-like whistle, tools/sound/make-sounds.py).
+
+    carrel-sound up | down | mute      the volume keys (sway.conf): up and down in 16 steps
+                                       (and they turn the sound back on, as on a Mac); mute
+                                       turns it off or back on
+    carrel-sound state                 {"card", "level" 0-16, "muted", "changed"} as JSON
+    carrel-sound play start|shutdown   that sound, and waits until it has played; nothing if
+                                       the sounds are off in the panel (Settings), the sound
+                                       is off or all the way down, or there's no sound card
+
+The volume is the Mac's own (ALSA's mixer, kept across restarts by alsa-utils), so the sounds
+are never louder than everything else. A volume key also tells the top bar (a sway "tick"),
+which shows the speaker and the volume for a moment; while the sound is off the bar keeps
+a speaker with a slash through it.
+
+Macs from 2013 on have two sound cards (the speakers' and the display port's): this always
+uses the speakers' one ("PCH", Intel's), whichever number it got.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+STEPS = 16
+SOUNDS = os.environ.get("CARREL_SOUNDS", "/usr/share/carrel/sounds")
+SETTINGS = os.path.join(os.environ.get("CARREL_STATE", "/var/lib/carrel"), "sound.json")
+CONTROLS = ("Master", "PCM", "Speaker", "Headphone")
+CARDS = os.environ.get("CARREL_ASOUND_CARDS", "/proc/asound/cards")
+
+
+def runtime_file():
+    base = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+    return os.path.join(base, "carrel-volume")
+
+
+def run(args, timeout=5):
+    try:
+        p = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        return p.returncode, p.stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return 1, ""
+
+
+def card():
+    """The speakers' sound card's id: Intel's ("PCH") if there is one, else the first that
+    isn't a display's (HDMI), else the first. None without a sound card."""
+    try:
+        with open(CARDS) as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        return None
+    cards = []
+    for line in lines:
+        m = re.match(r"\s*(\d+)\s+\[(\S+)\s*\]:\s*(.*)", line)
+        if m:
+            cards.append((m.group(2), m.group(3)))
+    if not cards:
+        return None
+    for cid, _ in cards:
+        if cid == "PCH":
+            return cid
+    for cid, desc in cards:
+        if "HDMI" not in cid.upper() and "HDMI" not in desc.upper():
+            return cid
+    return cards[0][0]
+
+
+def control(cid):
+    rc, out = run(["amixer", "-c", cid, "scontrols"])
+    names = re.findall(r"Simple mixer control '([^']+)',0", out) if rc == 0 else []
+    for name in CONTROLS:
+        if name in names:
+            return name
+    return None
+
+
+def read(cid, ctl):
+    """(percent 0-100 on the ear's scale, off?) for the control."""
+    rc, out = run(["amixer", "-c", cid, "-M", "sget", ctl])
+    if rc != 0:
+        return None, False
+    pcts = [int(p) for p in re.findall(r"\[(\d+)%\]", out)]
+    switches = re.findall(r"\[(on|off)\]", out)
+    pct = max(pcts) if pcts else 0
+    return pct, bool(switches) and all(s == "off" for s in switches)
+
+
+def state():
+    cid = card()
+    ctl = control(cid) if cid else None
+    try:
+        changed = os.path.getmtime(runtime_file())
+    except OSError:
+        changed = 0
+    if not ctl:
+        return {"card": cid, "level": None, "muted": False, "changed": changed}
+    pct, off = read(cid, ctl)
+    level = None if pct is None else round(pct * STEPS / 100)
+    return {"card": cid, "level": level, "muted": off, "changed": changed}
+
+
+def tell_bar():
+    """The top bar shows the volume for a moment (carrel-status listens for this tick)."""
+    try:
+        with open(runtime_file(), "w") as fh:
+            fh.write(str(time.time()))
+    except OSError:
+        pass
+    run(["swaymsg", "-t", "send_tick", "carrel-volume"])
+
+
+def key(which):
+    cid = card()
+    ctl = control(cid) if cid else None
+    if not ctl:
+        return 1
+    pct, off = read(cid, ctl)
+    level = round((pct or 0) * STEPS / 100)
+    if which == "mute":
+        run(["amixer", "-q", "-c", cid, "sset", ctl, "toggle"])
+        # Other controls on the way to the speakers (the speakers' or headphones' own switch)
+        # stay on; only the main one is the Mac's mute.
+    else:
+        level = max(0, min(STEPS, level + (1 if which == "up" else -1)))
+        # Up and down turn the sound back on, as on a Mac (even at 0: down to nothing is
+        # shown as off anyway).
+        run(["amixer", "-q", "-c", cid, "-M", "sset", ctl, f"{round(level * 100 / STEPS)}%", "unmute"])
+    tell_bar()
+    return 0
+
+
+def sounds_on():
+    try:
+        with open(SETTINGS) as fh:
+            return json.load(fh).get("sounds", True) is not False
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
+def play(which):
+    path = os.path.join(SOUNDS, f"{which}.wav")
+    if which not in ("start", "shutdown") or not os.path.isfile(path) or not sounds_on():
+        return 0
+    s = state()
+    if not s["card"] or s["muted"] or s["level"] == 0:
+        return 0
+    # default:CARD= shares the speakers with anything else playing (ALSA's dmix).
+    rc, _ = run(["aplay", "-q", "-D", f"default:CARD={s['card']}", path], timeout=8)
+    if rc != 0:   # e.g. the card's taken: straight to it, through ALSA's converter
+        rc, _ = run(["aplay", "-q", "-D", f"plughw:CARD={s['card']}", path], timeout=8)
+    return rc
+
+
+def main(argv):
+    if argv[:1] in (["up"], ["down"], ["mute"]):
+        return key(argv[0])
+    if argv[:1] == ["state"]:
+        print(json.dumps(state()))
+        return 0
+    if argv[:1] == ["play"] and len(argv) == 2:
+        return play(argv[1])
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
