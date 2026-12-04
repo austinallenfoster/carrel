@@ -1,22 +1,24 @@
-## VM test: migrate (2026-12-03 22:17Z, package carrel_1.35_all.deb)
+## VM test: migrate (2026-12-03 23:54Z, package carrel_1.36_all.deb)
 
 - ✅ Debian 13 machine up
 - ✅ Haint Blue 1.4 installed
 - ✅ Startup stays on paper after the boot screen (no dark moment caught)
 - ✅ 1.4 running before the update
 - ✅ Keyholder lock set
-- ✅ Haint Blue 1.35 package installed
+- ✅ Haint Blue 1.36 package installed
 - ✅ Broadcom's driver (installed everywhere by 1.4) removed: no Broadcom chip here
 - ✅ Startup stays on paper after the boot screen (no dark moment caught)
 - ✅ First start asks which app to open (panel showing)
 - ✅ Chose Docs for power-on
 - ✅ Paper look on the sign-in page (0 red pixels)
-- ✅ Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.35)
-- ✅ Haint Blue's wlroots installed, and apt keeps it (0.18.2-3+carrel1.35)
+- ✅ Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.36)
+- ✅ Haint Blue's wlroots installed, and apt keeps it (0.18.2-3+carrel1.36)
 - ✅ Sway starts with the boot screen's picture
 - ✅ Sway's startup cover is there to lift
 - ✅ carrel boot-report shows the startup's steps
 - ✅ carrel boot-report --record marks the next start to record
+- ✅ Warm tint arrives as the startup logo lifts
+- ✅ Sway lifts the logo with the colour change ('startup_cover off gamma')
 - ✅ A notice floats on top without taking the keyboard
 - ✅ No text plugin for the boot screen (system or startup image)
 - ✅ The boot screen is in the startup image (Plymouth, its drawing plugin, Haint Blue's theme)
@@ -49,7 +51,9 @@
 - ✅ Paper-and-ink text console
 - ✅ Kernel updates held
 - ✅ writer has no admin rights
-- ✅ carrel version reports 1.35
+- ✅ carrel version reports 1.36
+- ✅ Shutting down: the logo page back over the screen, untinted
+- ✅ Shutting down: the warm tint stays off
 - ✅ Browser can use Bluetooth (phone passkeys)
 - ✅ Google's passkey pages allowed
 - ✅ Cmd+Tab's switch opens Word on its own screen
