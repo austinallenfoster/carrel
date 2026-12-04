@@ -14,7 +14,8 @@
  * Commands, one per line:  q  the erase question     c  "nothing was changed"
  *                          s:NAME  a step's message (msg-NAME.png)
  *                          p:N  progress, 0-100 (the bar eases toward it)     quit
- * Pictures: the PNGs in IMGDIR (tools/logo/make-install-theme.py). Built statically (with libpng
+ * Pictures: the PNGs in IMGDIR (tools/logo/make-install-theme.py). ghost-0.png to ghost-7.png:
+ * the ghost's hem fluttering, a frame about every 130 ms (ghost.png alone: a still ghost). Built statically (with libpng
  * and zlib) by tools/build-iso.sh. MIT licensed, like the rest of Haint Blue.
  */
 #include <errno.h>
@@ -174,6 +175,22 @@ static void flush(int y0, int y1) {
 
 /* --- the screen ------------------------------------------------------------------------ */
 static img_t logo, track, fillimg, ghost, footer, msg, big;
+#define GHOST_FRAMES 8
+static img_t ghosts[GHOST_FRAMES];
+static int nghosts, gframe;
+
+/* The ghost's frames (ghost-N.png), else the one picture; ghost is the first, for sizes. */
+static void load_ghosts(void) {
+  nghosts = 0;
+  for (int i = 0; i < GHOST_FRAMES; i++) {
+    char n[16]; snprintf(n, sizeof n, "ghost-%d", i);
+    img_t g = load(n);
+    if (!g.px) break;
+    ghosts[nghosts++] = g;
+  }
+  if (!nghosts) { ghosts[0] = load("ghost"); nghosts = ghosts[0].px ? 1 : 0; }
+  ghost = ghosts[0];
+}
 static char mode = 'p';                 /* p: progress, q/c: a big message */
 static int final_screen;                /* "done" is up: the screen stays through the restart */
 static char cur_msg[64];
@@ -194,7 +211,8 @@ static void draw_bar(void) {
   int fw = (int)(bw * shown); if (fw < 2 * S) fw = 2 * S;
   blit(&fillimg, bx, by, fw);
   /* the ghost rides the tip, its hem trailing back along the filled part */
-  blit(&ghost, bx + fw - 2 * S, by + bh - (int)ghost.h * S, 0);
+  const img_t *g = nghosts ? &ghosts[gframe % nghosts] : &ghost;
+  blit(g, bx + fw - 2 * S, by + bh - (int)g->h * S, 0);
   flush(top, bottom);
 }
 
@@ -332,7 +350,7 @@ static void keep_vt(void) {
 }
 
 static int run(const char *cmdfile, const char *keyfile) {
-  logo = load("logo"); track = load("track"); fillimg = load("fill"); ghost = load("ghost");
+  logo = load("logo"); track = load("track"); fillimg = load("fill"); load_ghosts();
   footer = load("msg-footer"); set_msg("start");
   if (!logo.px || !track.px || !fillimg.px || !ghost.px) die("pictures missing in %s", imgdir);
   if (fb_open(0) != 0) exit(1);
@@ -397,11 +415,15 @@ static int run(const char *cmdfile, const char *keyfile) {
     }
     if (++ticks % 10 == 0) fb_check();   /* three times a second */
     if (ticks % 6 == 0) { keep_vt(); keep_picture(); }   /* five times a second */
+    int redraw = 0;
     if (mode == 'p' && shown < target) {
       shown += (target - shown) * 0.06 + 0.0005;
       if (shown > target) shown = target;
-      draw_bar();
+      redraw = 1;
     }
+    /* the hem flutters: the next frame about every 130 ms */
+    if (mode == 'p' && nghosts > 1 && ticks % 4 == 0) { gframe = (gframe + 1) % nghosts; redraw = 1; }
+    if (redraw) draw_bar();
   }
   /* Once the install is done, the installer ends everything with a signal before the
    * restart: leave the screen as it is (still in graphics mode, so nothing the system prints
@@ -415,7 +437,7 @@ static int run(const char *cmdfile, const char *keyfile) {
 static int render(const char *out, int w, int h, char **cmds, int n) {
   W = w; H = h; S = W >= 2300 ? 2 : 1;
   if (!(buf = malloc((size_t)W * H * 4))) die("out of memory");
-  logo = load("logo"); track = load("track"); fillimg = load("fill"); ghost = load("ghost");
+  logo = load("logo"); track = load("track"); fillimg = load("fill"); load_ghosts();
   footer = load("msg-footer"); set_msg("start");
   if (!logo.px || !track.px || !fillimg.px || !ghost.px) die("pictures missing in %s", imgdir);
   bw = (int)track.w * S; bh = (int)track.h * S;

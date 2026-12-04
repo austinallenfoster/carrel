@@ -4,6 +4,7 @@
 # with the entry stopped where Linux would start. The screen must show the power-on page
 # (logo and "Press Esc") first, then plain paper by the time Linux would take over.
 # (In 1.34 and 1.35 the entry set the picture but never drew it: the "Press Esc" page stayed up.)
+# Then again with Esc pressed on the power-on page: the boot menu, on the panel's dark grey.
 # Needs: grub-efi-amd64-bin (grub-mkstandalone), qemu-system-x86, ovmf, socat, python3-pil.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
@@ -36,36 +37,53 @@ grub-mkstandalone -O x86_64-efi -o "$W/BOOTX64.EFI" \
   --modules="part_gpt fat png gfxterm gfxmenu all_video font sleep test echo" "${files[@]}" \
   || fail "grub-mkstandalone"
 mkdir -p "$W/esp/EFI/BOOT" && cp "$W/BOOTX64.EFI" "$W/esp/EFI/BOOT/"
-cp "$OVMF_VARS" "$W/vars.fd"
-qemu-system-x86_64 -m 512 -machine q35 -display none -vga std -net none \
-  -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" -drive if=pflash,format=raw,file="$W/vars.fd" \
-  -drive format=raw,file=fat:rw:"$W/esp" -monitor unix:"$W/mon",server,nowait >/dev/null 2>&1 &
-for i in $(seq 1 40); do
-  echo "screendump $W/f$i.ppm" | socat - UNIX-CONNECT:"$W/mon" >/dev/null 2>&1
-  sleep 0.5
-done
-python3 -I -W ignore - "$W" <<'PY' || exit 1
-import glob, os, sys
+
+# What a screen shows: paper (plain), logo (the paper page with something on it), dark (the
+# boot menu's page, with something on it), other (firmware, black).
+cat > "$W/kind.py" <<'PY'
+import sys
 from PIL import Image
-w = sys.argv[1]
-PAPER = (246, 244, 239)
-frames = sorted(glob.glob(f"{w}/f*.ppm"), key=lambda p: int(os.path.basename(p)[1:-4]))
-def kind(p):
-    im = Image.open(p).convert("RGB")
-    px = im.getdata()
-    paper = sum(1 for c in px if max(abs(c[i] - PAPER[i]) for i in range(3)) <= 3)
-    if paper == len(px):
-        return "paper"
-    if paper > 0.9 * len(px):
-        return "logo"        # the paper page with something on it: the power-on screen
-    return "other"           # firmware, black
-seq = [kind(p) for p in frames if os.path.getsize(p) > 0]
-print("frames:", " ".join(seq))
-if "logo" not in seq:
-    sys.exit("FAIL: the power-on page (logo, Press Esc) never showed")
-if seq[-1] != "paper":
-    sys.exit("FAIL: the screen as Linux would start is not plain paper: " + seq[-1])
-if "logo" in seq[seq.index("paper"):]:
-    sys.exit("FAIL: the logo page came back after the plain paper")
-print("PASS: power-on page, then plain paper as Linux starts")
+im = Image.open(sys.argv[1]).convert("RGB").resize((320, 200))
+px = list(im.getdata())
+near = lambda ref: sum(1 for c in px if max(abs(c[i] - ref[i]) for i in range(3)) <= 3)
+paper, dark = near((246, 244, 239)), near((31, 30, 27))
+print("paper" if paper == len(px) else "logo" if paper > 0.9 * len(px)
+      else "dark" if 0.85 * len(px) < dark < len(px) else "other")
 PY
+
+# boot NAME [esc]: frames twice a second for 20 seconds; their kinds into $W/NAME.seq.
+boot() {
+  local name=$1 esc=${2:-} sent=0 k
+  rm -rf "$W/esp-$name"; cp -r "$W/esp" "$W/esp-$name"
+  cp "$OVMF_VARS" "$W/vars-$name.fd"
+  qemu-system-x86_64 -m 512 -machine q35 -display none -vga std -net none \
+    -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" -drive if=pflash,format=raw,file="$W/vars-$name.fd" \
+    -drive format=raw,file=fat:rw:"$W/esp-$name" -monitor unix:"$W/mon-$name",server,nowait >/dev/null 2>&1 &
+  local pid=$!
+  : > "$W/$name.seq"
+  for i in $(seq 1 40); do
+    sleep 0.5
+    echo "screendump $W/$name-$i.ppm" | socat - UNIX-CONNECT:"$W/mon-$name" >/dev/null 2>&1
+    [[ -s $W/$name-$i.ppm ]] || continue
+    k=$(python3 -I -W ignore "$W/kind.py" "$W/$name-$i.ppm")
+    echo "$k" >> "$W/$name.seq"
+    if [[ -n $esc && $k == logo && $sent == 0 ]]; then
+      echo "sendkey esc" | socat - UNIX-CONNECT:"$W/mon-$name" >/dev/null 2>&1; sent=1
+    fi
+  done
+  kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+  echo "$name: $(tr '\n' ' ' < "$W/$name.seq")"
+}
+
+boot start
+seq=$(tr '\n' ' ' < "$W/start.seq")
+[[ $seq == *logo* ]] || fail "the power-on page (logo, Press Esc) never showed"
+[[ $(tail -n 1 "$W/start.seq") == paper ]] || fail "the screen as Linux would start is not plain paper"
+[[ ${seq#*paper} != *logo* ]] || fail "the logo page came back after the plain paper"
+echo "PASS: power-on page, then plain paper as Linux starts"
+
+boot menu esc
+[[ $(tail -n 1 "$W/menu.seq") == dark ]] || fail "Esc: the boot menu isn't on the dark page"
+last=$(ls -1 "$W"/menu-*.ppm | sort -t- -k2 -n | tail -n 1)
+[[ -n ${SHOTS:-} ]] && python3 -I -W ignore -c 'import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[2])' "$last" "$SHOTS/boot-menu.png"
+echo "PASS: Esc shows the boot menu on the dark page"

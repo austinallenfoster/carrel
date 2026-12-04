@@ -15,6 +15,9 @@ Description: A startup picture from the very first frame, optionally covering st
  "startup_cover on|off gamma" does either in the same frame as the screen's next colour
  change (a gamma-control client setting or clearing its tint), or after 2 seconds: Haint
  Blue's warm tint arrives as the logo lifts and leaves as it comes back.
+ .
+ "startup_cover layer NAME X Y WIDTH PNG" puts small pictures on the cover (Haint Blue's
+ startup progress: a bar, the ghost at its tip, a line of text); they go when it lifts.
 Author: Haint Blue <https://github.com/austinallenfoster/haint-blue>
 Forwarded: no
 Last-Update: 2026-12-03
@@ -58,13 +61,14 @@ index c2c12ee..089b431 100644
  	{ "swap", cmd_swap },
  	{ "title_format", cmd_title_format },
 diff --git a/sway/config/output.c b/sway/config/output.c
-index 9fb3a12..69e5c2a 100644
+index 9fb3a12..b4cb6e8 100644
 --- a/sway/config/output.c
 +++ b/sway/config/output.c
-@@ -1,17 +1,22 @@
+@@ -1,17 +1,23 @@
  #include <assert.h>
 +#include <cairo.h>
  #include <drm_fourcc.h>
++#include <stdio.h>
 +#include <stdlib.h>
  #include <stdbool.h>
  #include <string.h>
@@ -84,7 +88,7 @@ index 9fb3a12..69e5c2a 100644
  #include "sway/config.h"
  #include "sway/desktop/transaction.h"
  #include "sway/input/cursor.h"
-@@ -860,6 +865,275 @@ static void sort_output_configs_by_priority(
+@@ -860,6 +866,393 @@ static void sort_output_configs_by_priority(
  	qsort(configs, configs_len, sizeof(*configs), compare_matched_output_config_priority);
  }
  
@@ -132,6 +136,34 @@ index 9fb3a12..69e5c2a 100644
 +	.end_data_ptr_access = startup_buffer_end_data_ptr_access,
 +};
 +
++// A PNG as a buffer for the scene (NULL if it can't be read).
++static struct wlr_buffer *startup_png(const char *path) {
++	cairo_surface_t *surface = cairo_image_surface_create_from_png(path);
++	if (cairo_surface_status(surface) != CAIRO_STATUS_SUCCESS) {
++		sway_log(SWAY_ERROR, "Startup picture %s: %s", path,
++			cairo_status_to_string(cairo_surface_status(surface)));
++		cairo_surface_destroy(surface);
++		return NULL;
++	}
++	cairo_surface_flush(surface);
++	cairo_format_t cformat = cairo_image_surface_get_format(surface);
++	if (cformat != CAIRO_FORMAT_ARGB32 && cformat != CAIRO_FORMAT_RGB24) {
++		sway_log(SWAY_ERROR, "Startup picture %s: unexpected pixel format", path);
++		cairo_surface_destroy(surface);
++		return NULL;
++	}
++	struct startup_buffer *buffer = calloc(1, sizeof(*buffer));
++	if (!buffer) {
++		cairo_surface_destroy(surface);
++		return NULL;
++	}
++	wlr_buffer_init(&buffer->base, &startup_buffer_impl,
++		cairo_image_surface_get_width(surface), cairo_image_surface_get_height(surface));
++	buffer->surface = surface;
++	buffer->format = cformat == CAIRO_FORMAT_RGB24 ? DRM_FORMAT_XRGB8888 : DRM_FORMAT_ARGB8888;
++	return &buffer->base;
++}
++
 +static struct wlr_scene_buffer *startup_background = NULL;
 +static struct sway_output *startup_background_output = NULL;
 +static bool startup_background_tried = false;
@@ -147,7 +179,35 @@ index 9fb3a12..69e5c2a 100644
 +static struct wlr_scene_tree *startup_cover = NULL;
 +static struct wl_event_source *startup_cover_timer = NULL;
 +
++/*
++ * "startup_cover layer NAME X Y WIDTH PNG" puts a small picture on the cover, over the
++ * startup picture: at X, Y in the screen's own pixels (the startup picture's), WIDTH pixels
++ * wide (0: the picture's own width; more or less stretches it), at its own height. The same
++ * NAME again moves it, stretches it or (a different PNG) changes it; PNG "-" takes it away.
++ * Haint Blue draws its startup progress this way (a bar, the ghost at its tip, a line of
++ * text) while the writing app opens beneath. They go when the cover lifts.
++ */
++#define STARTUP_LAYERS 6
++struct startup_layer {
++	char name[24];
++	char *path;
++	struct wlr_scene_buffer *node;
++	int width, height;
++};
++static struct startup_layer startup_layers[STARTUP_LAYERS];
++
++static void startup_layer_clear(struct startup_layer *layer, bool destroy_node) {
++	if (destroy_node && layer->node) {
++		wlr_scene_node_destroy(&layer->node->node);
++	}
++	free(layer->path);
++	memset(layer, 0, sizeof(*layer));
++}
++
 +static void startup_cover_lift(const char *why) {
++	for (int i = 0; i < STARTUP_LAYERS; i++) {
++		startup_layer_clear(&startup_layers[i], false);   // they go with the cover's tree
++	}
 +	if (!startup_cover) {
 +		return;
 +	}
@@ -243,8 +303,89 @@ index 9fb3a12..69e5c2a 100644
 +	}
 +}
 +
++static struct cmd_results *startup_cover_layer(int argc, char **argv) {
++	if (argc != 6) {
++		return cmd_results_new(CMD_INVALID,
++			"Expected 'startup_cover layer <name> <x> <y> <width> <png|->'");
++	}
++	if (!startup_cover || !startup_background_output) {
++		return cmd_results_new(CMD_FAILURE, "No startup cover");
++	}
++	const char *name = argv[1], *path = argv[5];
++	char *end;
++	long x = strtol(argv[2], &end, 10);
++	if (*end) {
++		return cmd_results_new(CMD_INVALID, "Invalid x");
++	}
++	long y = strtol(argv[3], &end, 10);
++	if (*end) {
++		return cmd_results_new(CMD_INVALID, "Invalid y");
++	}
++	long width = strtol(argv[4], &end, 10);
++	if (*end || width < 0) {
++		return cmd_results_new(CMD_INVALID, "Invalid width");
++	}
++	if (strlen(name) >= sizeof(startup_layers[0].name)) {
++		return cmd_results_new(CMD_INVALID, "Name too long");
++	}
++	struct startup_layer *layer = NULL, *free_slot = NULL;
++	for (int i = 0; i < STARTUP_LAYERS; i++) {
++		if (startup_layers[i].node && strcmp(startup_layers[i].name, name) == 0) {
++			layer = &startup_layers[i];
++			break;
++		}
++		if (!startup_layers[i].node && !free_slot) {
++			free_slot = &startup_layers[i];
++		}
++	}
++	if (strcmp(path, "-") == 0) {
++		if (layer) {
++			startup_layer_clear(layer, true);
++		}
++		return cmd_results_new(CMD_SUCCESS, NULL);
++	}
++	if (!layer) {
++		if (!free_slot) {
++			return cmd_results_new(CMD_FAILURE, "Too many startup cover layers");
++		}
++		layer = free_slot;
++	}
++	if (!layer->node || !layer->path || strcmp(layer->path, path) != 0) {
++		struct wlr_buffer *buffer = startup_png(path);
++		if (!buffer) {
++			return cmd_results_new(CMD_FAILURE, "Can't read %s", path);
++		}
++		if (layer->node) {
++			wlr_scene_buffer_set_buffer(layer->node, buffer);
++		} else {
++			layer->node = wlr_scene_buffer_create(startup_cover, buffer);
++		}
++		layer->width = buffer->width;
++		layer->height = buffer->height;
++		wlr_buffer_drop(buffer);
++		if (!layer->node) {
++			startup_layer_clear(layer, false);
++			return cmd_results_new(CMD_FAILURE, "No scene node");
++		}
++		free(layer->path);
++		layer->path = strdup(path);
++		snprintf(layer->name, sizeof(layer->name), "%s", name);
++	}
++	struct sway_output *output = startup_background_output;
++	float scale = output->wlr_output->scale > 0 ? output->wlr_output->scale : 1.0f;
++	int w = (int)((width > 0 ? width : layer->width) / scale + 0.5f);
++	int h = (int)(layer->height / scale + 0.5f);
++	wlr_scene_buffer_set_dest_size(layer->node, w > 0 ? w : 1, h > 0 ? h : 1);
++	wlr_scene_node_set_position(&layer->node->node,
++		output->lx + (int)(x / scale), output->ly + (int)(y / scale));
++	return cmd_results_new(CMD_SUCCESS, NULL);
++}
++
 +struct cmd_results *cmd_startup_cover(int argc, char **argv) {
 +	struct cmd_results *error = NULL;
++	if (argc >= 1 && strcasecmp(argv[0], "layer") == 0) {
++		return startup_cover_layer(argc, argv);
++	}
 +	if ((error = checkarg(argc, "startup_cover", EXPECTED_AT_LEAST, 1)) ||
 +			(error = checkarg(argc, "startup_cover", EXPECTED_AT_MOST, 2))) {
 +		return error;
@@ -284,31 +425,12 @@ index 9fb3a12..69e5c2a 100644
 +	if (!path || !*path) {
 +		return;
 +	}
-+	cairo_surface_t *surface = cairo_image_surface_create_from_png(path);
-+	if (cairo_surface_status(surface) != CAIRO_STATUS_SUCCESS) {
-+		sway_log(SWAY_ERROR, "Startup background %s: %s", path,
-+			cairo_status_to_string(cairo_surface_status(surface)));
-+		cairo_surface_destroy(surface);
-+		return;
-+	}
-+	cairo_surface_flush(surface);
-+	cairo_format_t cformat = cairo_image_surface_get_format(surface);
-+	if (cformat != CAIRO_FORMAT_ARGB32 && cformat != CAIRO_FORMAT_RGB24) {
-+		sway_log(SWAY_ERROR, "Startup background %s: unexpected pixel format", path);
-+		cairo_surface_destroy(surface);
-+		return;
-+	}
-+	struct startup_buffer *buffer = calloc(1, sizeof(*buffer));
++	struct wlr_buffer *buffer = startup_png(path);
 +	if (!buffer) {
-+		cairo_surface_destroy(surface);
 +		return;
 +	}
-+	wlr_buffer_init(&buffer->base, &startup_buffer_impl,
-+		cairo_image_surface_get_width(surface), cairo_image_surface_get_height(surface));
-+	buffer->surface = surface;
-+	buffer->format = cformat == CAIRO_FORMAT_RGB24 ? DRM_FORMAT_XRGB8888 : DRM_FORMAT_ARGB8888;
-+	startup_background = wlr_scene_buffer_create(root->layers.shell_background, &buffer->base);
-+	wlr_buffer_drop(&buffer->base);
++	startup_background = wlr_scene_buffer_create(root->layers.shell_background, buffer);
++	wlr_buffer_drop(buffer);
 +	if (!startup_background) {
 +		sway_log(SWAY_ERROR, "Startup background: no scene node");
 +		return;
@@ -360,7 +482,7 @@ index 9fb3a12..69e5c2a 100644
  static bool apply_resolved_output_configs(struct matched_output_config *configs,
  		size_t configs_len, bool test_only, bool degrade_to_off) {
  	struct wlr_backend_output_state *states = calloc(configs_len, sizeof(*states));
-@@ -907,6 +1181,8 @@ static bool apply_resolved_output_configs(struct matched_output_config *configs,
+@@ -907,6 +1300,8 @@ static bool apply_resolved_output_configs(struct matched_output_config *configs,
  		struct matched_output_config *cfg = &configs[idx];
  		struct wlr_backend_output_state *backend_state = &states[idx];
  

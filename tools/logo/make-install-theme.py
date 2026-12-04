@@ -10,7 +10,7 @@ spec = importlib.util.spec_from_file_location("brand", "tools/logo/make-brand.py
 brand = importlib.util.module_from_spec(spec); spec.loader.exec_module(brand)
 
 OUT = "iso/carrel-ui/theme/"
-INK, MUTED, TRACK, TEAL = (29, 28, 26), (111, 106, 97), (222, 218, 209), (79, 138, 143)
+INK, MUTED, TRACK, HAINT = (29, 28, 26), (111, 106, 97), (222, 218, 209), (127, 182, 187)
 SANS = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 SANS_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 SERIF = "tools/logo/fonts/LibreCaslonText.ttf"
@@ -26,9 +26,13 @@ def bar(color, name):
     ImageDraw.Draw(im).rounded_rectangle([0, 0, BAR_W - 1, BAR_H - 1], radius=BAR_H // 2, fill=color + (255,))
     im.save(OUT + name)
 bar(TRACK, "track.png")
-Image.new("RGBA", (4, BAR_H), TEAL + (255,)).save(OUT + "fill.png")
-# The ghost at the bar's tip, its hem trailing back along the filled part.
-brand.ghost(36, "#4f8a8f", fade=False).save(OUT + "ghost.png")
+Image.new("RGBA", (4, BAR_H), HAINT + (255,)).save(OUT + "fill.png")
+# The ghost at the bar's tip, in the logo's haint blue, its hem trailing back along the filled
+# part and fluttering (ghost-0.png to ghost-7.png; ghost.png: the first, still).
+frames = brand.ghost_frames(40, brand.HAINT)
+for i, g in enumerate(frames):
+    g.save(OUT + f"ghost-{i}.png")
+frames[0].save(OUT + "ghost.png")
 
 def text(name, lines, width=780):
     """lines: [(text, font file, size, color, gap_after)] -> a centered block of text."""

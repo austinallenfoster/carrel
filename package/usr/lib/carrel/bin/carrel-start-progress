@@ -1,0 +1,125 @@
+#!/usr/bin/python3 -I
+"""Haint Blue's startup progress: a bar under the logo, the ghost riding its tip with its hem
+fluttering, and a line saying what's happening, while the writing app opens beneath the logo.
+
+carrel-start runs this as the Haint Blue screen comes up, and writes each step it reaches to
+$XDG_RUNTIME_DIR/carrel-start-stage ("wifi", "prepare", "open <app>", "page", "ready"). Each
+step moves the bar on; within a step it keeps creeping toward the next, ever more slowly, so the
+screen never looks stuck, and at "ready" it fills. The pictures go on sway's startup cover
+("startup_cover layer", tools/sway/startup-background.patch) and go with it when the logo lifts;
+then this exits. Anything wrong (no cover, no pictures): it just exits, and the logo is as before.
+"""
+import math
+import os
+import struct
+import subprocess
+import sys
+import time
+
+PARTS = "/usr/share/carrel/boot/progress"
+LOGO = "/usr/share/plymouth/themes/carrel/logo.png"
+RUN = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+STAGE = os.path.join(RUN, "carrel-start-stage")
+SHOWN = os.path.join(RUN, "carrel-shown")
+FRAME = 0.125          # seconds: 8 frames a second (the hem's ripple: one a second)
+SHOW_AFTER = 0.8       # seconds: a start this quick has no bar at all
+LIMIT = 120            # seconds: sway lifts the logo by itself after 90
+
+# step: (the bar on reaching it, the most it creeps to before the next, about how long it takes)
+STEPS = {
+    "prepare": (0.06, 0.22, 2.0),
+    "wifi": (0.06, 0.40, 10.0),
+    "open": (0.45, 0.70, 5.0),
+    "page": (0.72, 0.95, 5.0),
+    "ready": (1.0, 1.0, 1.0),
+}
+
+
+def png_size(path):
+    with open(path, "rb") as f:
+        head = f.read(24)
+    return struct.unpack(">II", head[16:24])
+
+
+def screen():
+    """The built-in screen's size in its own pixels (the startup picture's)."""
+    import json
+    out = subprocess.run(["swaymsg", "-r", "-t", "get_outputs"], capture_output=True, text=True, timeout=5).stdout
+    for o in json.loads(out):
+        if o.get("active") and o.get("current_mode"):
+            return o["current_mode"]["width"], o["current_mode"]["height"]
+    raise RuntimeError("no screen")
+
+
+def stage():
+    try:
+        words = open(STAGE).read().split()
+    except OSError:
+        return "prepare", ""
+    if not words or words[0] not in STEPS:
+        return "prepare", ""
+    return words[0], (words[1] if len(words) > 1 else "")
+
+
+def caption(step, app):
+    if step == "open":
+        name = os.path.join(PARTS, f"msg-open-{app}.png")
+        return name if os.path.exists(name) else os.path.join(PARTS, "msg-open.png")
+    if step == "ready":
+        step = "page"
+    return os.path.join(PARTS, f"msg-{step}.png")
+
+
+def sway(cmds):
+    return subprocess.run(["swaymsg", "-q", "--", "; ".join(cmds)], timeout=5,
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+
+def main():
+    begun = time.monotonic()
+    w, h = screen()
+    lw, lh = png_size(LOGO)
+    tw, th = png_size(os.path.join(PARTS, "track.png"))
+    ghosts = sorted(f for f in os.listdir(PARTS) if f.startswith("ghost-"))
+    _, gh = png_size(os.path.join(PARTS, ghosts[0]))
+    # Under the logo (centred, unscaled, as on every startup screen): the bar, then the line.
+    bx, by = (w - tw) // 2, (h + lh) // 2 + 92
+    cy = by + th + 20
+    shown, last_step, step_since, frame, text, placed = 0.0, None, 0.0, 0, None, False
+    while time.monotonic() - begun < LIMIT and not os.path.exists(SHOWN):
+        now = time.monotonic()
+        step, app = stage()
+        if step != last_step:
+            last_step, step_since = step, now
+        start, most, takes = STEPS[step]
+        # Creep toward the step's most, ever more slowly (never quite there, never stopping).
+        target = start + (most - start) * (1 - math.exp(-(now - step_since) / takes))
+        shown = max(shown, shown + (target - shown) * (0.5 if step == "ready" else 0.25))
+        if now - begun >= SHOW_AFTER:
+            fw = max(2, round(tw * min(1.0, shown)))
+            cmds = []
+            if not placed:
+                cmds.append(f"startup_cover layer track {bx} {by} 0 {PARTS}/track.png")
+            cmds.append(f"startup_cover layer fill {bx} {by} {fw} {PARTS}/fill.png")
+            # The ghost rides the tip, its hem trailing back along the filled part.
+            cmds.append(f"startup_cover layer ghost {bx + fw - 2} {by + th - gh} 0 "
+                        f"{PARTS}/{ghosts[frame % len(ghosts)]}")
+            cap = caption(step, app)
+            if cap != text and os.path.exists(cap):
+                cw, _ = png_size(cap)
+                cmds.append(f"startup_cover layer text {(w - cw) // 2} {cy} 0 {cap}")
+                text = cap
+            if not sway(cmds):
+                return 0          # the logo has lifted (or this sway has no layers)
+            placed = True
+            frame += 1
+        time.sleep(FRAME)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as e:     # never in the way of the start
+        print(f"carrel-start-progress: {e}", file=sys.stderr)
+        sys.exit(0)

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Haint Blue's power-on screen: paper, the logo and "Press Esc for maintenance" for a moment
 # (made for this Mac's screen by carrel-boot-screen), then Haint Blue starts. Esc shows the
-# boot menu (Start Haint Blue, or the keyholder's maintenance entry) on the same paper page.
+# boot menu (Start Haint Blue, or the keyholder's maintenance entry) on a dark page, the panel's.
 # Without graphics: the plain text menu, for 3 seconds.
 # (GRUB's script language has no && or ||: nested ifs.)
 set -e
@@ -28,7 +28,16 @@ if [ "$carrel_screen" = 1 ]; then
     set timeout_style=hidden
     set timeout=0
   else
-    background_image -m normal $prefix/carrel/menu.png
+    # The boot menu: on the panel's dark grey (menu-dark.png), light text; a keyholder's
+    # password prompt in white.
+    if [ -f $prefix/carrel/menu-dark.png ]; then
+      background_color '#1f1e1b'
+      background_image -m normal $prefix/carrel/menu-dark.png
+      set color_normal=white/black
+      set menu_color_normal=white/black
+    else
+      background_image -m normal $prefix/carrel/menu.png
+    fi
     set timeout_style=menu
     set timeout=-1
   fi

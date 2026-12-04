@@ -8,6 +8,7 @@ title (the page's own, not a web address or a blank placeholder), and that title
 a moment, so the page has drawn. Gives up after the time given, so the app always shows.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -42,12 +43,29 @@ def drawn(title):
     return True
 
 
+def tell(step):
+    """The startup progress's next step (carrel-start-progress), if carrel-start asked."""
+    path = os.environ.get("CARREL_STAGE_FILE")
+    if path:
+        try:
+            with open(path + ".new", "w") as f:
+                f.write(step + "\n")
+            os.replace(path + ".new", path)
+        except OSError:
+            pass
+
+
 def main():
     pattern = re.compile(sys.argv[1])
+    told = False
     limit = float(sys.argv[2]) if len(sys.argv) > 2 else 40
     start, since, last = time.monotonic(), None, None
     while time.monotonic() - start < limit:
-        titles = [w.get("name") for w in windows(pattern)]
+        found = windows(pattern)
+        if found and not told:
+            tell("page")          # the window is there: its page is on its way
+            told = True
+        titles = [w.get("name") for w in found]
         title = next((t for t in titles if drawn(t)), None)
         if title is not None:
             if title != last:

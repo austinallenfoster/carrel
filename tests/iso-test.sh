@@ -252,8 +252,8 @@ if [[ $SCENARIO == usb ]]; then
   done
   if [[ $seen == 1 ]]; then
     key esc; sleep 3; shot "7-boot-menu"
-    # The chosen line's highlight (a slightly darker paper band) is there.
-    hl=$(convert "$OUT/7-boot-menu.png" -depth 8 txt:- 2>/dev/null | grep -c '#E7E3DA' || true)
+    # The menu on its dark page, the chosen line's highlight (a lighter band) there.
+    hl=$(convert "$OUT/7-boot-menu.png" -depth 8 txt:- 2>/dev/null | grep -c '#35332F' || true)
     if (( ${hl:-0} > 1000 )); then pass "Esc at power-on shows Haint Blue's boot menu"; else flunk "No boot menu after Esc (see 7-boot-menu.png)"; fi
     key ret                                 # "Start Haint Blue"
     sleep 90; shot "8-started-from-menu"

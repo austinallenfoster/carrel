@@ -3,14 +3,21 @@
 # The logo stays up until Wi-Fi is online (up to 25 seconds), so the app opens ready
 # instead of on a "no internet" page. The app opens beneath the logo (sway's startup cover,
 # carrel-session), with the top bar already in place, and the logo stays up (no pointer) until
-# the app has drawn its page; then the logo lifts, and the app and the top bar are just there. On the very first start, the panel asks which app
+# the app has drawn its page; then the logo lifts, and the app and the top bar are just there.
+# Meanwhile a progress bar under the logo (carrel-start-progress) shows each step it reaches. On the very first start, the panel asks which app
 # to open at power-on. Still offline after that? The panel opens on the Wi-Fi tab, with
 # the app behind it (Docs Offline works without Wi-Fi).
 # shellcheck source=../apps.sh
 . /usr/lib/carrel/apps.sh
 DEFAULT_FILE=/var/lib/carrel/default-app
 # A new session: the logo is up and the warm tint waits for it to lift (carrel-paper).
-rm -f "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/carrel-shown "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/carrel-going-down
+RUN=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+rm -f "$RUN"/carrel-shown "$RUN"/carrel-going-down
+# The progress under the logo (carrel-start-progress) follows the step written here.
+STAGE=$RUN/carrel-start-stage
+stage() { echo "$*" > "$STAGE.new" && mv -f "$STAGE.new" "$STAGE"; }
+stage prepare
+setsid /usr/lib/carrel/bin/carrel-start-progress >/dev/null 2>&1 < /dev/null &
 mapfile -t apps < <(carrel_apps)
 
 online() {
@@ -24,8 +31,10 @@ is_app() { local a; for a in "${apps[@]}"; do [[ $a == "$1" ]] && return 0; done
 # (Writer doesn't).
 first=$(cat "$DEFAULT_FILE" 2>/dev/null)
 if [[ $(carrel_app_get "${first:-x}" TYPE) != local ]] && nmcli -t -f TYPE connection show 2>/dev/null | grep -q wireless; then
+  online || stage wifi
   i=0
   while (( i < 50 )) && ! online; do sleep 0.5; i=$((i + 1)); done
+  stage prepare
 fi
 # The top bar program has to be running before it's told to show: a bar that starts a moment
 # after the message misses it and stays hidden.
@@ -57,9 +66,12 @@ is_app "$start" || start=${apps[0]}
 # page there; then the logo lifts.
 if { [[ $(carrel_app_get "$start" TYPE) == local ]] || online; } && ! panel_open; then
   swaymsg "workspace $start; bar mode dock" >/dev/null 2>&1
+  stage open "$start"
   setsid /usr/lib/carrel/bin/carrel-app "$start" >/dev/null 2>&1 < /dev/null &
   logger -t carrel-start "Opening $start beneath the startup logo"
-  /usr/bin/python3 -I /usr/lib/carrel/bin/carrel-wait-ready "$(carrel_app_window "$start")" 40 2>&1 | logger -t carrel-start
+  CARREL_STAGE_FILE=$STAGE /usr/bin/python3 -I /usr/lib/carrel/bin/carrel-wait-ready "$(carrel_app_window "$start")" 40 2>&1 | logger -t carrel-start
+  stage ready
+  sleep 0.4      # the bar fills before the logo lifts
   show "$start"
   exit 0
 fi

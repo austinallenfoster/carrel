@@ -14,7 +14,36 @@ DISPLAY = "tools/logo/fonts/LibreCaslonDisplay.ttf"
 PATH = re.search(r' d="([^"]+)"', open("tools/logo/ghost.svg").read()).group(1)
 
 
-def ghost(height, color, fade=True):
+def hem(phase, amp=6.0):
+    """The ghost's outline with its hem in mid-flutter: a ripple running along the bottom edge
+    like a curtain in a draft, strongest at the hem and still at the shoulders. phase: 0 to 1,
+    one full ripple (frames at even steps loop seamlessly). amp: how far the hem lifts, in the
+    outline's units (it is 194 tall); it only lifts, so the ghost keeps its size and place."""
+    import math
+    nums = re.findall(r"-?[\d.]+|[A-Za-z]", PATH)
+    out, coords = [], []
+    for t in nums:
+        if t.isalpha():
+            out.append(t)
+            continue
+        coords.append(float(t))
+        if len(coords) == 2:
+            x, y = coords
+            coords = []
+            k = min(1.0, max(0.0, (y - 140) / 45)) ** 1.5
+            a = 2 * math.pi * (phase - x / 80)
+            out.append(f"{x + 0.4 * amp * k * math.cos(a):.2f} {y + amp * k * (math.sin(a) - 1) / 2:.2f}")
+    return " ".join(out)
+
+
+def ghost_frames(height, color, n=8, fade=False, amp=None):
+    """The fluttering ghost: n pictures, one ripple of its hem, to loop. A small ghost gets a
+    bigger ripple, so it still shows."""
+    amp = amp or (14.0 if height < 60 else 8.0)
+    return [ghost(height, color, fade=fade, path=hem(i / n, amp)) for i in range(n)]
+
+
+def ghost(height, color, fade=True, path=None):
     """The ghost as a picture, `height` px tall; fade: its hem fades out, like a haint."""
     w = round(height * 150 / 194)
     fill = "url(#f)" if fade else color
@@ -22,14 +51,15 @@ def ghost(height, color, fade=True):
             f'<stop offset="0.62" stop-color="{color}"/><stop offset="1" stop-color="{color}" stop-opacity="0.15"/>'
             '</linearGradient></defs>') if fade else ""
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 194" width="{w}" height="{height}">'
-           f'{defs}<path fill="{fill}" d="{PATH}"/></svg>')
+           f'{defs}<path fill="{fill}" d="{path or PATH}"/></svg>')
     png = subprocess.run(["rsvg-convert"], input=svg.encode(), capture_output=True, check=True).stdout
     from io import BytesIO
     return Image.open(BytesIO(png)).convert("RGBA")
 
 
-def logo(size=136):
-    """"Haint Blue" in Libre Caslon Display, the ghost beside it, on transparent."""
+def logo(size=136, ink=INK):
+    """"Haint Blue" in Libre Caslon Display, the ghost beside it, on transparent (ink: the
+    words' colour; light for a dark page)."""
     f = ImageFont.truetype(DISPLAY, size)
     l, t, r, b = f.getbbox("Haint Blue")
     asc, desc = f.getmetrics()
@@ -40,7 +70,7 @@ def logo(size=136):
     base = max(g.height - round(size * 0.04), asc) + pad      # baseline: the ghost's hem rests a touch below it
     H = base + desc + pad
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(im).text((pad - l, base), "Haint Blue", font=f, fill=INK, anchor="ls")
+    ImageDraw.Draw(im).text((pad - l, base), "Haint Blue", font=f, fill=ink, anchor="ls")
     im.alpha_composite(g, (W - pad - g.width, base + round(size * 0.04) - g.height))
     return im.crop(im.getbbox())
 

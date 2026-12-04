@@ -378,8 +378,18 @@ cmd_boot_report() {
     echo "Text console: ${con:-none took the screen}"
     local sd; sd=$(grep 'carrel-startup-disk\[' <<<"$j" | tail -n 1 | sed 's/.*carrel-startup-disk: //' | cut -c1-140)
     echo "Startup disk: ${sd:-(not a Mac, or not run)}"
+    # Brightness: the screen's now, what's restored at each start, and the Mac's own (the
+    # level its firmware lights the screen at, before Linux).
+    local bl="" d
+    for d in /sys/class/backlight/*; do
+      [[ -e $d/brightness ]] && bl+="$(basename "$d") $(cat "$d/brightness")/$(cat "$d/max_brightness"); "
+    done
+    for d in /var/lib/systemd/backlight/*; do [[ -f $d ]] && bl+="restored ${d##*/}=$(cat "$d"); "; done
+    d=/sys/firmware/efi/efivars/backlight-level-7c436110-ab2a-4bbb-a880-fe41995c9f82
+    [[ -r $d ]] && bl+="Mac firmware level $(od -An -t u2 -j 4 -N 2 "$d" | tr -d '[:space:]')"
+    echo "Brightness: ${bl:-no backlight found}"
     echo "Seconds from power-on ($([[ $b == 0 ]] && echo 'this start' || echo 'the last normal start')):"
-    grep -E 'efifb: mode|\] fb0: |fb0: .*frame buffer|i915 .*\[drm\] (Found|fb0)|Started plymouth-start|Starting plymouth-quit\.|Finished plymouth-quit\.|Started greetd|session opened for user writer|carrel-start\[|carrel-splash-done.service: Deactivated|Startup finished in .*userspace' <<<"$j" \
+    grep -E 'efifb: mode|\] fb0: |fb0: .*frame buffer|i915 .*\[drm\] (Found|fb0)|Started plymouth-start|Load/Save Screen Backlight|Starting plymouth-quit\.|Finished plymouth-quit\.|Started greetd|session opened for user writer|carrel-start\[|carrel-splash-done.service: Deactivated|Startup finished in .*userspace' <<<"$j" \
       | cut -c1-150 | head -n 18 | sed 's/^/  /'
     grep -q 'sway\[' <<<"$j" && echo "(A recorded start: sudo carrel boot-report --recorded)"
     set -o pipefail; return

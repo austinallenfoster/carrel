@@ -4,7 +4,9 @@ the startup splash (Plymouth) and the Haint Blue screen all show the logo unscal
 same spot: from the Apple logo on, one paper page that never jumps.
 
 Writes /boot/grub/carrel/: splash.png (the logo and "Press Esc for maintenance", shown
-for a moment at power-on), paper.png (plain paper, as Linux starts), menu.png and theme.txt (the boot menu, if Esc was pressed)
+for a moment at power-on), paper.png (plain paper, as Linux starts), menu.png (the logo on paper: the Haint Blue screen's
+startup picture), menu-dark.png and theme.txt (the boot menu, if Esc was pressed: on the panel's
+dark grey, with light text)
 and the menu highlight; and /var/lib/carrel/screen-size, which the boot menu's
 settings (/etc/default/grub.d/carrel.cfg) use as its screen mode.
 
@@ -29,6 +31,8 @@ OUT = "/boot/grub/carrel"
 SIZE_FILE = "/var/lib/carrel/screen-size"
 PAPER = (246, 244, 239)
 INK, MUTED = "#1d1c1a", "#8a857b"
+# The boot menu's dark page: the panel's colours.
+DARK, LIGHT, DIM = (31, 30, 27), "#ece8df", "#9b968b"
 DEFAULT_SIZE = (1440, 900)
 
 
@@ -59,8 +63,8 @@ def load_rgba(name):
     return w, h, raw[8:]
 
 
-def page(w, h):
-    return [bytearray(bytes(PAPER) * w) for _ in range(h)]
+def page(w, h, color=PAPER):
+    return [bytearray(bytes(color) * w) for _ in range(h)]
 
 
 def paste(rows, img, x0, y0):
@@ -125,6 +129,17 @@ def make(size, out):
     write_png(os.path.join(out, "splash.png"), menu)
     for part in "cwe":
         shutil.copyfile(os.path.join(PARTS, f"select_{part}.png"), os.path.join(out, f"select_{part}.png"))
+    # The boot menu on the panel's dark grey (light logo words, same spot), if the parts are here.
+    dark = os.path.exists(os.path.join(PARTS, "logo-light.rgba.gz"))
+    if dark:
+        night = page(w, h, DARK)
+        paste(night, load_rgba("logo-light.rgba.gz"), lx, ly)
+        write_png(os.path.join(out, "menu-dark.png"), night)
+        for part in "cwe":
+            shutil.copyfile(os.path.join(PARTS, f"selectd_{part}.png"), os.path.join(out, f"selectd_{part}.png"))
+    bg, fg, dim, sel = (("menu-dark.png", LIGHT, DIM, "selectd") if dark
+                        else ("menu.png", INK, MUTED, "select"))
+    bg_hex = "#%02x%02x%02x" % (DARK if dark else PAPER)
     # The menu under the logo, in pixels (this screen's own).
     mw = min(560, w - 80)
     top = ly + logo[1] + 28
@@ -132,12 +147,12 @@ def make(size, out):
         f.write(f"""# Haint Blue boot menu (made by carrel-boot-screen for a {w}x{h} screen). Shown only when
 # Esc is pressed at power-on.
 title-text: ""
-desktop-image: "menu.png"
-desktop-color: "#f6f4ef"
+desktop-image: "{bg}"
+desktop-color: "{bg_hex}"
 terminal-font: "Unifont Regular 16"
 message-font: "Unifont Regular 16"
-message-color: "{INK}"
-message-bg-color: "#f6f4ef"
+message-color: "{fg}"
+message-bg-color: "{bg_hex}"
 terminal-left: "{(w - mw) // 2}"
 terminal-top: "{top}"
 terminal-width: "{mw}"
@@ -149,12 +164,12 @@ terminal-height: "{max(120, h - top - 60)}"
   width = {mw}
   height = 100
   item_font = "Unifont Regular 16"
-  item_color = "{MUTED}"
-  selected_item_color = "{INK}"
+  item_color = "{dim}"
+  selected_item_color = "{fg}"
   item_height = 34
   item_padding = 12
   item_spacing = 6
-  selected_item_pixmap_style = "select_*.png"
+  selected_item_pixmap_style = "{sel}_*.png"
   scrollbar = false
 }}
 
@@ -164,7 +179,7 @@ terminal-height: "{max(120, h - top - 60)}"
   width = {w}
   align = "center"
   font = "Unifont Regular 16"
-  color = "{MUTED}"
+  color = "{dim}"
   text = "Press Enter to choose. Use the arrow keys to move."
 }}
 """)
@@ -189,6 +204,7 @@ def main(args):
         try:
             same = (open(SIZE_FILE).read().strip() == text and os.path.exists(os.path.join(OUT, "splash.png"))
                     and os.path.exists(os.path.join(OUT, "paper.png"))
+                    and os.path.exists(os.path.join(OUT, "menu-dark.png"))
                     and os.path.exists(os.path.join(OUT, "logo-screen.rgb.gz")))
         except OSError:
             same = False
