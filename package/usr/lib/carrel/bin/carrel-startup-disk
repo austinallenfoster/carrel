@@ -11,7 +11,10 @@ the one the Mac finds by itself anyway), so the Mac goes straight there.
 The location is the full path from the disk's controller down, as macOS writes it, copied from
 the path the firmware itself used for this start (BootCurrent's load option). Before 1.42 it was
 the short form (the partition, then the file), which some Macs' firmware doesn't follow: a 2017
-13" Air still searched every disk for 33 seconds, and took 1.5 once chosen by hand.
+13" Air still searched every disk for 33 seconds, and took 1.5 once chosen by hand. When the
+firmware doesn't give that path (a 2015 11" Air, which then showed the Apple logo at every
+start, as the short form makes it), the same path is worked out from where Linux finds the disk
+(PciRoot, the PCI bridges, the SATA port), as macOS would write it.
 
 Only on Apple hardware, only when the variables don't already say exactly this (so the
 firmware's memory isn't written on every start), and it keeps a copy of what was there in
@@ -30,6 +33,7 @@ the next start.
     carrel-startup-disk [--dry-run] [--clear-macos]
 """
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -41,7 +45,7 @@ VARS = "/sys/firmware/efi/efivars"
 BOOT_FILE = "\\EFI\\BOOT\\BOOTX64.EFI"
 ATTRS = 0x7          # non-volatile, boot service and runtime access
 BEFORE = "/var/lib/carrel/startup-disk.before"
-CLEARED = "/var/lib/carrel/firmware-cleared-2"   # -2: 1.44's wider clearing runs once more
+CLEARED = "/var/lib/carrel/firmware-cleared-3"   # -2: 1.44's wider clearing; -3: 1.46's start entries under other ids
 # Apple's variables an NVRAM reset would clear but these keep: the startup disk (set again just
 # after), the screen's brightness, Find My Mac's, and the startup chime's volume (set to muted
 # below: Haint Blue starts silently; clearing it turned the chime back on).
@@ -163,6 +167,49 @@ def firmware_prefix(guid):
     return None
 
 
+SYSFS = "/sys"
+
+
+def linux_prefix(disk):
+    """The way to a disk worked out from where Linux finds it, in the firmware's own form: the
+    PCI root, each PCI bridge and device on the way (device, function), then the SATA port
+    (port, no port multiplier, LUN 0), as a Mac's firmware writes it (a 2017 13" Air's own:
+    PciRoot(0x0)/Pci(0x1C,0x5)/Pci(0x0,0x0)/Sata(0x0,0x0,0x0) for .../0000:00:1c.5/0000:04:00.0/
+    ata1/...). Only SATA disks behind PCI root 0 (every Mac Haint Blue runs on); else None."""
+    try:
+        real = os.path.realpath(os.path.join(SYSFS, "block", disk))
+    except OSError:
+        return None
+    parts = real.split("/")
+    try:
+        i = parts.index("devices") + 1
+    except ValueError:
+        return None
+    if i >= len(parts) or parts[i] != "pci0000:00":
+        return None
+    out = struct.pack("<BBHII", 2, 1, 12, 0x0A0341D0, 0)          # PciRoot(0x0): PNP0A03, UID 0
+    i += 1
+    while i < len(parts):
+        m = re.fullmatch(r"0000:[0-9a-f]{2}:([0-9a-f]{2})\.([0-7])", parts[i])
+        if not m:
+            break
+        out += struct.pack("<BBHBB", 1, 1, 6, int(m.group(2)), int(m.group(1), 16))   # Pci(dev,fn)
+        i += 1
+    if i >= len(parts) or not re.fullmatch(r"ata\d+", parts[i]):
+        return None
+    if len(out) == 12:            # no PCI device on the way
+        return None
+    port = None
+    try:
+        with open(os.path.join(SYSFS, "class", "ata_port", parts[i], "port_no")) as f:
+            port = int(f.read()) - 1            # Linux counts the controller's ports from 1
+    except (OSError, ValueError):
+        port = int(parts[i][3:]) - 1
+    if port < 0:
+        return None
+    return out + struct.pack("<BBHHHH", 3, 0x12, 10, port, 0, 0)   # Sata(port, 0x0, 0x0)
+
+
 def plist(guid):
     return ("<array><dict><key>IOMatch</key><dict><key>IOProviderClass</key><string>IOMedia</string>"
             "<key>IOPropertyMatch</key><dict><key>UUID</key><string>" + str(guid).upper() + "</string>"
@@ -227,7 +274,10 @@ def clear_macos(dry):
             doomed = (len(name) == 8 and name.startswith("Boot") and name[4:] not in keep_entries
                       and all(c in "0123456789ABCDEF" for c in name[4:]))
         else:
-            doomed = name.startswith(LEFTOVERS)
+            # Also start entries (Boot####, BootOrder) kept under another id than UEFI's own:
+            # a 2015 11" Air had them from OpenCore; the firmware's own are under UEFI's id.
+            doomed = (name.startswith(LEFTOVERS) or name == "BootOrder"
+                      or (len(name) == 8 and name.startswith("Boot") and all(c in "0123456789ABCDEF" for c in name[4:])))
         if not doomed:
             continue
         if dry or remove_var(f):
@@ -274,7 +324,11 @@ def main():
         say("no boot partition mounted at /boot/efi"); return 0
     number, start, size, guid = part_info(dev)
     prefix = firmware_prefix(guid)
-    how = "the full path, from the firmware" if prefix else "the short form (the firmware gave no path)"
+    how = "the full path, from the firmware"
+    if not prefix:
+        prefix = linux_prefix(os.path.basename(os.path.realpath(f"/sys/class/block/{os.path.basename(dev)}/..")))
+        how = ("the full path, from where Linux finds the disk" if prefix
+               else "the short form (no path from the firmware or Linux)")
     want = {"efi-boot-device": plist(guid), "efi-boot-device-data": device_path(number, start, size, guid, prefix or b"")}
     have = {k: read_var(k) for k in want}
     if all(have[k] == v for k, v in want.items()):

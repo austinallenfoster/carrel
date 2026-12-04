@@ -44,6 +44,25 @@ with tempfile.TemporaryDirectory() as d:
     fake.pop("BootCurrent")
     none_ok = m["firmware_prefix"](g) is None
     print(("ok    " if none_ok else "FAIL  ") + "no BootCurrent: the short form")
+    # The full path worked out from where Linux finds the disk, for when the firmware gives none
+    # (a 2015 11" Air): it must be byte for byte what a 2017 13" Air's firmware wrote itself for
+    # the same place (its efi-boot-device-data, read on that Mac), and nothing for a disk
+    # Linux finds some other way.
+    sysfs = os.path.join(d, "sys")
+    dev_dir = os.path.join(sysfs, "devices/pci0000:00/0000:00:1c.5/0000:04:00.0/ata1/host0/target0:0:0/0:0:0:0/block/sda")
+    os.makedirs(dev_dir)
+    os.makedirs(os.path.join(sysfs, "block"))
+    os.symlink(dev_dir, os.path.join(sysfs, "block/sda"))
+    os.makedirs(os.path.join(sysfs, "class/ata_port/ata1"))
+    open(os.path.join(sysfs, "class/ata_port/ata1/port_no"), "w").write("1\n")
+    nvme_dir = os.path.join(sysfs, "devices/pci0000:00/0000:00:1d.0/0000:02:00.0/nvme/nvme0/nvme0n1")
+    os.makedirs(nvme_dir)
+    os.symlink(nvme_dir, os.path.join(sysfs, "block/nvme0n1"))
+    m["SYSFS"] = sysfs
+    mac2017 = bytes.fromhex("02010c00d041030a00000000" "010106 00051c".replace(" ", "") + "010106000000" + "03120a00000000000000")
+    built = m["linux_prefix"]("sda")
+    linux_ok = built == mac2017 and m["linux_prefix"]("nvme0n1") is None and m["linux_prefix"]("sdz") is None
+    print(("ok    " if linux_ok else "FAIL  ") + f"the full path from where Linux finds the disk, as a 2017 Air's firmware writes it ({built.hex() if built else None})")
     # Clearing what macOS and OpenCore left: Apple's go (but the kept ones), OpenCore's all go,
     # the leftovers under other ids go, start entries other than the firmware's own go (and
     # BootOrder lists only what's left); the chime is muted. Others' stay.
@@ -62,6 +81,8 @@ with tempfile.TemporaryDirectory() as d:
     for n in ["AAPL,PathProperties0000", "UnlockIDCopy", "current-network", "FirmwareFeatures", "MLB"]:
         put(n, vendor)
     put("MokListRT", shim)
+    stray = "a5ce328c-0000-4000-8000-000000000000"     # start entries under another id (OpenCore's, on an 11" Air)
+    put("Boot0080", stray); put("BootOrder", stray)
     for e in ["0000", "0001", "0080", "0081", "FFFF"]:
         put("Boot" + e, glob_)
     put("BootOrder", glob_, struct.pack("<5H", 0x0001, 0x0000, 0x0080, 0x0081, 0xFFFF))
@@ -80,4 +101,4 @@ with tempfile.TemporaryDirectory() as d:
                 and struct.unpack("<2H", order) == (0x0080, 0xFFFF) and chime == b"\x80")
     print(("ok    " if clear_ok else "FAIL  ") + f"clearing what macOS and OpenCore left leaves {left}, "
           f"BootOrder {[hex(x) for x in struct.unpack('<%dH' % (len(order) // 2), order)]}, chime {chime.hex()}")
-    sys.exit(0 if got == want and good and full_ok and other is None and none_ok and clear_ok else 1)
+    sys.exit(0 if got == want and good and full_ok and other is None and none_ok and clear_ok and linux_ok else 1)
