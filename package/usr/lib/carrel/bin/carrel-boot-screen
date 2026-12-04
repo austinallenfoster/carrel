@@ -135,6 +135,10 @@ def make(size, out):
         night = page(w, h, DARK)
         paste(night, load_rgba("logo-light.rgba.gz"), lx, ly)
         write_png(os.path.join(out, "menu-dark.png"), night)
+        # The keyholder's password prompt: GRUB shows its box over the menu with the screen's
+        # background picture in it (not the menu's), so that picture is a plain lighter grey
+        # and the box stands out from the dark page.
+        write_png(os.path.join(out, "box-dark.png"), page(w, h, (61, 58, 53)))
         for part in "cwe":
             shutil.copyfile(os.path.join(PARTS, f"selectd_{part}.png"), os.path.join(out, f"selectd_{part}.png"))
     bg, fg, dim, sel = (("menu-dark.png", LIGHT, DIM, "selectd") if dark
@@ -205,6 +209,7 @@ def main(args):
             same = (open(SIZE_FILE).read().strip() == text and os.path.exists(os.path.join(OUT, "splash.png"))
                     and os.path.exists(os.path.join(OUT, "paper.png"))
                     and os.path.exists(os.path.join(OUT, "menu-dark.png"))
+                    and os.path.exists(os.path.join(OUT, "box-dark.png"))
                     and os.path.exists(os.path.join(OUT, "logo-screen.rgb.gz")))
         except OSError:
             same = False

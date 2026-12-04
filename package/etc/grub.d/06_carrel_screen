@@ -32,7 +32,13 @@ if [ "$carrel_screen" = 1 ]; then
     # password prompt in white.
     if [ -f $prefix/carrel/menu-dark.png ]; then
       background_color '#1f1e1b'
-      background_image -m normal $prefix/carrel/menu-dark.png
+      # The menu draws its own page (theme.txt: menu-dark.png, the logo on it); this picture
+      # shows only in the keyholder's password box: a lighter grey, so the box stands out.
+      if [ -f $prefix/carrel/box-dark.png ]; then
+        background_image -m normal $prefix/carrel/box-dark.png
+      else
+        background_image -m normal $prefix/carrel/menu-dark.png
+      fi
       set color_normal=white/black
       set menu_color_normal=white/black
     else

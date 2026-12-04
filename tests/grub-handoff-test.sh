@@ -5,6 +5,8 @@
 # (logo and "Press Esc") first, then plain paper by the time Linux would take over.
 # (In 1.34 and 1.35 the entry set the picture but never drew it: the "Press Esc" page stayed up.)
 # Then again with Esc pressed on the power-on page: the boot menu, on the panel's dark grey.
+# And once more choosing the maintenance entry (as locked: a keyholder password): the prompt in
+# a lighter grey box over the menu's page, so it stands out.
 # Needs: grub-efi-amd64-bin (grub-mkstandalone), qemu-system-x86, ovmf, socat, python3-pil.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
@@ -18,16 +20,23 @@ OVMF_VARS=$(ls /usr/share/OVMF/OVMF_VARS_4M.fd /usr/share/OVMF/OVMF_VARS.fd 2>/d
 G=$W/mem/boot/grub
 mkdir -p "$G/fonts"
 CARREL_BOOT_PARTS=package/usr/share/carrel/boot python3 -I package/usr/lib/carrel/bin/carrel-boot-screen \
-  --size 1280x800 --out "$G/carrel" >/dev/null || fail "carrel-boot-screen"
+  --size 1280x800 --out "$G/carrel" >/dev/null || fail "carrel-boot-screen"   # the test screen's size
 cp /usr/share/grub/unicode.pf2 "$G/fonts/"
 {
+  echo "set gfxmode=1280x800"
+  # Locked, as carrel lock leaves it: the keyholder's password for anything but the normal start.
+  echo 'set superusers="keyholder"'
+  echo 'password keyholder test'
   # The power-on screen, as update-grub writes it (its check for the installed pictures aside).
   sed 's|^\[ -f /boot/grub/carrel/splash.png \] .*||' package/etc/grub.d/06_carrel_screen | sh
-  echo "menuentry 'Start Haint Blue' {"
+  echo "menuentry 'Start Haint Blue' --unrestricted {"
   # The entry's own picture line, exactly as 09_carrel writes it.
   eval "$(grep 'carrel/paper.png' package/etc/grub.d/09_carrel)"
   echo "	set gfxpayload=keep"
   echo "	while true; do set linux_would_start=1; done"
+  echo "}"
+  echo "menuentry 'Haint Blue maintenance (keyholder only)' {"
+  echo "	while true; do set maintenance_would_start=1; done"
   echo "}"
 } > "$G/grub.cfg"
 grep -q 'menuentry' "$G/grub.cfg" || fail "no boot entry"
@@ -69,6 +78,10 @@ boot() {
     echo "$k" >> "$W/$name.seq"
     if [[ -n $esc && $k == logo && $sent == 0 ]]; then
       echo "sendkey esc" | socat - UNIX-CONNECT:"$W/mon-$name" >/dev/null 2>&1; sent=1
+    elif [[ $esc == maintenance && $k == dark && $sent == 1 ]]; then
+      sleep 1
+      for key in down ret; do echo "sendkey $key" | socat - UNIX-CONNECT:"$W/mon-$name" >/dev/null 2>&1; sleep 0.3; done
+      sent=2
     fi
   done
   kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
@@ -87,3 +100,19 @@ boot menu esc
 last=$(ls -1 "$W"/menu-*.ppm | sort -t- -k2 -n | tail -n 1)
 [[ -n ${SHOTS:-} ]] && python3 -I -W ignore -c 'import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[2])' "$last" "$SHOTS/boot-menu.png"
 echo "PASS: Esc shows the boot menu on the dark page"
+
+boot prompt maintenance
+last=$(ls -1 "$W"/prompt-*.ppm | sort -t- -k2 -n | tail -n 1)
+[[ -n ${SHOTS:-} ]] && python3 -I -W ignore -c 'import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[2])' "$last" "$SHOTS/maintenance-prompt.png"
+python3 -I -W ignore - "$last" <<'PY' || fail "the keyholder's prompt isn't in its lighter box"
+import sys
+from PIL import Image
+im = Image.open(sys.argv[1]).convert("RGB")
+w, h = im.size
+px = list(im.crop(((w - 640) // 2, (h - 384) // 2, (w + 640) // 2, (h + 384) // 2)).getdata())
+box = sum(1 for c in px if max(abs(c[0] - 61), abs(c[1] - 58), abs(c[2] - 53)) <= 3)
+light = sum(1 for c in px if min(c) > 140)                           # the prompt's text
+print(f"box {box / len(px):.3f}, text {light}")
+sys.exit(0 if box > 0.9 * len(px) and light > 50 else 1)
+PY
+echo "PASS: the keyholder's password prompt in a lighter box over the menu"
