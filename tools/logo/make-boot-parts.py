@@ -54,12 +54,12 @@ for part in "cwe":
 # its hem fluttering, and a line for each step, in the screen's own pixels.
 P = OUT + "progress/"
 os.makedirs(P, exist_ok=True)
-TRACK, HAINT, INK, LINE = (222, 218, 209), (127, 182, 187), (29, 28, 26), (111, 106, 97)
+TRACK, TEAL, INK, LINE = (222, 218, 209), (79, 138, 143), (29, 28, 26), (111, 106, 97)
 BAR_W, BAR_H = 420, 4
 im = Image.new("RGBA", (BAR_W, BAR_H), (0, 0, 0, 0))
 ImageDraw.Draw(im).rounded_rectangle([0, 0, BAR_W - 1, BAR_H - 1], radius=BAR_H // 2, fill=TRACK + (255,))
 im.save(P + "track.png", optimize=True)
-Image.new("RGBA", (4, BAR_H), HAINT + (255,)).save(P + "fill.png")
+Image.new("RGBA", (4, BAR_H), TEAL + (255,)).save(P + "fill.png")   # the install screen's teal
 for i, g in enumerate(brand.ghost_frames(40, brand.HAINT)):
     g.save(P + f"ghost-{i}.png", optimize=True)
 serif = ImageFont.truetype("tools/logo/fonts/LibreCaslonText.ttf", 19)

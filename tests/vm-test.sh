@@ -414,7 +414,7 @@ check_running() {
      && ! writer_sway "-r startup_cover sideways" 2>/dev/null | grep -q '"success": *true'; then
     pass "Sway lifts the logo with the colour change ('startup_cover off gamma')"; else flunk "Sway doesn't know 'startup_cover off gamma'"; fi
   # The startup progress's pictures go on the logo (raised for a moment, then lifted again).
-  if writer_sway "-r startup_cover on; startup_cover layer track 100 100 0 /usr/share/carrel/boot/progress/track.png; startup_cover layer fill 100 100 50 /usr/share/carrel/boot/progress/fill.png" 2>/dev/null \
+  if writer_sway "-r 'startup_cover on; startup_cover layer track 100 100 0 /usr/share/carrel/boot/progress/track.png; startup_cover layer fill 100 100 50 /usr/share/carrel/boot/progress/fill.png'" 2>/dev/null \
        | grep -o '"success": *true' | grep -c . | grep -qx 3; then
     pass "Startup progress pictures go on the logo ('startup_cover layer')"; else flunk "Sway won't put the startup progress on the logo"; fi
   writer_sway "startup_cover off" >/dev/null 2>&1
