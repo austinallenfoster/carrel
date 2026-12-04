@@ -62,6 +62,12 @@ systemctl mask ctrl-alt-del.target >/dev/null 2>&1 || true
 # The panel runs the new version right away, if it's running.
 systemctl try-restart carrel-panel.service >/dev/null 2>&1 || true
 
+# Debian's boot loader updates leave the Mac's firmware start entries alone: the Mac starts
+# from the startup disk Haint Blue sets (carrel-startup-disk), and entries added at each GRUB
+# update are what an NVRAM reset (and Haint Blue's clearing) take away again.
+if command -v debconf-set-selections >/dev/null; then
+  echo "grub-efi-amd64 grub2/update_nvram boolean false" | debconf-set-selections 2>/dev/null || true
+fi
 # 5. Keep logs across reboots, for the keyholder.
 mkdir -p /var/log/journal
 systemd-tmpfiles --create --prefix /var/log/journal >/dev/null 2>&1 || true

@@ -23,8 +23,10 @@ macOS also leaves entries of its own in the firmware's memory, and with them som
 for half a minute at power-on even with the startup disk set (a 2017 13" Air: 33 seconds, then
 1.5 after an NVRAM reset). --clear-macos clears them as an NVRAM reset does (Apple's own
 variables, except the startup disk this sets, the screen's brightness and Find My Mac's), then
-sets the startup disk. The installer runs it before its last restart, so the first start is
-already clean; on a Mac installed before 1.43 it runs once, at the next start.
+sets the startup disk; also what OpenCore (Legacy Patcher) left, and start entries other than
+the firmware's own, and it mutes the startup chime. The installer runs it before its last
+restart, so the first start is already clean; on a Mac installed before 1.44 it runs once, at
+the next start.
     carrel-startup-disk [--dry-run] [--clear-macos]
 """
 import os
@@ -39,11 +41,21 @@ VARS = "/sys/firmware/efi/efivars"
 BOOT_FILE = "\\EFI\\BOOT\\BOOTX64.EFI"
 ATTRS = 0x7          # non-volatile, boot service and runtime access
 BEFORE = "/var/lib/carrel/startup-disk.before"
-CLEARED = "/var/lib/carrel/firmware-cleared"
+CLEARED = "/var/lib/carrel/firmware-cleared-2"   # -2: 1.44's wider clearing runs once more
 # Apple's variables an NVRAM reset would clear but these keep: the startup disk (set again just
-# after), the screen's brightness, and Find My Mac's.
-KEEP = ("efi-boot-device", "efi-boot-device-data", "backlight-level")
+# after), the screen's brightness, Find My Mac's, and the startup chime's volume (set to muted
+# below: Haint Blue starts silently; clearing it turned the chime back on).
+KEEP = ("efi-boot-device", "efi-boot-device-data", "backlight-level", "SystemAudioVolume", "SystemAudioVolumeDB")
 KEEP_PREFIXES = ("fmm-",)
+# OpenCore (and OpenCore Legacy Patcher, which runs newer macOS on older Macs) keeps its own
+# variables under its own id; all of them go. And these names, left by macOS or OpenCore under
+# other ids (a 2015 11" Air that had run OpenCore Legacy Patcher kept its Apple logo and slow
+# start with only Apple's own cleared; a Mac after an NVRAM reset has none of them).
+OPENCORE = "4d1fda02-38c7-4a6a-9cc6-4bcca8b30102"
+LEFTOVERS = ("AAPL,PathProperties", "BluetoothUHEDevices", "UnlockIDCopy", "battery-health",
+             "gfx-saved-config-restore-status", "OfflineUniqueIDRandomSeed", "current-network",
+             "boot-feature-usage", "ALS_Data", "BootCampProcessorPstates", "revpatch", "OCLP-")
+FIRMWARE_ENTRIES = ("0080", "FFFF")   # the start entries a Mac's firmware keeps for itself
 
 
 def say(msg):
@@ -159,6 +171,14 @@ def plist(guid):
             + BOOT_FILE + "</string></dict></array>").encode() + b"\0"
 
 
+def write_global(name, value):
+    p = os.path.join(VARS, f"{name}-{GLOBAL}")
+    if os.path.exists(p):
+        subprocess.run(["chattr", "-i", p], check=False, stderr=subprocess.DEVNULL)
+    with open(p, "wb") as f:
+        f.write(struct.pack("<I", ATTRS) + value)
+
+
 def var_path(name):
     return os.path.join(VARS, f"{name}-{APPLE}")
 
@@ -179,28 +199,62 @@ def write_var(name, value):
         f.write(struct.pack("<I", ATTRS) + value)
 
 
+def remove_var(f):
+    p = os.path.join(VARS, f)
+    subprocess.run(["chattr", "-i", p], check=False, stderr=subprocess.DEVNULL)
+    try:
+        os.remove(p)
+        return True
+    except OSError:
+        return False                        # the firmware's own, protected: left as it is
+
+
 def clear_macos(dry):
-    """Clear Apple's firmware variables macOS left, as an NVRAM reset does (see KEEP)."""
+    """Clear what macOS and OpenCore left in the firmware's memory, as an NVRAM reset does:
+    Apple's own variables (but KEEP), OpenCore's, the LEFTOVERS, and the start entries other
+    than the firmware's own (BootOrder then lists only those). The startup chime is muted."""
     gone, kept = [], 0
+    cur = read_global("BootCurrent")
+    keep_entries = set(FIRMWARE_ENTRIES) | ({"%04X" % struct.unpack_from("<H", cur)[0]} if cur and len(cur) >= 2 else set())
+    removed_entries = []
     for f in sorted(os.listdir(VARS)):
-        if not f.endswith("-" + APPLE):
+        name, guid = f[:-37], f[-36:].lower()
+        if guid == APPLE:
+            doomed = not (name in KEEP or name.startswith(KEEP_PREFIXES))
+        elif guid == OPENCORE:
+            doomed = True
+        elif guid == GLOBAL:
+            doomed = (len(name) == 8 and name.startswith("Boot") and name[4:] not in keep_entries
+                      and all(c in "0123456789ABCDEF" for c in name[4:]))
+        else:
+            doomed = name.startswith(LEFTOVERS)
+        if not doomed:
             continue
-        name = f[:-len(APPLE) - 1]
-        if name in KEEP or name.startswith(KEEP_PREFIXES):
-            continue
-        if dry:
+        if dry or remove_var(f):
             gone.append(name)
-            continue
-        p = os.path.join(VARS, f)
-        subprocess.run(["chattr", "-i", p], check=False, stderr=subprocess.DEVNULL)
+            if guid == GLOBAL:
+                removed_entries.append(name[4:])
+        else:
+            kept += 1
+    # BootOrder: only the start entries that are left.
+    order = read_global("BootOrder")
+    if order and removed_entries:
+        left = [e for e in struct.unpack("<%dH" % (len(order) // 2), order[:len(order) // 2 * 2])
+                if "%04X" % e not in removed_entries]
+        if not dry:
+            try:
+                write_global("BootOrder", struct.pack("<%dH" % len(left), *left))
+            except OSError:
+                pass
+    # Haint Blue starts silently: the startup chime muted (the volume's top bit, as macOS sets it).
+    if not dry:
         try:
-            os.remove(p)
-            gone.append(name)
+            write_var("SystemAudioVolume", b"\x80")
         except OSError:
-            kept += 1                       # the firmware's own, protected: left as they are
+            pass
     what = "would clear" if dry else "cleared"
     say(f"{what} {len(gone)} of macOS's firmware entries" + (f": {', '.join(gone)}" if gone else "")
-        + (f" ({kept} protected, left)" if kept else ""))
+        + (f" ({kept} protected, left)" if kept else "") + ("; startup chime muted" if not dry else ""))
     if not dry:
         os.makedirs(os.path.dirname(CLEARED), exist_ok=True)
         with open(CLEARED, "w") as f:

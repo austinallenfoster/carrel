@@ -34,6 +34,7 @@ with tempfile.TemporaryDirectory() as d:
     desc = "Mac OS X\0".encode("utf-16-le")
     option = struct.pack("<IH", 1, len(fw_path)) + desc + fw_path
     fake = {"BootCurrent": struct.pack("<H", 0x80), "Boot0080": option}
+    real_read_global = m["read_global"]
     m["read_global"] = lambda name: fake.get(name)
     prefix = m["firmware_prefix"](g)
     full_ok = prefix == pciroot + pci + sata
@@ -43,18 +44,40 @@ with tempfile.TemporaryDirectory() as d:
     fake.pop("BootCurrent")
     none_ok = m["firmware_prefix"](g) is None
     print(("ok    " if none_ok else "FAIL  ") + "no BootCurrent: the short form")
-    # Clearing macOS's firmware entries: Apple's go, except those kept; others' stay.
+    # Clearing what macOS and OpenCore left: Apple's go (but the kept ones), OpenCore's all go,
+    # the leftovers under other ids go, start entries other than the firmware's own go (and
+    # BootOrder lists only what's left); the chime is muted. Others' stay.
     vars_dir = os.path.join(d, "efivars")
     os.makedirs(vars_dir)
-    apple, glob_ = m["APPLE"], m["GLOBAL"]
-    for n in ["boot-args", "SystemAudioVolume", "efi-apple-recovery", "prev-lang:kbd", "csr-active-config",
+    apple, glob_, oc = m["APPLE"], m["GLOBAL"], m["OPENCORE"]
+    vendor = "4d1ede05-38c7-4a6a-9cc6-4bcca8b38c14"
+    shim = "605dab50-e046-4300-abb6-3dd810dd8b23"
+    def put(name, guid, value=b"x"):
+        open(os.path.join(vars_dir, f"{name}-{guid}"), "wb").write(b"\x07\0\0\0" + value)
+    for n in ["boot-args", "efi-apple-recovery", "prev-lang:kbd", "csr-active-config", "SystemAudioVolume",
               "efi-boot-device", "efi-boot-device-data", "backlight-level", "fmm-computer-name"]:
-        open(os.path.join(vars_dir, f"{n}-{apple}"), "wb").write(b"\x07\0\0\0x")
-    open(os.path.join(vars_dir, f"BootOrder-{glob_}"), "wb").write(b"\x07\0\0\0x")
+        put(n, apple)
+    for n in ["OCBt0000", "OCBtOrder", "OCLP-Settings", "revpatch"]:
+        put(n, oc)
+    for n in ["AAPL,PathProperties0000", "UnlockIDCopy", "current-network", "FirmwareFeatures", "MLB"]:
+        put(n, vendor)
+    put("MokListRT", shim)
+    for e in ["0000", "0001", "0080", "0081", "FFFF"]:
+        put("Boot" + e, glob_)
+    put("BootOrder", glob_, struct.pack("<5H", 0x0001, 0x0000, 0x0080, 0x0081, 0xFFFF))
+    put("BootCurrent", glob_, struct.pack("<H", 0x0080))
     m["VARS"], m["CLEARED"] = vars_dir, os.path.join(d, "cleared")
+    m["read_global"] = real_read_global
+    m["subprocess"].run = lambda *a, **k: None          # no chattr here
     m["clear_macos"](False)
-    left = sorted(f.rsplit("-", 5)[0] for f in os.listdir(vars_dir))
-    want_left = sorted(["efi-boot-device", "efi-boot-device-data", "backlight-level", "fmm-computer-name", "BootOrder"])
-    clear_ok = left == want_left and os.path.exists(m["CLEARED"])
-    print(("ok    " if clear_ok else "FAIL  ") + f"clearing macOS's firmware entries leaves {left}")
+    left = sorted(f[:-37] for f in os.listdir(vars_dir))
+    want_left = sorted(["efi-boot-device", "efi-boot-device-data", "backlight-level", "fmm-computer-name",
+                        "SystemAudioVolume", "FirmwareFeatures", "MLB", "MokListRT",
+                        "Boot0080", "BootFFFF", "BootOrder", "BootCurrent"])
+    order = open(os.path.join(vars_dir, f"BootOrder-{glob_}"), "rb").read()[4:]
+    chime = open(os.path.join(vars_dir, f"SystemAudioVolume-{apple}"), "rb").read()[4:]
+    clear_ok = (left == want_left and os.path.exists(m["CLEARED"])
+                and struct.unpack("<2H", order) == (0x0080, 0xFFFF) and chime == b"\x80")
+    print(("ok    " if clear_ok else "FAIL  ") + f"clearing what macOS and OpenCore left leaves {left}, "
+          f"BootOrder {[hex(x) for x in struct.unpack('<%dH' % (len(order) // 2), order)]}, chime {chime.hex()}")
     sys.exit(0 if got == want and good and full_ok and other is None and none_ok and clear_ok else 1)
