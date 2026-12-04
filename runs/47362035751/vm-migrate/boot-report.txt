@@ -1,0 +1,25 @@
+Haint Blue 1.39 · Ubuntu 24.04 PC v2 (i440FX + PIIX, arch_caps fix, 1996) · kernel 6.12.118+deb13-amd64 · virtio-pci
+Start settings:
+   ro console=tty0 console=ttyS0,115200 earlyprintk=ttyS0,115200 consoleblank=0 vt.default_red=31,214,120,200,127,190,127,236,155,230,150,225,160,210,160,250 vt.d
+  efault_grn=30,98,170,165,182,140,182,232,150,120,200,195,205,165,205,248 vt.default_blu=27,84,110,90,187,170,187,223,139,105,135,120,210,195,210,243 acpi_backli
+  ght=native quiet splash fbcon=map:9 loglevel=1 systemd.show_status=false rd.systemd.show_status=false rd.udev.log_level=0 udev.log_level=0 vt.global_cursor_defa
+  ult=0 plymouth.nolog mem_sleep_default=s2idle
+Text console: Console: colour dummy device 80x25;
+Startup disk: (not a Mac, or not run)
+Brightness: no backlight found
+Seconds from power-on (this start):
+  2.47 kernel: fb0: VESA VGA frame buffer device
+  2.48 kernel: virtio-pci 0000:00:03.0: [drm] fb0: virtio_gpudrmfb frame buffer device
+  2.81 systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
+  4.37 systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+  4.54 systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
+  4.55 systemd[1]: Started greetd.service - Greeter daemon.
+  4.61 greetd[766]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
+  4.69 (systemd)[784]: pam_unix(systemd-user:session): session opened for user writer(uid=1001) by writer(uid=0)
+  6.36 carrel-start[911]: Startup logo lifted
+  7.10 systemd[1]: carrel-splash-done.service: Deactivated successfully.
+  7.10 systemd[1]: Startup finished in 1.830s (kernel) + 5.275s (userspace) = 7.106s.
+  166.56 sudo[5542]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  167.22 carrel-start[5614]: Startup logo lifted
+  169.45 sudo[5936]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  240.21 sudo[6820]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)

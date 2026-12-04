@@ -1,8 +1,8 @@
-[   11.770648] carrel systemd[1]: Starting carrel-installer-cleanup.service - Haint Blue: remove the installer partition left by the Mac app, and use its space...
-[   11.827972] carrel installer-cleanup[664]: No installer partition.
-[   11.845496] carrel systemd[1]: carrel-installer-cleanup.service: Deactivated successfully.
-[   11.845901] carrel systemd[1]: Finished carrel-installer-cleanup.service - Haint Blue: remove the installer partition left by the Mac app, and use its space.
-[   12.200873] carrel systemd[1]: Started carrel-panel.service - Haint Blue panel (Wi-Fi, Bluetooth, paper mode, shut down) on 127.0.0.1:8099.
-[   12.346348] carrel systemd[1]: Starting greetd.service - Greeter daemon...
-[   12.367961] carrel systemd[1]: Started greetd.service - Greeter daemon.
-[   12.441549] carrel greetd[763]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
+[   11.378518] carrel systemd[1]: Starting carrel-installer-cleanup.service - Haint Blue: remove the installer partition left by the Mac app, and use its space...
+[   11.460575] carrel installer-cleanup[657]: No installer partition.
+[   11.461721] carrel systemd[1]: carrel-installer-cleanup.service: Deactivated successfully.
+[   11.462220] carrel systemd[1]: Finished carrel-installer-cleanup.service - Haint Blue: remove the installer partition left by the Mac app, and use its space.
+[   11.738478] carrel systemd[1]: Started carrel-panel.service - Haint Blue panel (Wi-Fi, Bluetooth, paper mode, shut down) on 127.0.0.1:8099.
+[   11.900853] carrel systemd[1]: Starting greetd.service - Greeter daemon...
+[   11.932048] carrel systemd[1]: Started greetd.service - Greeter daemon.
+[   11.975929] carrel greetd[763]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
