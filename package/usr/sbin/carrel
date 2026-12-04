@@ -410,8 +410,11 @@ cmd_boot_report() {
     grep 'sway\[' <<<"$j" | grep -E 'Current CRTC|\(preferred\)|needs CRTC|Requesting modeset|Modesetting|commit failed|Page-flip failed|Startup (background|cover)' \
       | sed -E 's/sway\[[0-9]+\]: //; s/ \[(wlr|sway)[^]]*\]//g; s/\[(backend|sway)\/[^]]*\] //; s/ +/ /g' | cut -c1-150 | head -n 8 | sed 's/^/  /'
     echo "The graphics driver (recorded start):"
-    grep -E 'kernel: .*(fastset|full modeset|mismatch|forcing|needs modeset|pipe_bpp|max_bpc|max bpc|power (on|off)|panel)' <<<"$j" | grep -vE 'kernel: ata[0-9]' \
-      | sed -E 's/kernel: i915 [0-9a-f:.]+: \[drm[^ ]* \[i915\]\] //; s/kernel: i915 [0-9a-f:.]+: \[drm\] //' | cut -c1-150 | head -n 12 | sed 's/^/  /'
+    # (Its notes from when sway takes the screen over, the last of them; not the panel's
+    # description from early in the start, which matched first and filled this before 1.40.)
+    grep -E 'kernel: .*(fastset|full modeset|mismatch|forcing|needs modeset|pipe_bpp|max_bpc|max bpc|power (on|off)|panel power|power cycle|VDD)' <<<"$j" \
+      | grep -vE 'kernel: ata[0-9]|VBT|Panel (type|name|manufacturer)|LVDS|DRRS|power sequencer|power up delay' \
+      | sed -E 's/kernel: i915 [0-9a-f:.]+: \[drm[^ ]* \[i915\]\] //; s/kernel: i915 [0-9a-f:.]+: \[drm\] //' | cut -c1-150 | tail -n 14 | sed 's/^/  /'
     echo "Taking over the firmware's screen (recorded start):"
     grep -E 'kernel: .*(initial plane|BIOS|inherit|reus|fbdev|framebuffer|stride|pitch|takeover|preserv)' <<<"$j" | grep -vE 'efifb: (probing|mode)' \
       | sed -E 's/kernel: i915 [0-9a-f:.]+: \[drm[^ ]* \[i915\]\] //; s/kernel: i915 [0-9a-f:.]+: \[drm\] //' | cut -c1-150 | head -n 8 | sed 's/^/  /'
