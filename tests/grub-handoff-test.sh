@@ -65,7 +65,7 @@ PY
 
 # boot NAME [esc]: frames twice a second for 20 seconds; their kinds into $W/NAME.seq.
 boot() {
-  local name=$1 esc=${2:-} sent=0 k seen_firmware=
+  local name=$1 esc=${2:-} sent=0 k seen_firmware='' prev='' black2=''
   rm -rf "$W/esp-$name"; cp -r "$W/esp" "$W/esp-$name"
   cp "$OVMF_VARS" "$W/vars-$name.fd"
   qemu-system-x86_64 -m 512 -machine q35 -display none -vga std -net none \
@@ -80,8 +80,11 @@ boot() {
     k=$(python3 -I -W ignore "$W/kind.py" "$W/$name-$i.ppm")
     echo "$k" >> "$W/$name.seq"
     [[ $k == other ]] && seen_firmware=1
-    if [[ -n $esc && $k == black && -n ${seen_firmware:-} && $sent == 0 ]]; then
-      # (Again on each black frame until the menu shows: the firmware has black moments too.)
+    # Esc only on the boot menu's black: two black frames in a row (the firmware has brief black
+    # moments of its own, and Esc in one opens its own menu), again until the menu shows.
+    if [[ $k == black && ${prev:-} == black ]]; then black2=1; else black2=; fi
+    prev=$k
+    if [[ -n $esc && -n $black2 && -n ${seen_firmware:-} && $sent == 0 ]]; then
       echo "sendkey esc" | socat - UNIX-CONNECT:"$W/mon-$name" >/dev/null 2>&1
     elif [[ -n $esc && $k == dark && $sent == 0 ]]; then
       sent=1

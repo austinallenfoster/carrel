@@ -258,14 +258,15 @@ if [[ $SCENARIO == usb ]]; then
     sudo losetup -d "$loop"
   fi
   boot menu
-  seen=0 fw=0
+  seen=0 fw=0 blacks=0
   black_at() { [[ $(convert "$WORK/peek.ppm" -crop 1x1+"$1"+"$2" -depth 8 txt:- 2>/dev/null | grep -o '#[0-9A-F]\{6\}' | head -n 1) == "#000000" ]]; }
   dark_at() { [[ $(convert "$WORK/peek.ppm" -crop 1x1+"$1"+"$2" -depth 8 txt:- 2>/dev/null | grep -o '#[0-9A-F]\{6\}' | head -n 1) == "#1F1E1B" ]]; }
   for _ in $(seq 80); do   # Esc on the black power-on screen (not before: it would open the VM's firmware setup)
     sleep 0.4
     peek || continue
     if dark_at 4 4; then seen=1; break; fi
-    if black_at 4 4; then (( fw )) && key esc; else fw=1; fi
+    # Esc on two black looks in a row (the firmware's own brief black moments would take it).
+    if black_at 4 4; then (( fw && blacks++ )) && key esc; else fw=1 blacks=0; fi
   done
   if [[ $seen == 1 ]]; then
     sleep 2; shot "7-boot-menu"
