@@ -1,10 +1,10 @@
-00:39:04  Building the installer partition (CARRELINST) from the payload and the image
-00:39:08  Installing (app), no network
-00:41:17  PASS Install screen up from the installer's first moments
-00:41:17  PASS Haint Blue's install screen came up (the erase question on paper)
-00:43:20  PASS Paper the whole way from the boot menu into the install (no installer screen)
-00:43:40  PASS Installer finished and restarted (no network at all)
-00:43:40  PASS The install screen stayed up to the end
+03:29:32  Building the installer partition (CARRELINST) from the payload and the image
+03:29:38  Installing (app), no network
+03:31:47  PASS Install screen up from the installer's first moments
+03:31:47  PASS Haint Blue's install screen came up (the erase question on paper)
+03:33:51  PASS Paper the whole way from the boot menu into the install (no installer screen)
+03:34:51  PASS Installer finished and restarted (no network at all)
+03:34:51  PASS The install screen stayed up to the end
 carrel: cmdline: BOOT_IMAGE=(hd0,gpt3)/install/vmlinuz auto=true priority=critical preseed/file=/cdrom/preseed.cfg carrel/mode=app iso-scan/filename=/carrel-os.iso locale=en_US.UTF-8 keyboard-configuration/xkb-keymap=us netcfg/enable=false hostname=carrel domain= quiet loglevel=1 vt.default_red=29,58,47,138,233,90,90,246,201,120,47,138,90,90,90,255 vt.default_grn=28,56,93,133,229,86,86,244,196,60,93,133,86,86,86,255 vt.default_blu=26,51,80,123,220,78,78,239,184,50,80,123,78,78,78,255 ---
 carrel: install screen on (from the start): 1280x800, 32 bits per pixel, scale 1, virtio_gpudrmfb [1.2s]
 carrel: Erase confirmed
@@ -17,31 +17,31 @@ carrel: after: BYT;;/dev/sda:20480MiB:scsi:512:512:gpt:ATA QEMU HARDDISK:;;3:155
 carrel: installing Haint Blue into the new system
 carrel: Haint Blue installed
 label: gpt
-label-id: 98CB3EAA-8BE4-453B-A089-A42DF15115E3
+label-id: 63EC0E90-52CD-4A6B-A019-C4F4FE3CCEA3
 device: /home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw
 unit: sectors
 first-lba: 2048
 last-lba: 41943006
 sector-size: 512
 
-/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw1 : start=        2048, size=     1048576, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=C8DF892C-E5D5-4308-958C-31A76DB672AA
-/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw2 : start=     1050624, size=    30818304, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=55E1A942-F8CB-4E55-ABEC-DC801E3BFF7E
-/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw3 : start=    31868928, size=    10072064, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=F23EBDE3-E29D-476A-9141-7B1E83D716A6, name="CARRELINST"
-00:43:40  PASS macOS partitions gone
-00:43:40  PASS New layout: one EFI partition and Haint Blue's system partition
-00:43:40  PASS Installer partition kept through the install
-00:43:57  PASS Haint Blue 1.36 installed
-00:43:57  PASS Haint Blue's sway installed (1.10.1-2+carrel1.36)
-00:43:57  PASS Haint Blue's libwlroots-0.18 installed (0.18.2-3+carrel1.36)
-00:43:57  PASS No Broadcom driver without a Broadcom Wi-Fi chip
-00:43:57  PASS Kernel updates held
-00:43:57  PASS Debian's online sources set up for later updates
-00:43:57  PASS Package folders cleaned up
-00:43:57  PASS Keyholder account 'keeper' set up
-00:43:57  PASS Open-source notices on the machine
-00:43:57  First start
-00:44:32  PASS Paper power-on and startup screens (5 of 24 early screenshots)
-00:50:00  PASS Installer partition removed on first start
-00:50:00  PASS Haint Blue's partition grew to the end of the disk
-00:50:00  PASS Haint Blue's screen came up on first start
-00:50:00  PASS No Haint Blue service failed on first start
+/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw1 : start=        2048, size=     1048576, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=CFB63643-F699-4DE6-A373-8827DC35DBA5
+/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw2 : start=     1050624, size=    30818304, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=66C27D93-302B-4F19-9622-FC8509F56134
+/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw3 : start=    31868928, size=    10072064, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=0852BF80-A09F-4092-957D-DAB4CB610695, name="CARRELINST"
+03:34:51  PASS macOS partitions gone
+03:34:51  PASS New layout: one EFI partition and Haint Blue's system partition
+03:34:51  PASS Installer partition kept through the install
+03:35:10  PASS Haint Blue 1.36 installed
+03:35:10  PASS Haint Blue's sway installed (1.10.1-2+carrel1.36)
+03:35:10  PASS Haint Blue's libwlroots-0.18 installed (0.18.2-3+carrel1.36)
+03:35:10  PASS No Broadcom driver without a Broadcom Wi-Fi chip
+03:35:10  PASS Kernel updates held
+03:35:10  PASS Debian's online sources set up for later updates
+03:35:10  PASS Package folders cleaned up
+03:35:10  PASS Keyholder account 'keeper' set up
+03:35:10  PASS Open-source notices on the machine
+03:35:10  First start
+03:35:45  PASS Paper power-on and startup screens (7 of 24 early screenshots)
+03:41:22  PASS Installer partition removed on first start
+03:41:22  PASS Haint Blue's partition grew to the end of the disk
+03:41:22  PASS Haint Blue's screen came up on first start
+03:41:22  PASS No Haint Blue service failed on first start

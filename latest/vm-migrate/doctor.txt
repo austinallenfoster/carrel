@@ -23,7 +23,7 @@
     2.3s systemd[1]: Started systemd-ask-password-plymouth.path - Forward Password Requests to Plymouth Direct
     3.1s systemd[1]: Starting plymouth-read-write.service - Tell Plymouth To Write Out Runtime Data...
     3.1s systemd[1]: Finished plymouth-read-write.service - Tell Plymouth To Write Out Runtime Data.
-    3.1s systemd[1]: Received SIGRTMIN+20 from PID 200 (plymouthd).
+    3.1s systemd[1]: Received SIGRTMIN+20 from PID 205 (plymouthd).
     3.7s systemd[1]: Starting plymouth-quit-wait.service - Hold until boot process finishes up...
     3.7s systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
     3.7s systemd[1]: Finished plymouth-quit-wait.service - Hold until boot process finishes up.
@@ -31,7 +31,7 @@
   [32m✓[0m Writing apps: docs word writer (opens at power-on: docs)
   [32m✓[0m Browser allowlist in place
   [32m✓[0m Kernel updates held
-  [32m✓[0m Boot menu password set (locked 2026-12-03T23:59:32+00:00)
+  [32m✓[0m Boot menu password set (locked 2026-12-04T03:32:33+00:00)
   [32m✓[0m Normal boot needs no password
   [32m✓[0m Kiosk login configured
   [32m✓[0m 'writer' has no admin rights

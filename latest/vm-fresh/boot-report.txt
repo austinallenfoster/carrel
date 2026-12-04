@@ -7,18 +7,18 @@ Start settings:
 Text console: Console: colour dummy device 80x25;
 Startup disk: (not a Mac, or not run)
 Seconds from power-on (this start):
-  2.02 kernel: fb0: VESA VGA frame buffer device
-  2.03 kernel: virtio-pci 0000:00:03.0: [drm] fb0: virtio_gpudrmfb frame buffer device
-  2.21 systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
-  3.67 systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
-  3.76 systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
-  3.78 systemd[1]: Started greetd.service - Greeter daemon.
-  3.83 greetd[771]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
-  3.91 (systemd)[787]: pam_unix(systemd-user:session): session opened for user writer(uid=1001) by writer(uid=0)
-  5.45 carrel-start[897]: Startup logo lifted
-  6.32 systemd[1]: carrel-splash-done.service: Deactivated successfully.
-  6.34 systemd[1]: Startup finished in 1.514s (kernel) + 4.825s (userspace) = 6.340s.
-  160.42 sudo[5388]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
-  160.91 carrel-start[5429]: Startup logo lifted
-  163.15 sudo[5785]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
-  235.72 sudo[6940]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  1.96 kernel: fb0: VESA VGA frame buffer device
+  1.97 kernel: virtio-pci 0000:00:03.0: [drm] fb0: virtio_gpudrmfb frame buffer device
+  2.17 systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
+  3.72 systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+  3.82 systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
+  3.85 systemd[1]: Started greetd.service - Greeter daemon.
+  3.90 greetd[761]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
+  3.95 (systemd)[781]: pam_unix(systemd-user:session): session opened for user writer(uid=1001) by writer(uid=0)
+  5.51 carrel-start[896]: Startup logo lifted
+  6.38 systemd[1]: carrel-splash-done.service: Deactivated successfully.
+  6.39 systemd[1]: Startup finished in 1.507s (kernel) + 4.884s (userspace) = 6.391s.
+  162.42 sudo[5453]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  163.05 carrel-start[5515]: Startup logo lifted
+  165.13 sudo[5830]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  237.82 sudo[7007]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)

@@ -1,4 +1,4 @@
-## Installer image test: usb (2026-12-04 00:52Z, carrel-os-1.36.iso)
+## Installer image test: usb (2026-12-04 03:44Z, carrel-os-1.36.iso)
 
 - ✅ Install screen up from the installer's first moments
 - ✅ Haint Blue's install screen came up (the erase question on paper)
@@ -16,11 +16,11 @@
 - ✅ Package folders cleaned up
 - ✅ Keyholder account 'keeper' set up
 - ✅ Open-source notices on the machine
-- ✅ Paper power-on and startup screens (6 of 24 early screenshots)
+- ✅ Paper power-on and startup screens (7 of 24 early screenshots)
 - ✅ Haint Blue's screen came up on first start
 - ✅ No Haint Blue service failed on first start
 - ✅ Esc at power-on shows Haint Blue's boot menu
 - ✅ Start Haint Blue from the boot menu works
-- ✅ Startup stays on the logo screen until the app (1288 frames filmed)
+- ✅ Startup stays on the logo screen until the app (864 frames filmed)
 
 **RESULT: PASSED**

@@ -1,4 +1,4 @@
-## VM test: fresh (2026-12-03 23:53Z, package carrel_1.36_all.deb)
+## VM test: fresh (2026-12-04 03:27Z, package carrel_1.36_all.deb)
 
 - ✅ Debian 13 machine up
 - ✅ Haint Blue 1.36 package installed
