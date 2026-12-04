@@ -2,7 +2,7 @@
 [1m==> 1/4  Turning on Debian's software sources (with non-free, for the MacBook Wi-Fi driver)[0m
 
 [1m==> 2/4  Getting Haint Blue 1.40[0m
-  [32m✓[0m Haint Blue 1.40 package (fingerprint edd123bc089c)
+  [32m✓[0m Haint Blue 1.40 package (fingerprint 217c57e1a14a)
 
 [1m==> 3/4  Installing (10-20 minutes the first time; the Wi-Fi driver gets compiled)[0m
 Ign:1 file:/var/cache/carrel-repo ./ InRelease
@@ -10,39 +10,39 @@ Ign:2 file:/var/cache/carrel-wifi ./ InRelease
 Ign:3 file:/var/cache/carrel-repo ./ Release
 Ign:4 file:/var/cache/carrel-wifi ./ Release
 Ign:5 file:/var/cache/carrel-repo ./ Packages
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
 Ign:8 file:/var/cache/carrel-wifi ./ Packages
 Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
 Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
 Ign:5 file:/var/cache/carrel-repo ./ Packages
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
 Ign:8 file:/var/cache/carrel-wifi ./ Packages
 Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
 Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
 Ign:5 file:/var/cache/carrel-repo ./ Packages
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
 Ign:8 file:/var/cache/carrel-wifi ./ Packages
 Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
 Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
 Get:5 file:/var/cache/carrel-repo ./ Packages [185 kB]
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
 Get:8 file:/var/cache/carrel-wifi ./ Packages [752 B]
 Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
 Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
 Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
 Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
 Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
 Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
-Ign:6 file:/var/cache/carrel-repo ./ Translation-en
-Ign:7 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:6 file:/var/cache/carrel-repo ./ Translation-en_US
+Ign:7 file:/var/cache/carrel-repo ./ Translation-en
 Ign:9 file:/var/cache/carrel-wifi ./ Translation-en_US
 Ign:10 file:/var/cache/carrel-wifi ./ Translation-en
 Reading package lists...
@@ -516,8 +516,8 @@ Get:242 file:/var/cache/carrel-repo ./ libxcb-render-util0 0.3.10-1 [18.4 kB]
 Get:243 file:/var/cache/carrel-repo ./ libxcb-res0 1.17.0-2+b1 [106 kB]
 Get:244 file:/var/cache/carrel-repo ./ libxcb-xinput0 1.17.0-2+b1 [130 kB]
 Get:245 file:/var/cache/carrel-repo ./ libxkbcommon0 1.7.0-2 [113 kB]
-Get:246 file:/var/cache/carrel-repo ./ libwlroots-0.18 0.18.2-3+carrel1.40 [382 kB]
-Get:247 file:/var/cache/carrel-repo ./ sway 1.10.1-2+carrel1.40 [332 kB]
+Get:246 file:/var/cache/carrel-repo ./ libwlroots-0.18 0.18.2-3+carrel1.40 [383 kB]
+Get:247 file:/var/cache/carrel-repo ./ sway 1.10.1-2+carrel1.40 [333 kB]
 Get:248 file:/var/cache/carrel-repo ./ dbus-user-session 1.16.2-2 [52.1 kB]
 Get:249 file:/var/cache/carrel-repo ./ libatk1.0-0t64 2.56.2-1+deb13u2 [52.0 kB]
 Get:250 file:/var/cache/carrel-repo ./ libxi6 2:1.8.2-1 [78.9 kB]

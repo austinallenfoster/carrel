@@ -14,4 +14,4 @@
 - ✅ Package folders cleaned up
 - ✅ Keyholder account 'keeper' set up
 - ✅ Open-source notices on the machine
-- ✅ Paper power-on and startup screens (7 of 24 early screenshots)
+- ✅ Paper power-on and startup screens (5 of 24 early screenshots)

@@ -1,4 +1,4 @@
-## VM test: fresh (2026-12-04 17:23Z, package carrel_1.40_all.deb)
+## VM test: fresh (2026-12-04 17:38Z, package carrel_1.40_all.deb)
 
 - ✅ Debian 13 machine up
 - ✅ Haint Blue 1.40 package installed
@@ -78,15 +78,3 @@
 - ✅ Panel finds the USB stick
 - ✅ Writer's documents copied to the USB stick (read back from the stick)
 - ✅ USB stick let go after the copy
-- ✅ Panel from the ghost opens at the left, under the bar
-- ✅ Panel from the wifi opens at the right, under the bar
-- ✅ Time zone set from the panel
-- ✅ Health check runs from the panel
-- ✅ Panel refuses an empty keyholder password
-- ✅ Keyholder lock set from the panel
-- ✅ Panel won't lock twice
-- ✅ Normal boot stays password-free after locking
-- ✅ Updates tab finds a newer Haint Blue
-- ✅ Update started with one click, no password ("locked": true)
-- ✅ Update ran from the panel and finished
-- ✅ --record puts the recording settings in the next start
