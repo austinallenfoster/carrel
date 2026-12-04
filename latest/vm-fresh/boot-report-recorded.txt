@@ -1,20 +1,20 @@
-Haint Blue 1.36 · Ubuntu 24.04 PC v2 (i440FX + PIIX, arch_caps fix, 1996) · kernel 6.12.118+deb13-amd64 · virtio-pci
+Haint Blue 1.37 · Ubuntu 24.04 PC v2 (i440FX + PIIX, arch_caps fix, 1996) · kernel 6.12.118+deb13-amd64 · virtio-pci
 Sway and the screen (recorded start):
-  463.84 00:00:00.099 [DEBUG] Current CRTC: 36
-  463.84 00:00:00.099 [INFO] 1280x800 @ 74.994 Hz (preferred)
-  463.84 00:00:00.099 [DEBUG] Connector Virtual-1 (connected, needs CRTC): CRTC 36 (no change)
-  463.84 00:00:00.099 [INFO] connector Virtual-1: Requesting modeset
-  463.84 00:00:00.099 [DEBUG] mode: 1280x800@74994mHz (preferred)
-  463.84 00:00:00.104 [INFO] Startup background: /boot/grub/carrel/menu.png
-  463.84 00:00:00.104 [INFO] Startup cover: up to 90 seconds
-  467.34 00:00:03.603 [INFO] Startup cover lifted (startup_cover off)
+  463.88 00:00:00.098 [DEBUG] Current CRTC: 36
+  463.88 00:00:00.098 [INFO] 1280x800 @ 74.994 Hz (preferred)
+  463.88 00:00:00.098 [DEBUG] Connector Virtual-1 (connected, needs CRTC): CRTC 36 (no change)
+  463.88 00:00:00.098 [INFO] connector Virtual-1: Requesting modeset
+  463.88 00:00:00.098 [DEBUG] mode: 1280x800@74994mHz (preferred)
+  463.89 00:00:00.104 [INFO] Startup background: /boot/grub/carrel/menu.png
+  463.89 00:00:00.104 [INFO] Startup cover: up to 90 seconds
+  467.83 00:00:04.045 [INFO] Startup cover lifted (startup_cover off)
 The graphics driver (recorded start):
 Taking over the firmware's screen (recorded start):
-  1.95 kernel: BIOS-provided physical RAM map:
-  1.95 kernel: BIOS-e820: [mem 0x0000000000000000-0x000000000009fbff] usable
-  1.95 kernel: BIOS-e820: [mem 0x000000000009fc00-0x000000000009ffff] reserved
-  1.95 kernel: BIOS-e820: [mem 0x00000000000f0000-0x00000000000fffff] reserved
-  1.95 kernel: BIOS-e820: [mem 0x0000000000100000-0x00000000bffd8fff] usable
-  1.95 kernel: BIOS-e820: [mem 0x00000000bffd9000-0x00000000bfffffff] reserved
-  1.95 kernel: BIOS-e820: [mem 0x00000000feffc000-0x00000000feffffff] reserved
-  1.95 kernel: BIOS-e820: [mem 0x00000000fffc0000-0x00000000ffffffff] reserved
+  2.03 kernel: BIOS-provided physical RAM map:
+  2.03 kernel: BIOS-e820: [mem 0x0000000000000000-0x000000000009fbff] usable
+  2.03 kernel: BIOS-e820: [mem 0x000000000009fc00-0x000000000009ffff] reserved
+  2.03 kernel: BIOS-e820: [mem 0x00000000000f0000-0x00000000000fffff] reserved
+  2.03 kernel: BIOS-e820: [mem 0x0000000000100000-0x00000000bffd8fff] usable
+  2.03 kernel: BIOS-e820: [mem 0x00000000bffd9000-0x00000000bfffffff] reserved
+  2.03 kernel: BIOS-e820: [mem 0x00000000feffc000-0x00000000feffffff] reserved
+  2.03 kernel: BIOS-e820: [mem 0x00000000fffc0000-0x00000000ffffffff] reserved

@@ -5,10 +5,10 @@ Pass 2: Checking directory structure
 Pass 3: Checking directory connectivity
 Pass 4: Checking reference counts
 Pass 5: Checking group summary information
-Free blocks count wrong (4391083, counted=4389035).
+Free blocks count wrong (4391039, counted=4388991).
 Fix? yes
 
-Free inodes count wrong (1220056, counted=1220055).
+Free inodes count wrong (1220029, counted=1220028).
 Fix? yes
 
 Feature orphan_present is set but orphan file is clean.
@@ -16,4 +16,4 @@ Clear? yes
 
 
 /dev/loop0: ***** FILE SYSTEM WAS MODIFIED *****
-/dev/loop0: 57897/1277952 files (0.1% non-contiguous), 722261/5111296 blocks
+/dev/loop0: 57924/1277952 files (0.1% non-contiguous), 722305/5111296 blocks
