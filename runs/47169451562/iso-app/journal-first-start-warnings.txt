@@ -1,5 +1,0 @@
-Dec 03 18:15:10 carrel kernel: RETBleed: WARNING: Spectre v2 mitigation leaves CPU vulnerable to RETBleed attacks, data leaks possible!
-Dec 03 18:15:10 carrel kernel: ata1.00: Model 'QEMU HARDDISK', rev '2.5+', applying quirks: bridgeok
-Dec 03 18:15:10 carrel kernel: ata1.00: LPM support broken, forcing max_power
-Dec 03 18:15:10 carrel kernel: ata1.00: LPM support broken, forcing max_power
-Dec 03 18:15:24 carrel kernel: kauditd_printk_skb: 96 callbacks suppressed
