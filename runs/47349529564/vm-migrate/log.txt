@@ -1,0 +1,20 @@
+14:04:16  Downloading the Debian 13 image
+14:04:21  Starting the virtual machine
+14:04:37  ssh ready after 16s
+14:04:37  PASS Debian 13 machine up
+14:04:37  Installing Haint Blue 1.4 (script version)
+14:06:24  PASS Haint Blue 1.4 installed
+14:06:35  Old-install stand-in: plymouth-themes and plymouth-label installed
+14:06:35  Rebooting; filming startup
+14:07:56  PASS Startup stays on paper after the boot screen (no dark moment caught)
+14:07:56  ssh ready after 0s
+14:09:27  PASS 1.4 running before the update
+14:09:28  Locking (keyholder passwords)
+14:10:33  PASS Keyholder lock set
+14:10:33  Installing the Haint Blue package with the setup script
+14:11:45  PASS Haint Blue 1.38 package installed
+14:11:46  PASS Broadcom's driver (installed everywhere by 1.4) removed: no Broadcom chip here
+14:11:46  Handing the VM's network to NetworkManager, as on a laptop
+14:11:46  Rebooting; filming startup
+14:13:07  PASS Startup stays on paper after the boot screen (no dark moment caught)
+14:13:07  ssh ready after 0s

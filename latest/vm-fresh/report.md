@@ -1,15 +1,15 @@
-## VM test: fresh (2026-12-04 04:13Z, package carrel_1.37_all.deb)
+## VM test: fresh (2026-12-04 14:04Z, package carrel_1.38_all.deb)
 
 - ✅ Debian 13 machine up
-- ✅ Haint Blue 1.37 package installed
+- ✅ Haint Blue 1.38 package installed
 - ✅ Broadcom Wi-Fi driver installed (kept) and built, on a Mac with a Broadcom chip
 - ✅ Without a Broadcom chip, no Broadcom driver (this test machine)
 - ✅ Startup stays on paper after the boot screen (no dark moment caught)
 - ✅ First start asks which app to open (panel showing)
 - ✅ Chose Docs for power-on
 - ✅ Paper look on the sign-in page (0 red pixels)
-- ✅ Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.37)
-- ✅ Haint Blue's wlroots installed, and apt keeps it (0.18.2-3+carrel1.37)
+- ✅ Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.38)
+- ✅ Haint Blue's wlroots installed, and apt keeps it (0.18.2-3+carrel1.38)
 - ✅ Sway starts with the boot screen's picture
 - ✅ Sway's startup cover is there to lift
 - ✅ carrel boot-report shows the startup's steps
@@ -22,6 +22,8 @@
 - ✅ No text plugin for the boot screen (system or startup image)
 - ✅ The boot screen is in the startup image (Plymouth, its drawing plugin, Haint Blue's theme)
 - ✅ Screen brightness through the graphics driver (acpi_backlight=native)
+- ✅ Maintenance has the same brightness control
+- ✅ Screen brightness comes back in a fade (carrel-backlight)
 - ✅ Top bar visible on screen
 - ✅ Quill at the top left of the bar
 - ✅ Trackpad settings saved from the panel
@@ -47,10 +49,10 @@
 - ✅ Boot menu: 'Start Haint Blue' (no Debian entries)
 - ✅ Paper power-on screen set up (1280x800)
 - ✅ Plain paper as Linux starts
-- ✅ Paper-and-ink text console
+- ✅ Dark text console (light on the panel's grey)
 - ✅ Kernel updates held
 - ✅ writer has no admin rights
-- ✅ carrel version reports 1.37
+- ✅ carrel version reports 1.38
 - ✅ Shutting down: the logo page back over the screen, untinted
 - ✅ Shutting down: the warm tint stays off
 - ✅ Startup progress on the logo: the bar, the ghost and the step's line
@@ -76,20 +78,3 @@
 - ✅ Panel finds the USB stick
 - ✅ Writer's documents copied to the USB stick (read back from the stick)
 - ✅ USB stick let go after the copy
-- ✅ Panel from the ghost opens at the left, under the bar
-- ✅ Panel from the wifi opens at the right, under the bar
-- ✅ Time zone set from the panel
-- ✅ Health check runs from the panel
-- ✅ Panel refuses an empty keyholder password
-- ✅ Keyholder lock set from the panel
-- ✅ Panel won't lock twice
-- ✅ Normal boot stays password-free after locking
-- ✅ Updates tab finds a newer Haint Blue
-- ✅ Update started with one click, no password ("locked": true)
-- ✅ Update ran from the panel and finished
-- ✅ --record puts the recording settings in the next start
-- ✅ After a recorded start the boot menu is back to normal
-- ✅ A recorded start shows what sway does with the screen
-- ✅ The graphics driver's notes stop by themselves
-
-**RESULT: PASSED**
