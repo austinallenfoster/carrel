@@ -331,6 +331,13 @@ PY
   [[ -n $new_ver ]] || die "That download doesn't say which Haint Blue it is. Nothing changed."
   # Only ever forward: an older version on the update source is not an update.
   if (( test )) && dpkg --compare-versions "$new_ver" ge "$(version)"; then
+    # A test build's setup script is on the test branch as soon as it's pushed; its packages
+    # are published about ten minutes later. Until then, say so instead of failing to download.
+    python3 -I - "https://github.com/austinallenfoster/haint-blue/releases/download/v$new_ver/carrel_${new_ver}_all.deb" <<'PY' \
+      || die "Haint Blue $new_ver is still being built. Try again in a few minutes. Nothing changed."
+import sys, urllib.request
+urllib.request.urlopen(urllib.request.Request(sys.argv[1], method="HEAD"), timeout=30)
+PY
     say "Test build: Haint Blue $new_ver (not yet released)"
   elif ! dpkg --compare-versions "$new_ver" gt "$(version)"; then
     if [[ $mode == check ]]; then echo "current $(version)"; else ok "Already up to date (Haint Blue $(version))."; fi
