@@ -15,5 +15,4 @@ carrel: candidate /dev/sda: 20 GB QEMU HARDDISK
 carrel: installing on /dev/sda (of 1 candidates)
 carrel: installing Haint Blue into the new system
 carrel: Haint Blue installed
-carrel-screen: passed over signal 15 
-carrel-screen: back to graphics after a switch to text 
+carrel-screen: left up for the restart 

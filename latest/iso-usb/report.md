@@ -1,4 +1,4 @@
-## Installer image test: usb (2026-12-04 21:14Z, carrel-os-1.45.iso)
+## Installer image test: usb (2026-12-04 23:38Z, carrel-os-1.46.iso)
 
 - ✅ Install screen up from the installer's first moments
 - ✅ Haint Blue's install screen came up (the erase question on paper)
@@ -7,9 +7,9 @@
 - ✅ The install screen stayed up to the end
 - ✅ macOS partitions gone
 - ✅ New layout: one EFI partition and Haint Blue's system partition
-- ✅ Haint Blue 1.45 installed
-- ✅ Haint Blue's sway installed (1.10.1-2+carrel1.45)
-- ✅ Haint Blue's libwlroots-0.18 installed (0.18.2-3+carrel1.45)
+- ✅ Haint Blue 1.46 installed
+- ✅ Haint Blue's sway installed (1.10.1-2+carrel1.46)
+- ✅ Haint Blue's libwlroots-0.18 installed (0.18.2-3+carrel1.46)
 - ✅ No Broadcom driver without a Broadcom Wi-Fi chip
 - ✅ Kernel updates held
 - ✅ Debian's online sources set up for later updates
@@ -21,6 +21,6 @@
 - ✅ No Haint Blue service failed on first start
 - ✅ Esc at power-on shows Haint Blue's boot menu
 - ✅ Start Haint Blue from the boot menu works
-- ✅ Startup stays on the logo screen until the app (1424 frames filmed)
+- ✅ Startup stays on the logo screen until the app (1353 frames filmed)
 
 **RESULT: PASSED**

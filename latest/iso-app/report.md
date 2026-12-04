@@ -1,4 +1,4 @@
-## Installer image test: app (2026-12-04 21:11Z, carrel-os-1.45.iso)
+## Installer image test: app (2026-12-04 23:34Z, carrel-os-1.46.iso)
 
 - ✅ Install screen up from the installer's first moments
 - ✅ Haint Blue's install screen came up (the erase question on paper)
@@ -8,16 +8,16 @@
 - ✅ macOS partitions gone
 - ✅ New layout: one EFI partition and Haint Blue's system partition
 - ✅ Installer partition kept through the install
-- ✅ Haint Blue 1.45 installed
-- ✅ Haint Blue's sway installed (1.10.1-2+carrel1.45)
-- ✅ Haint Blue's libwlroots-0.18 installed (0.18.2-3+carrel1.45)
+- ✅ Haint Blue 1.46 installed
+- ✅ Haint Blue's sway installed (1.10.1-2+carrel1.46)
+- ✅ Haint Blue's libwlroots-0.18 installed (0.18.2-3+carrel1.46)
 - ✅ No Broadcom driver without a Broadcom Wi-Fi chip
 - ✅ Kernel updates held
 - ✅ Debian's online sources set up for later updates
 - ✅ Package folders cleaned up
 - ✅ Keyholder account 'keeper' set up
 - ✅ Open-source notices on the machine
-- ✅ Haint Blue's startup screen (paper with the logo) (5 of 24 early screenshots)
+- ✅ Haint Blue's startup screen (paper with the logo) (6 of 24 early screenshots)
 - ✅ Installer partition removed on first start
 - ✅ Haint Blue's partition grew to the end of the disk
 - ✅ Haint Blue's screen came up on first start
