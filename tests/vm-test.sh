@@ -476,6 +476,10 @@ PY
   # Brightness through the Intel driver (no gmux here), not ACPI's (which dipped at every start).
   if vm "grep -qw acpi_backlight=native /proc/cmdline"; then pass "Screen brightness through the graphics driver (acpi_backlight=native)"
   else flunk "acpi_backlight=native missing from the start settings"; fi
+  if vm "sudo grep -A8 \"maintenance (keyholder only)\" /boot/grub/grub.cfg | grep -qw acpi_backlight=native"; then pass "Maintenance has the same brightness control"
+  else flunk "Maintenance start lacks acpi_backlight=native"; fi
+  if vm "systemctl cat systemd-backlight@backlight:intel_backlight.service 2>/dev/null | grep -q carrel-backlight"; then pass "Screen brightness comes back in a fade (carrel-backlight)"
+  else flunk "systemd-backlight not set to fade the brightness in"; fi
   # The top bar is dark (#1c1b19); look at the screen's top-left corner.
   local px; px=$(convert "$OUT/pkg-desktop.png" -crop 1x1+4+4 -depth 8 txt:- 2>/dev/null | grep -o '#[0-9A-F]\{6\}' | head -n 1)
   if [[ $px == "#1C1B19" ]]; then pass "Top bar visible on screen"; else flunk "Top bar not visible on screen (top-left pixel $px)"; fi
@@ -527,7 +531,7 @@ PY
   # As Linux starts, the boot menu shows plain paper (the driver's takeover can move the last
   # picture sideways for a moment; plain paper can't be seen to move).
   if vm "sudo grep -q 'carrel/paper.png' /boot/grub/grub.cfg && test -s /boot/grub/carrel/paper.png"; then pass "Plain paper as Linux starts"; else flunk "No plain-paper hand-off to Linux"; fi
-  if vm "grep -qw 'vt.default_red=246,178,47,138,60,110,50,29,138,200,60,160,70,130,60,29' /proc/cmdline"; then pass "Paper-and-ink text console"; else flunk "Console palette not on the kernel command line"; fi
+  if vm "grep -qw 'vt.default_red=31,214,120,200,127,190,127,236,155,230,150,225,160,210,160,250' /proc/cmdline"; then pass "Dark text console (light on the panel's grey)"; else flunk "Console palette not on the kernel command line"; fi
   if vm "apt-mark showhold | grep -qx linux-image-amd64"; then pass "Kernel updates held"; else flunk "Kernel updates not held"; fi
   if vm "id -nG writer | tr ' ' '\n' | grep -qx sudo"; then flunk "writer is an admin"; else pass "writer has no admin rights"; fi
   if vm "sudo carrel version" | grep -qx "$(cat VERSION)"; then pass "carrel version reports $(cat VERSION)"; else flunk "carrel version wrong: $(vm sudo carrel version 2>&1)"; fi

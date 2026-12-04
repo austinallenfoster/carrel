@@ -389,7 +389,7 @@ cmd_boot_report() {
     [[ -r $d ]] && bl+="Mac firmware level $(od -An -t u2 -j 4 -N 2 "$d" | tr -d '[:space:]')"
     echo "Brightness: ${bl:-no backlight found}"
     echo "Seconds from power-on ($([[ $b == 0 ]] && echo 'this start' || echo 'the last normal start')):"
-    grep -E 'efifb: mode|\] fb0: |fb0: .*frame buffer|i915 .*\[drm\] (Found|fb0)|Started plymouth-start|Load/Save Screen Backlight|Starting plymouth-quit\.|Finished plymouth-quit\.|Started greetd|session opened for user writer|carrel-start\[|carrel-splash-done.service: Deactivated|Startup finished in .*userspace' <<<"$j" \
+    grep -E 'efifb: mode|\] fb0: |fb0: .*frame buffer|i915 .*\[drm\] (Found|fb0)|Started plymouth-start|Load/Save Screen Backlight|Starting plymouth-quit\.|Finished plymouth-quit\.|Started greetd|session opened for user writer|carrel-start\[|carrel-backlight\[|carrel-splash-done.service: Deactivated|Startup finished in .*userspace' <<<"$j" \
       | cut -c1-150 | head -n 18 | sed 's/^/  /'
     grep -q 'sway\[' <<<"$j" && echo "(A recorded start: sudo carrel boot-report --recorded)"
     set -o pipefail; return
