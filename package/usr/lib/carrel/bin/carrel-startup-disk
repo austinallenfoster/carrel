@@ -8,6 +8,11 @@ its disks: about ten seconds on the Apple logo before Haint Blue's boot screen. 
 them at Haint Blue's boot partition instead (its standard boot file, \\EFI\\BOOT\\BOOTX64.EFI,
 the one the Mac finds by itself anyway), so the Mac goes straight there.
 
+The location is the full path from the disk's controller down, as macOS writes it, copied from
+the path the firmware itself used for this start (BootCurrent's load option). Before 1.42 it was
+the short form (the partition, then the file), which some Macs' firmware doesn't follow: a 2017
+13" Air still searched every disk for 33 seconds, and took 1.5 once chosen by hand.
+
 Only on Apple hardware, only when the variables don't already say exactly this (so the
 firmware's memory isn't written on every start), and it keeps a copy of what was there in
 /var/lib/carrel/startup-disk.before. Holding Option at power-on still shows every disk, and
@@ -22,6 +27,7 @@ import sys
 import uuid
 
 APPLE = "7c436110-ab2a-4bbb-a880-fe41995c9f82"
+GLOBAL = "8be4df61-93ca-11d2-aa0d-00e098032b8c"   # UEFI's own variables (BootCurrent, Boot####)
 VARS = "/sys/firmware/efi/efivars"
 BOOT_FILE = "\\EFI\\BOOT\\BOOTX64.EFI"
 ATTRS = 0x7          # non-volatile, boot service and runtime access
@@ -80,12 +86,57 @@ def part_guid(disk, number, dev=None):
     return None
 
 
-def device_path(number, start, size, guid):
-    """UEFI device path: the partition (by its GPT id), then the file, then the end."""
+def device_path(number, start, size, guid, prefix=b""):
+    """UEFI device path: the way to the disk (prefix: its controller and bus, from the firmware;
+    empty: the short form), the partition (by its GPT id), then the file, then the end."""
     hd = struct.pack("<BBHIQQ16sBB", 4, 1, 42, number, start, size, guid.bytes_le, 2, 2)
     path = (BOOT_FILE + "\0").encode("utf-16-le")
     file_node = struct.pack("<BBH", 4, 4, 4 + len(path)) + path
-    return hd + file_node + b"\x7f\xff\x04\x00"
+    return prefix + hd + file_node + b"\x7f\xff\x04\x00"
+
+
+def nodes(dp):
+    """A device path's nodes, as (type, subtype, the node's bytes), up to its end."""
+    i = 0
+    while i + 4 <= len(dp):
+        t, st, n = dp[i], dp[i + 1], struct.unpack_from("<H", dp, i + 2)[0]
+        if n < 4 or i + n > len(dp) or (t == 0x7f and st == 0xff):
+            return
+        yield t, st, dp[i:i + n]
+        i += n
+
+
+def read_global(name):
+    try:
+        with open(os.path.join(VARS, f"{name}-{GLOBAL}"), "rb") as f:
+            return f.read()[4:]
+    except OSError:
+        return None
+
+
+def firmware_prefix(guid):
+    """The way to this partition's disk, from the path the firmware used for this start (the
+    load option BootCurrent names: a Mac records the disk it started from there), if that start
+    was from this partition; else None."""
+    cur = read_global("BootCurrent")
+    if not cur or len(cur) < 2:
+        return None
+    opt = read_global("Boot%04X" % struct.unpack_from("<H", cur)[0])
+    if not opt or len(opt) < 8:
+        return None
+    fplen = struct.unpack_from("<H", opt, 4)[0]
+    i = 6
+    while i + 1 < len(opt) and opt[i:i + 2] != b"\0\0":      # the description, UTF-16
+        i += 2
+    dp = opt[i + 2:i + 2 + fplen]
+    prefix = b""
+    for t, st, node in nodes(dp):
+        if t == 4 and st == 1:                                  # a hard drive partition
+            if len(node) >= 42 and uuid.UUID(bytes_le=bytes(node[24:40])) == guid:
+                return prefix or None
+            return None
+        prefix += node
+    return None
 
 
 def plist(guid):
@@ -126,10 +177,12 @@ def main():
     if not dev:
         say("no boot partition mounted at /boot/efi"); return 0
     number, start, size, guid = part_info(dev)
-    want = {"efi-boot-device": plist(guid), "efi-boot-device-data": device_path(number, start, size, guid)}
+    prefix = firmware_prefix(guid)
+    how = "the full path, from the firmware" if prefix else "the short form (the firmware gave no path)"
+    want = {"efi-boot-device": plist(guid), "efi-boot-device-data": device_path(number, start, size, guid, prefix or b"")}
     have = {k: read_var(k) for k in want}
     if all(have[k] == v for k, v in want.items()):
-        say(f"already starting from {dev}"); return 0
+        say(f"already starting from {dev} ({how})"); return 0
     if dry:
         for k, v in want.items():
             say(f"would set {k}: {v.hex() if k.endswith('data') else v[:-1].decode()}")
@@ -144,7 +197,7 @@ def main():
             write_var(k, v)
         except OSError as e:
             say(f"couldn't set {k}: {e}"); return 0
-    say(f"startup disk set to {dev} (partition {number}, {guid})")
+    say(f"startup disk set to {dev} (partition {number}, {guid}; {how})")
     return 0
 
 
