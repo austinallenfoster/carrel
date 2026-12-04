@@ -79,8 +79,11 @@ static void die(const char *fmt, ...) {
 /* The console's text drawing (fbcon) can paint over the screen when the display is reset
  * under it, even while this owns it. While the screen is up, the text console is detached
  * from the display, so nothing else draws there; it's attached again whenever the installer's
- * own screen comes back. */
-static void text_console(int on) {
+ * own screen comes back. A graphics driver taking over the display (on a real Mac, Intel's,
+ * loaded while the installer detects the hardware) attaches it again by itself: so this is
+ * checked a few times a second, and done again whenever it has. Returns 1 if it changed. */
+static int text_console(int on) {
+  int changed = 0;
   for (int i = 0; i < 4; i++) {
     char path[64], name[128] = "";
     snprintf(path, sizeof path, "/sys/class/vtconsole/vtcon%d/name", i);
@@ -90,8 +93,12 @@ static void text_console(int on) {
     fclose(f);
     if (!strstr(name, "frame buffer")) continue;
     snprintf(path, sizeof path, "/sys/class/vtconsole/vtcon%d/bind", i);
-    if ((f = fopen(path, "w"))) { fputs(on ? "1" : "0", f); fclose(f); }
+    char now[8] = "";
+    if ((f = fopen(path, "r"))) { if (!fgets(now, sizeof now, f)) now[0] = 0; fclose(f); }
+    if (now[0] == (on ? '1' : '0')) continue;
+    if ((f = fopen(path, "w"))) { fputs(on ? "1" : "0", f); fclose(f); changed = 1; }
   }
+  return changed;
 }
 
 static void restore(void) {
@@ -295,6 +302,7 @@ static void fb_check(void) {
   }
   if (changed && fb_open(1) == 0) {
     say("new frame buffer %dx%d (%.16s)", W, H, fi.id);
+    text_console(0);
     ioctl(tty, KDSETMODE, KD_GRAPHICS);
     draw_all();
   }
@@ -331,6 +339,10 @@ static void keep_picture(void) {
 
 static void keep_vt(void) {
   struct vt_stat vs;
+  if (text_console(0)) {
+    draw_all();
+    say("text console attached itself to the screen again: detached, and drew again");
+  }
   if (ioctl(tty, VT_GETSTATE, &vs) == 0 && vs.v_active != OWN_VT) {
     if (ioctl(tty, VT_ACTIVATE, OWN_VT) == 0 && ioctl(tty, VT_WAITACTIVE, OWN_VT) == 0) {
       ioctl(tty, KDSETMODE, KD_GRAPHICS);
