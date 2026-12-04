@@ -1,4 +1,0 @@
-17:16:58  Building the installer partition (CARRELINST) from the payload and the image
-17:17:03  Installing (app), no network
-17:19:13  PASS Install screen up from the installer's first moments
-17:19:13  PASS Haint Blue's install screen came up (the erase question on paper)

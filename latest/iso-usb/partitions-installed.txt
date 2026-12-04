@@ -1,10 +1,10 @@
 label: gpt
-label-id: CA46E6D5-4FF3-40F5-91B3-F38B59C273D4
+label-id: 26DC90FE-C05B-4CA6-A216-DFA52B5DE67A
 device: /home/runner/work/haint-blue/haint-blue/iso-work/usb/disk.raw
 unit: sectors
 first-lba: 34
 last-lba: 41943006
 sector-size: 512
 
-/home/runner/work/haint-blue/haint-blue/iso-work/usb/disk.raw1 : start=        2048, size=     1048576, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=67F0CEAC-54D4-42C0-9A00-2B458B42B7E9
-/home/runner/work/haint-blue/haint-blue/iso-work/usb/disk.raw2 : start=     1050624, size=    40890368, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=8844813B-0E47-4628-9CE2-018385187FCA
+/home/runner/work/haint-blue/haint-blue/iso-work/usb/disk.raw1 : start=        2048, size=     1048576, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=709ADC99-F4B7-4A86-823E-78E4E87321DB
+/home/runner/work/haint-blue/haint-blue/iso-work/usb/disk.raw2 : start=     1050624, size=    40890368, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=AE1FA33C-8043-4376-BB24-25F2A4E3E454

@@ -1,4 +1,4 @@
-Haint Blue 1.44 · Ubuntu 24.04 PC v2 (i440FX + PIIX, arch_caps fix, 1996) · kernel 6.12.118+deb13-amd64 · virtio-pci
+Haint Blue 1.45 · Ubuntu 24.04 PC v2 (i440FX + PIIX, arch_caps fix, 1996) · kernel 6.12.118+deb13-amd64 · virtio-pci
 Start settings:
    ro console=tty0 console=ttyS0,115200 earlyprintk=ttyS0,115200 consoleblank=0 vt.default_red=31,214,120,200,127,190,127,236,155,230,150,225,160,210,160,250 vt.d
   efault_grn=30,98,170,165,182,140,182,232,150,120,200,195,205,165,205,248 vt.default_blu=27,84,110,90,187,170,187,223,139,105,135,120,210,195,210,243 acpi_backli
@@ -8,17 +8,17 @@ Text console: Console: colour dummy device 80x25;
 Startup disk: (not a Mac, or not run)
 Brightness: no backlight found
 Seconds from power-on (this start):
-  2.55 kernel: fb0: VESA VGA frame buffer device
-  2.84 systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
-  4.59 systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
-  4.78 systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
-  4.81 systemd[1]: Started greetd.service - Greeter daemon.
-  4.89 greetd[822]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
-  4.97 (systemd)[844]: pam_unix(systemd-user:session): session opened for user writer(uid=1001) by writer(uid=0)
-  6.81 carrel-start[1064]: Startup logo lifted
-  7.86 systemd[1]: carrel-splash-done.service: Deactivated successfully.
-  7.86 systemd[1]: Startup finished in 1.862s (kernel) + 6.003s (userspace) = 7.866s.
-  167.56 sudo[5725]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
-  168.17 carrel-start[5771]: Startup logo lifted
-  170.39 sudo[6096]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
-  241.19 sudo[7239]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  2.32 kernel: fb0: VESA VGA frame buffer device
+  2.61 systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
+  4.17 systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+  4.30 systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
+  4.36 systemd[1]: Started greetd.service - Greeter daemon.
+  4.45 greetd[831]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
+  4.51 (systemd)[853]: pam_unix(systemd-user:session): session opened for user writer(uid=1001) by writer(uid=0)
+  6.21 carrel-start[1076]: Startup logo lifted
+  6.94 systemd[1]: carrel-splash-done.service: Deactivated successfully.
+  6.95 systemd[1]: Startup finished in 1.768s (kernel) + 5.187s (userspace) = 6.956s.
+  164.92 sudo[6557]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  165.48 carrel-start[6603]: Startup logo lifted
+  167.67 sudo[6940]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  238.88 sudo[8098]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
