@@ -374,6 +374,24 @@ PY
   then pass "Shutting down: the logo page back over the screen, untinted"; else flunk "Shutting down: the screen isn't the logo page (going-down.png)"; fi
   if vm "pgrep -u writer -x gammastep >/dev/null"; then flunk "Shutting down: the warm tint came back"
   else pass "Shutting down: the warm tint stays off"; fi
+  # With the logo up: the startup progress, as carrel-start runs it, at "opening Google Docs".
+  vm "sudo -u writer sh -c 'mkdir -p /tmp/progress-test && echo open docs > /tmp/progress-test/carrel-start-stage'
+      sudo -u writer env XDG_RUNTIME_DIR=/tmp/progress-test SWAYSOCK=$sock timeout 6 /usr/lib/carrel/bin/carrel-start-progress >/dev/null 2>&1 &" >/dev/null 2>&1
+  sleep 4
+  shot startup-progress
+  if python3 -I -W ignore - "$OUT/startup-progress.png" <<'PY'
+import sys
+from PIL import Image
+im = Image.open(sys.argv[1]).convert("RGB")
+w, h = im.size
+px = list(im.crop((0, h // 2, w, h)).getdata())        # under the logo
+near = lambda ref, t: sum(1 for c in px if max(abs(c[i] - ref[i]) for i in range(3)) <= t)
+teal, ghost, track = near((79, 138, 143), 6), near((127, 182, 187), 6), near((222, 218, 209), 3)
+print(f"teal {teal}, ghost {ghost}, track {track}")
+sys.exit(0 if teal > 100 and ghost > 200 and track > 100 else 1)
+PY
+  then pass "Startup progress on the logo: the bar, the ghost and the step's line"; else flunk "Startup progress not drawn on the logo (startup-progress.png)"; fi
+  sleep 3
   vm "sudo rm -f /run/user/$uid/carrel-going-down; sudo -u writer env SWAYSOCK=$sock swaymsg startup_cover off" >/dev/null 2>&1
   sleep 3
 }
