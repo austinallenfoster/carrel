@@ -1,0 +1,14 @@
+Dec 04 14:43:03 carrel-test systemd[1]: Started carrel-panel.service - Haint Blue panel (Wi-Fi, Bluetooth, paper mode, shut down) on 127.0.0.1:8099.
+Dec 04 14:43:03 carrel-test systemd[1]: Starting greetd.service - Greeter daemon...
+Dec 04 14:43:03 carrel-test systemd[1]: Started greetd.service - Greeter daemon.
+Dec 04 14:43:03 carrel-test greetd[822]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
+Dec 04 14:50:56 carrel-test chpasswd[13913]: pam_unix(chpasswd:chauthtok): password changed for keeper
+Dec 04 14:50:56 carrel-test passwd[13942]: password for 'root' changed by 'root'
+Dec 04 14:50:56 carrel-test passwd[13947]: password for 'writer' changed by 'root'
+Dec 04 14:50:57 carrel-test python3[718]: carrel-panel: maintenance terminal opened for keeper
+Dec 04 14:51:11 carrel-test systemd[1]: Stopping greetd.service - Greeter daemon...
+Dec 04 14:51:11 carrel-test systemd[1]: greetd.service: Deactivated successfully.
+Dec 04 14:51:11 carrel-test systemd[1]: Stopped greetd.service - Greeter daemon.
+Dec 04 14:51:11 carrel-test systemd[1]: Starting greetd.service - Greeter daemon...
+Dec 04 14:51:11 carrel-test systemd[1]: Started greetd.service - Greeter daemon.
+Dec 04 14:51:11 carrel-test greetd[14736]: pam_unix(greetd-greeter:session): session opened for user writer(uid=1001) by writer(uid=0)
