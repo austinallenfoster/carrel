@@ -1,0 +1,2 @@
+19:07:45  Building the installer partition (CARRELINST) from the payload and the image
+19:07:50  Installing (app), no network

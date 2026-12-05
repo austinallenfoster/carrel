@@ -1,0 +1,8 @@
+19:05:36  Downloading the Debian 13 image
+19:05:42  Starting the virtual machine
+19:05:57  ssh ready after 15s
+19:05:58  PASS Debian 13 machine up
+19:05:58  Installing Haint Blue 1.4 (script version)
+19:07:34  PASS Haint Blue 1.4 installed
+19:07:45  Old-install stand-in: plymouth-themes and plymouth-label installed
+19:07:45  Rebooting; filming startup

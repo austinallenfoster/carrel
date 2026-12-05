@@ -1,0 +1,10 @@
+19:05:38  Downloading the Debian 13 image
+19:05:43  Starting the virtual machine
+19:06:03  ssh ready after 20s
+19:06:04  PASS Debian 13 machine up
+19:06:04  Installing the Haint Blue package with the setup script
+19:08:01  PASS Haint Blue 1.62 package installed
+19:08:02  PASS Broadcom Wi-Fi driver installed (kept) and built, on a Mac with a Broadcom chip
+19:08:02  PASS Without a Broadcom chip, no Broadcom driver (this test machine)
+19:08:02  Handing the VM's network to NetworkManager, as on a laptop
+19:08:03  Rebooting; filming startup
