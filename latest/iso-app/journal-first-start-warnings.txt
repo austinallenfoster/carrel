@@ -1,55 +1,8 @@
-Dec 05 15:00:21 haintblue kernel: CPA detected W^X violation: 0000000000000121 -> 0000000000000123 range: 0xffffffffc0249000 - 0xffffffffc0249fff PFN 19f7
-Dec 05 15:00:21 haintblue kernel: ------------[ cut here ]------------
-Dec 05 15:00:21 haintblue kernel: CPA detected W^X violation: 0000000000000121 -> 0000000000000123 range: 0xffffffffc048a000 - 0xffffffffc048afff PFN 79aaa
-Dec 05 15:00:21 haintblue kernel: WARNING: CPU: 0 PID: 172 at arch/x86/mm/pat/set_memory.c:665 __change_page_attr_set_clr+0xf62/0xfb0
-Dec 05 15:00:21 haintblue kernel: Modules linked in: button(+) i2c_smbus scsi_common
-Dec 05 15:00:21 haintblue kernel: CPU: 0 UID: 0 PID: 172 Comm: (udev-worker) Not tainted 6.12.117+deb13-amd64 #1  Debian 6.12.117-1
-Dec 05 15:00:21 haintblue kernel: Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
-Dec 05 15:00:21 haintblue kernel: RIP: 0010:__change_page_attr_set_clr+0xf62/0xfb0
-Dec 05 15:00:21 haintblue kernel: Code: 09 ea e9 19 fa ff ff 48 8b 4c 24 10 49 89 d9 4c 89 d6 48 89 54 24 08 48 c7 c7 38 43 b5 98 c6 05 d1 fd d7 01 01 e8 9e 76 01 00 <0f> 0b 48 8b 54 24 08 e9 22 fc ff ff 80 3d ba fd d7 01 00 0f 85 15
-Dec 05 15:00:21 haintblue kernel: RSP: 0018:ffffd228c0283918 EFLAGS: 00010282
-Dec 05 15:00:21 haintblue kernel: RAX: 0000000000000000 RBX: 0000000000079aaa RCX: 0000000000000003
-Dec 05 15:00:21 haintblue kernel: RDX: 0000000000000000 RSI: 0000000000000003 RDI: 0000000000000001
-Dec 05 15:00:21 haintblue kernel: RBP: 0000000079aaa121 R08: 0000000000000000 R09: ffffd228c0283798
-Dec 05 15:00:21 haintblue kernel: R10: ffffffff992b43a8 R11: 0000000000000003 R12: 0000000000000001
-Dec 05 15:00:21 haintblue kernel: R13: 0000000079aaa121 R14: 0000000000000001 R15: ffffffffc048a000
-Dec 05 15:00:21 haintblue kernel: FS:  00007f5576411980(0000) GS:ffff8f073dc00000(0000) knlGS:0000000000000000
-Dec 05 15:00:21 haintblue kernel: CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
-Dec 05 15:00:21 haintblue kernel: CR2: 00007f5576f509f0 CR3: 000000007f8d0004 CR4: 0000000000770ef0
-Dec 05 15:00:21 haintblue kernel: PKRU: 55555554
-Dec 05 15:00:21 haintblue kernel: Call Trace:
-Dec 05 15:00:21 haintblue kernel:  <TASK>
-Dec 05 15:00:21 haintblue kernel:  ? __purge_vmap_area_lazy+0x13c/0x320
-Dec 05 15:00:21 haintblue kernel:  ? _vm_unmap_aliases+0x217/0x260
-Dec 05 15:00:21 haintblue kernel:  change_page_attr_set_clr+0x104/0x1a0
-Dec 05 15:00:21 haintblue kernel:  set_memory_rw+0x28/0x40
-Dec 05 15:00:21 haintblue kernel:  apply_retpolines+0x19c/0x4c0
-Dec 05 15:00:21 haintblue kernel:  module_finalize+0x209/0x3e0
-Dec 05 15:00:21 haintblue kernel:  ? add_kallsyms+0x293/0x310
-Dec 05 15:00:21 haintblue kernel:  load_module+0x17f1/0x1e90
-Dec 05 15:00:21 haintblue kernel:  ? __vunmap_range_noflush+0x4d7/0x560
-Dec 05 15:00:21 haintblue kernel:  ? free_unref_page_commit+0x7c/0x330
-Dec 05 15:00:21 haintblue kernel:  ? init_module_from_file+0x89/0xe0
-Dec 05 15:00:21 haintblue kernel:  init_module_from_file+0x89/0xe0
-Dec 05 15:00:21 haintblue kernel:  idempotent_init_module+0x11e/0x310
-Dec 05 15:00:21 haintblue kernel:  __x64_sys_finit_module+0x5e/0xb0
-Dec 05 15:00:21 haintblue kernel:  do_syscall_64+0x87/0x1b0
-Dec 05 15:00:21 haintblue kernel:  ? do_user_addr_fault+0x367/0x650
-Dec 05 15:00:21 haintblue kernel:  ? clear_bhb_loop+0x70/0xc0
-Dec 05 15:00:21 haintblue kernel:  ? clear_bhb_loop+0x70/0xc0
-Dec 05 15:00:21 haintblue kernel:  entry_SYSCALL_64_after_hwframe+0x76/0x7e
-Dec 05 15:00:21 haintblue kernel: RIP: 0033:0x7f5576f776b9
-Dec 05 15:00:21 haintblue kernel: Code: ff c3 66 2e 0f 1f 84 00 00 00 00 00 0f 1f 44 00 00 48 89 f8 48 89 f7 48 89 d6 48 89 ca 4d 89 c2 4d 89 c8 4c 8b 4c 24 08 0f 05 <48> 3d 01 f0 ff ff 73 01 c3 48 8b 0d 27 67 0d 00 f7 d8 64 89 01 48
-Dec 05 15:00:21 haintblue kernel: RSP: 002b:00007ffe93c1a9f8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
-Dec 05 15:00:21 haintblue kernel: RAX: ffffffffffffffda RBX: 0000563947821d40 RCX: 00007f5576f776b9
-Dec 05 15:00:21 haintblue kernel: RDX: 0000000000000004 RSI: 00007f557570f44d RDI: 0000000000000015
-Dec 05 15:00:21 haintblue kernel: RBP: 0000000000000004 R08: 0000000000000000 R09: 00005639477ec380
-Dec 05 15:00:21 haintblue kernel: R10: 0000000000000000 R11: 0000000000000246 R12: 00007f557570f44d
-Dec 05 15:00:21 haintblue kernel: R13: 0000000000020000 R14: 000056394781bdf0 R15: 0000000000000000
-Dec 05 15:00:21 haintblue kernel:  </TASK>
-Dec 05 15:00:21 haintblue kernel: ---[ end trace 0000000000000000 ]---
-Dec 05 15:00:21 haintblue kernel: ata1.00: Model 'QEMU HARDDISK', rev '2.5+', applying quirks: bridgeok
-Dec 05 15:00:21 haintblue kernel: ata1.00: LPM support broken, forcing max_power
-Dec 05 15:00:21 haintblue kernel: ata1.00: LPM support broken, forcing max_power
-Dec 05 15:00:33 haintblue kernel: kauditd_printk_skb: 96 callbacks suppressed
-Dec 05 15:00:34 haintblue kernel: device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
+Dec 05 15:23:45 haintblue kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
+Dec 05 15:23:45 haintblue kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
+Dec 05 15:23:45 haintblue kernel: amd_pstate: the _CPC object is not present in SBIOS or ACPI disabled
+Dec 05 15:23:45 haintblue kernel: ata1.00: Model 'QEMU HARDDISK', rev '2.5+', applying quirks: bridgeok
+Dec 05 15:23:45 haintblue kernel: ata1.00: LPM support broken, forcing max_power
+Dec 05 15:23:45 haintblue kernel: ata1.00: LPM support broken, forcing max_power
+Dec 05 15:23:56 haintblue kernel: kauditd_printk_skb: 96 callbacks suppressed
+Dec 05 15:23:57 haintblue kernel: device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
