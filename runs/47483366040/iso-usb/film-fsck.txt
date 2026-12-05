@@ -1,0 +1,19 @@
+e2fsck 1.47.0 (5-Feb-2023)
+/dev/loop2: recovering journal
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+Free blocks count wrong (4386228, counted=4384180).
+Fix? yes
+
+Free inodes count wrong (1216926, counted=1216925).
+Fix? yes
+
+Feature orphan_present is set but orphan file is clean.
+Clear? yes
+
+
+/dev/loop2: ***** FILE SYSTEM WAS MODIFIED *****
+/dev/loop2: 61027/1277952 files (0.1% non-contiguous), 727116/5111296 blocks
