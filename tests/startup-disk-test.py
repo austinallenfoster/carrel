@@ -101,4 +101,18 @@ with tempfile.TemporaryDirectory() as d:
                 and struct.unpack("<2H", order) == (0x0080, 0xFFFF) and chime == b"\x80")
     print(("ok    " if clear_ok else "FAIL  ") + f"clearing what macOS and OpenCore left leaves {left}, "
           f"BootOrder {[hex(x) for x in struct.unpack('<%dH' % (len(order) // 2), order)]}, chime {chime.hex()}")
-    sys.exit(0 if got == want and good and full_ok and other is None and none_ok and clear_ok and linux_ok else 1)
+    # After an NVRAM reset the chime's mute is gone: muted again at the next start, and left
+    # alone (not written) when it's already muted.
+    os.remove(os.path.join(vars_dir, f"SystemAudioVolume-{apple}"))
+    m["keep_chime_muted"](False)
+    rechimed = open(os.path.join(vars_dir, f"SystemAudioVolume-{apple}"), "rb").read()[4:] == b"\x80"
+    put("SystemAudioVolume", apple, b"\x30")
+    m["keep_chime_muted"](False)
+    loud = open(os.path.join(vars_dir, f"SystemAudioVolume-{apple}"), "rb").read()[4:] == b"\xb0"
+    writes = []
+    real_write = m["write_var"]; m["write_var"] = lambda n, v: writes.append(n)
+    m["keep_chime_muted"](False)
+    m["write_var"] = real_write
+    chime_ok = rechimed and loud and not writes
+    print(("ok    " if chime_ok else "FAIL  ") + "the startup chime muted again after an NVRAM reset (and not rewritten when muted)")
+    sys.exit(0 if chime_ok and got == want and good and full_ok and other is None and none_ok and clear_ok and linux_ok else 1)

@@ -12,9 +12,11 @@ The location is the full path from the disk's controller down, as macOS writes i
 the path the firmware itself used for this start (BootCurrent's load option). Before 1.42 it was
 the short form (the partition, then the file), which some Macs' firmware doesn't follow: a 2017
 13" Air still searched every disk for 33 seconds, and took 1.5 once chosen by hand. When the
-firmware doesn't give that path (a 2015 11" Air, which then showed the Apple logo at every
-start, as the short form makes it), the same path is worked out from where Linux finds the disk
-(PciRoot, the PCI bridges, the SATA port), as macOS would write it.
+firmware doesn't give that path (a 2015 11" Air), the same path is worked out from where Linux
+finds the disk (PciRoot, the PCI bridges, the SATA port), as macOS would write it. (That 11" Air
+still shows the Apple logo for a moment at power-on, even straight after an NVRAM reset with
+nothing set: that's its firmware, not anything left in its memory. A 2017 13" Air shows a
+spinner instead.)
 
 Only on Apple hardware, only when the variables don't already say exactly this (so the
 firmware's memory isn't written on every start), and it keeps a copy of what was there in
@@ -311,6 +313,21 @@ def clear_macos(dry):
             f.write(" ".join(gone) + "\n")
 
 
+def keep_chime_muted(dry):
+    """The startup chime stays muted: an NVRAM reset (Cmd+Option+P+R) clears the mute, and the
+    chime came back at the next power-on. Written only when it isn't muted already."""
+    have = read_var("SystemAudioVolume")
+    if have and have[0] & 0x80:
+        return
+    if dry:
+        say("would mute the startup chime"); return
+    try:
+        write_var("SystemAudioVolume", bytes([(have[0] if have else 0) | 0x80]) + (have[1:] if have else b""))
+        say("startup chime muted again (it had been turned back on, by an NVRAM reset?)")
+    except OSError as e:
+        say(f"couldn't mute the startup chime: {e}")
+
+
 def main():
     dry = "--dry-run" in sys.argv
     if not is_mac():
@@ -319,6 +336,7 @@ def main():
         say("no firmware variables (not started in UEFI mode?)"); return 0
     if "--clear-macos" in sys.argv or not os.path.exists(CLEARED):
         clear_macos(dry)
+    keep_chime_muted(dry)
     dev = esp()
     if not dev:
         say("no boot partition mounted at /boot/efi"); return 0
