@@ -9,4 +9,10 @@ PREREQ=""
 prereqs() { echo "$PREREQ"; }
 case "$1" in prereqs) prereqs; exit 0 ;; esac
 [ -x /usr/lib/carrel/bin/carrel-curtain ] && /usr/lib/carrel/bin/carrel-curtain 2>/dev/null
+# After a curtain: Haint Blue's startup picture as soon as the graphics driver is up, and the
+# curtain lifted on it (carrel-splash waits for the driver in the background, and stays until
+# sway's first frame replaces its picture). carrel.splash=0 on the command line: not this start.
+if [ -e /run/carrel-curtain ] && [ -x /usr/lib/carrel/bin/carrel-splash ] && ! grep -q 'carrel.splash=0' /proc/cmdline; then
+  /usr/lib/carrel/bin/carrel-splash /usr/share/carrel/splash.rgb </dev/null >/dev/null 2>&1 &
+fi
 exit 0

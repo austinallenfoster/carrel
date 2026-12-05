@@ -17,6 +17,8 @@ rm -f "$ROOT/DEBIAN/control.in"
 # always x86-64; the package is "all" for everything else in it).
 gcc -static -O2 -Wall -Wextra -Werror -o "$ROOT/usr/lib/carrel/bin/carrel-curtain" tools/curtain/carrel-curtain.c
 strip "$ROOT/usr/lib/carrel/bin/carrel-curtain"
+gcc -static -O2 -Wall -Wextra -Werror -Wformat=2 -o "$ROOT/usr/lib/carrel/bin/carrel-splash" tools/curtain/carrel-splash.c
+strip "$ROOT/usr/lib/carrel/bin/carrel-splash"
 
 # Permissions: everything readable; programs executable.
 find "$ROOT" -type d -exec chmod 0755 {} +

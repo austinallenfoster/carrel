@@ -530,6 +530,29 @@ check_curtain() {
   fi
 }
 
+# carrel-splash (a Mac's startup picture before sway, from the startup image, after a curtain):
+# in the startup image with its picture; and drawn for real on QEMU's screen, with the session
+# stopped so the screen is free, as it is at that point of a Mac's start.
+check_splash() {
+  log "Checking the startup picture (carrel-splash)"
+  local n out
+  n=$(vm "sudo lsinitramfs /boot/initrd.img-\$(uname -r) | grep -cE 'bin/carrel-splash\$|share/carrel/splash.rgb\$'" 2>/dev/null)
+  if [[ $n == 2 ]]; then pass "The startup picture and carrel-splash are in the startup image"
+  else flunk "carrel-splash or its picture isn't in the startup image ($n of 2)"; fi
+  vm "sudo systemctl stop greetd; sleep 3; sudo sh -c 'gzip -dc /boot/grub/carrel/logo-screen.rgb.gz > /run/splash-test.rgb'
+      sudo sh -c 'nohup /usr/lib/carrel/bin/carrel-splash /run/splash-test.rgb > /run/splash-test.log 2>&1 &'; sleep 3" >/dev/null 2>&1
+  shot splash-drawn
+  out=$(vm "sudo cat /run/splash-test.log" 2>/dev/null)
+  local corner mid
+  corner=$(convert "$OUT/splash-drawn.png" -crop 1x1+8+8 -depth 8 txt:- 2>/dev/null | grep -o '#[0-9A-F]\{6\}' | head -1)
+  mid=$(convert "$OUT/splash-drawn.png" -gravity center -crop 400x200+0+0 -colorspace gray -format '%[fx:minima]' info: 2>/dev/null)
+  if [[ $out == *"startup picture on screen"* && $corner == "#F6F4EF" ]] && awk "BEGIN{exit !(${mid:-1} < 0.5)}"; then
+    pass "carrel-splash draws the startup picture on the screen (paper $corner, the logo in the middle)"
+  else flunk "carrel-splash didn't draw the startup picture (corner $corner, darkest in the middle ${mid:-?}; splash-drawn.png): $out"; fi
+  vm "sudo pkill -x carrel-splash; sudo rm -f /run/splash-test.rgb; sudo systemctl start greetd" >/dev/null 2>&1
+  sleep 20
+}
+
 check_running() {
   log "Checking the running machine"
   # Haint Blue's own sway (the startup picture from its first frame), kept by the apt pin.
@@ -767,6 +790,7 @@ if [[ $SCENARIO == fresh ]]; then
     vm "sudo systemctl status --no-pager carrel-splash-done; sudo journalctl -b --no-pager -u carrel-splash-done -u greetd | tail -n 30; ls -l /run/carrel" > "$OUT/recorded-start.txt" 2>&1
     sed 's/^/    /' "$OUT/recorded-start.txt" | tail -n 25
   fi
+  check_splash
 fi
 
 vm "sudo journalctl -b --no-pager -p warning" > "$OUT/journal-warnings.txt" 2>&1 || true

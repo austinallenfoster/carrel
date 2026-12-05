@@ -135,6 +135,14 @@ with tempfile.TemporaryDirectory() as tmp:
     bl(env, "load", "backlight:intel_backlight")
     check(read(os.path.join(root, "run/carrel-curtain-lift")).endswith("want=1228"), "nothing saved: back to the firmware's brightness (1228)")
 
+    # The startup picture shown early (carrel-splash lifted the curtain to the firmware's
+    # brightness): Linux's restore fades on to the saved brightness, nothing left for the session.
+    root, env, sysd = setup(tmp, actual=1228)
+    open(os.path.join(root, "run/carrel-splash-shown"), "w").close()
+    bl(env, "load", "backlight:intel_backlight")
+    check(read(os.path.join(sysd, "brightness")) == "2000" and not os.path.exists(os.path.join(root, "run/carrel-curtain-lift")),
+          "after carrel-splash: faded on to the saved brightness at startup, nothing for the session to lift")
+
     # No curtain (a maintenance start, or not a Mac): the fade in at startup, as before.
     root, env, sysd = setup(tmp, actual=1228, curtain=False)
     bl(env, "load", "backlight:intel_backlight")
