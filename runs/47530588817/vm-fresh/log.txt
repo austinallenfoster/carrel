@@ -1,0 +1,2 @@
+14:30:47  Downloading the Debian 13 image
+14:30:53  Starting the virtual machine
