@@ -20,3 +20,6 @@ manual_add_modules i915
 for f in "$DESTDIR"/usr/lib/*/plymouth/label*.so; do
   [ -e "$f" ] && rm -f "$f"
 done
+# A hook that ends in failure stops the whole startup image from being built (and with it a
+# kernel update): the loop above ends "failed" when there was no plugin to remove.
+exit 0

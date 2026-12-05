@@ -169,6 +169,9 @@ check sh -c "dpkg-deb -c '$deb' | grep './usr/sbin/carrel' >/dev/null"
 check sh -c "dpkg-deb -f '$deb' Version | grep -qx '$(cat VERSION)'"
 # Everything Haint Blue runs must be executable in the package (systemd refuses the rest).
 check sh -c "dpkg-deb -c '$deb' | grep -E '\./usr/lib/carrel/(installer-cleanup|carrel-apply|bin/carrel-start)\$' | grep -c '^-rwxr-xr-x' | grep -qx 3"
+# The startup image's hooks and scripts, and the curtain's program, executable (update-initramfs
+# skips a hook that isn't: carrel-graphics never ran before 1.50).
+check sh -c "dpkg-deb -c '$deb' | grep -E '\./usr/share/initramfs-tools/(hooks|scripts/[a-z-]+)/[^/]+\$|/bin/carrel-curtain\$' | grep -v '^-rwxr-xr-x' | grep -c . | grep -qx 0"
 
 echo
 if [[ $fail == 0 ]]; then echo "ALL STATIC CHECKS PASSED"; else echo "SOME STATIC CHECKS FAILED"; fi

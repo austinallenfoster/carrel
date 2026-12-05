@@ -24,7 +24,9 @@ find "$ROOT" -type f -exec chmod 0644 {} +
 chmod 0755 "$ROOT"/DEBIAN/{postinst,prerm,postrm} "$ROOT"/usr/sbin/carrel \
   "$ROOT"/usr/lib/carrel/bin/* "$ROOT"/usr/lib/carrel/{carrel-apply,migrate-from-script,panel-server.py,installer-cleanup} \
   "$ROOT"/usr/lib/systemd/system-sleep/carrel-wifi "$ROOT"/etc/grub.d/* \
-  "$ROOT"/usr/share/initramfs-tools/scripts/init-top/carrel-curtain
+  "$ROOT"/usr/share/initramfs-tools/scripts/init-top/carrel-curtain "$ROOT"/usr/share/initramfs-tools/hooks/*
+# (The startup image's hooks must be executable, or update-initramfs skips them with a warning:
+# carrel-graphics, from 1.22 to 1.49, never ran.)
 
 # Files under /etc are the keyholder's to edit: dpkg keeps their changes on update.
 (cd "$ROOT" && find etc -type f | sed 's#^#/#' | sort) > "$ROOT/DEBIAN/conffiles"

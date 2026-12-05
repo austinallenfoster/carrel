@@ -111,4 +111,20 @@ with tempfile.TemporaryDirectory() as tmp:
     run(m, "--restore")
     check(reg(m, PCH_CTL2) == 0x0AD9_0000, "--restore: no curtain this start, nothing")
 
+    # The startup image's hook: copies the program in, and ends well with no label plugin to
+    # remove (a failed hook stops the whole image being built, and a kernel update with it).
+    hook = os.path.join(HERE, "..", "package/usr/share/initramfs-tools/hooks/carrel-graphics")
+    fake = os.path.join(tmp, "hook-functions")
+    open(fake, "w").write('manual_add_modules() { :; }\n'
+                          'copy_exec() { mkdir -p "$DESTDIR$(dirname "$1")"; cp "$CURTAIN" "$DESTDIR$1"; }\n')
+    body = open(hook).read().replace("/usr/share/initramfs-tools/hook-functions", fake)
+    body = body.replace("[ -x /usr/lib/carrel/bin/carrel-curtain ]", '[ -x "$CURTAIN" ]')
+    open(os.path.join(tmp, "hook"), "w").write(body)
+    dest = os.path.join(tmp, "dest")
+    os.makedirs(dest)
+    p = subprocess.run(["sh", os.path.join(tmp, "hook")], env=dict(os.environ, DESTDIR=dest, CURTAIN=exe),
+                       capture_output=True, text=True)
+    copied = os.access(os.path.join(dest, "usr/lib/carrel/bin/carrel-curtain"), os.X_OK)
+    check(p.returncode == 0 and copied, f"the startup image's hook: the program at its own path, and a good ending (exit {p.returncode})")
+
 sys.exit(1 if fails else 0)
