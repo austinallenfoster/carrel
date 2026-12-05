@@ -5,8 +5,8 @@
 Get:1 http://deb.debian.org/debian trixie InRelease [140 kB]
 Get:2 http://security.debian.org/debian-security trixie-security InRelease [43.4 kB]
 Get:3 http://deb.debian.org/debian trixie-updates InRelease [47.3 kB]
-Get:4 http://security.debian.org/debian-security trixie-security/main amd64 Packages [316 kB]
-Get:5 http://deb.debian.org/debian trixie/main amd64 Packages [9679 kB]
+Get:4 http://deb.debian.org/debian trixie/main amd64 Packages [9679 kB]
+Get:5 http://security.debian.org/debian-security trixie-security/main amd64 Packages [316 kB]
 Get:6 http://security.debian.org/debian-security trixie-security/main Translation-en [191 kB]
 Get:7 http://security.debian.org/debian-security trixie-security/contrib amd64 Packages [3152 B]
 Get:8 http://security.debian.org/debian-security trixie-security/contrib Translation-en [2564 B]
@@ -21,7 +21,7 @@ Get:16 http://deb.debian.org/debian trixie/non-free-firmware amd64 Packages [689
 Get:17 http://deb.debian.org/debian trixie/non-free-firmware Translation-en [4704 B]
 Get:18 http://deb.debian.org/debian trixie-updates/main amd64 Packages [1108 B]
 Get:19 http://deb.debian.org/debian trixie-updates/main Translation-en [1032 B]
-Fetched 17.2 MB in 1s (16.8 MB/s)
+Fetched 17.2 MB in 1s (16.2 MB/s)
 Reading package lists...
 Reading package lists...
 Building dependency tree...
@@ -36,7 +36,7 @@ Get:1 http://security.debian.org/debian-security trixie-security/main amd64 open
 Get:2 http://security.debian.org/debian-security trixie-security/main amd64 libssl3t64 amd64 3.5.10-1~deb13u1 [2472 kB]
 Get:3 http://security.debian.org/debian-security trixie-security/main amd64 openssl amd64 3.5.10-1~deb13u1 [1524 kB]
 apt-listchanges: Reading changelogs...
-Fetched 4322 kB in 0s (44.6 MB/s)
+Fetched 4322 kB in 0s (23.5 MB/s)
 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 24421 files and directories currently installed.)
 Preparing to unpack .../openssl-provider-legacy_3.5.10-1~deb13u1_amd64.deb ...
 Unpacking openssl-provider-legacy (3.5.10-1~deb13u1) over (3.5.9-1~deb13u1) ...
@@ -242,13 +242,13 @@ Get:27 http://deb.debian.org/debian trixie/main amd64 libctf0 amd64 2.44-3 [88.6
 Get:28 http://deb.debian.org/debian trixie/main amd64 libjansson4 amd64 2.14-2+b3 [39.8 kB]
 Get:29 http://deb.debian.org/debian trixie/main amd64 binutils-x86-64-linux-gnu amd64 2.44-3 [1014 kB]
 Get:30 http://deb.debian.org/debian trixie/main amd64 binutils amd64 2.44-3 [265 kB]
-Get:31 http://security.debian.org/debian-security trixie-security/main amd64 chromium amd64 156.0.8078.129-1~deb13u1 [91.7 MB]
-Get:32 http://deb.debian.org/debian trixie/main amd64 brightness-udev all 0.5.1-3.1 [3800 B]
-Get:33 http://deb.debian.org/debian trixie/main amd64 brightnessctl amd64 0.5.1-3.1 [11.9 kB]
-Get:34 http://deb.debian.org/debian trixie/main amd64 libdpkg-perl all 1.22.22 [651 kB]
-Get:35 http://deb.debian.org/debian trixie/main amd64 patch amd64 2.8-2+deb13u1 [134 kB]
-Get:36 http://deb.debian.org/debian trixie/main amd64 make amd64 4.4.1-2 [463 kB]
-Get:37 http://deb.debian.org/debian trixie/main amd64 dpkg-dev all 1.22.22 [1337 kB]
+Get:31 http://deb.debian.org/debian trixie/main amd64 brightness-udev all 0.5.1-3.1 [3800 B]
+Get:32 http://deb.debian.org/debian trixie/main amd64 brightnessctl amd64 0.5.1-3.1 [11.9 kB]
+Get:33 http://deb.debian.org/debian trixie/main amd64 libdpkg-perl all 1.22.22 [651 kB]
+Get:34 http://deb.debian.org/debian trixie/main amd64 patch amd64 2.8-2+deb13u1 [134 kB]
+Get:35 http://deb.debian.org/debian trixie/main amd64 make amd64 4.4.1-2 [463 kB]
+Get:36 http://deb.debian.org/debian trixie/main amd64 dpkg-dev all 1.22.22 [1337 kB]
+Get:37 http://security.debian.org/debian-security trixie-security/main amd64 chromium amd64 156.0.8078.129-1~deb13u1 [91.7 MB]
 Get:38 http://deb.debian.org/debian trixie/main amd64 dkms all 3.2.2-1~deb13u1 [60.1 kB]
 Get:39 http://deb.debian.org/debian trixie/non-free amd64 broadcom-sta-dkms amd64 6.30.223.271-26 [1553 kB]
 Get:40 http://deb.debian.org/debian trixie/main amd64 bubblewrap amd64 0.12.0-1~deb13u1 [56.9 kB]
@@ -311,100 +311,100 @@ Get:96 http://deb.debian.org/debian trixie/main amd64 libnss3 amd64 2:3.110-1+de
 Get:97 http://deb.debian.org/debian trixie/main amd64 libopenh264-8 amd64 2.6.0+dfsg-2 [395 kB]
 Get:98 http://deb.debian.org/debian trixie/main amd64 libopenjp2-7 amd64 2.5.3-2.1~deb13u2 [205 kB]
 Get:99 http://deb.debian.org/debian trixie/main amd64 libopus0 amd64 1.5.2-2 [2852 kB]
-Get:100 http://deb.debian.org/debian trixie/main amd64 fontconfig amd64 2.15.0-2.3 [463 kB]
-Get:101 http://deb.debian.org/debian trixie/main amd64 libfribidi0 amd64 1.0.16-1 [26.5 kB]
-Get:102 http://deb.debian.org/debian trixie/main amd64 libthai-data all 0.1.29-2 [168 kB]
-Get:103 http://deb.debian.org/debian trixie/main amd64 libdatrie1 amd64 0.2.13-3+b1 [38.1 kB]
-Get:104 http://deb.debian.org/debian trixie/main amd64 libthai0 amd64 0.1.29-2+b1 [49.4 kB]
-Get:105 http://deb.debian.org/debian trixie/main amd64 libpango-1.0-0 amd64 1.56.3-1 [226 kB]
-Get:106 http://deb.debian.org/debian trixie/main amd64 libasyncns0 amd64 0.8-6+b5 [12.0 kB]
-Get:107 http://deb.debian.org/debian trixie/main amd64 libmp3lame0 amd64 3.100-6+b3 [363 kB]
-Get:108 http://deb.debian.org/debian trixie/main amd64 libmpg123-0t64 amd64 1.32.10-1+deb13u1 [149 kB]
-Get:109 http://deb.debian.org/debian trixie/main amd64 libvorbis0a amd64 1.3.7-3 [90.0 kB]
-Get:110 http://deb.debian.org/debian trixie/main amd64 libvorbisenc2 amd64 1.3.7-3 [75.4 kB]
-Get:111 http://deb.debian.org/debian trixie/main amd64 libsndfile1 amd64 1.2.2-2+deb13u1 [199 kB]
-Get:112 http://deb.debian.org/debian trixie/main amd64 libpulse0 amd64 17.0+dfsg1-2+b1 [276 kB]
-Get:113 http://deb.debian.org/debian trixie/main amd64 libxcomposite1 amd64 1:0.4.6-1 [16.3 kB]
-Get:114 http://deb.debian.org/debian trixie/main amd64 libxdamage1 amd64 1:1.1.6-1+b2 [15.5 kB]
-Get:115 http://deb.debian.org/debian trixie/main amd64 libxfixes3 amd64 1:6.0.0-2+b4 [20.2 kB]
-Get:116 http://deb.debian.org/debian trixie/main amd64 xkb-data all 2.42-1 [790 kB]
-Get:117 http://deb.debian.org/debian trixie/main amd64 libxkbcommon0 amd64 1.7.0-2 [113 kB]
-Get:118 http://deb.debian.org/debian trixie/main amd64 libxnvctrl0 amd64 535.171.04-1+b2 [14.2 kB]
-Get:119 http://deb.debian.org/debian trixie/main amd64 libxrandr2 amd64 2:1.5.4-1+b3 [36.3 kB]
-Get:120 http://deb.debian.org/debian trixie/main amd64 libcairo-gobject2 amd64 1.18.4-1+b1 [130 kB]
-Get:121 http://deb.debian.org/debian trixie/main amd64 libcloudproviders0 amd64 0.3.6-2 [29.2 kB]
-Get:122 http://deb.debian.org/debian trixie/main amd64 libcolord2 amd64 1.4.7-3 [139 kB]
-Get:123 http://deb.debian.org/debian trixie/main amd64 libepoxy0 amd64 1.5.10-2 [193 kB]
-Get:124 http://deb.debian.org/debian trixie/main amd64 libpangoft2-1.0-0 amd64 1.56.3-1 [55.6 kB]
-Get:125 http://deb.debian.org/debian trixie/main amd64 libpangocairo-1.0-0 amd64 1.56.3-1 [35.7 kB]
-Get:126 http://deb.debian.org/debian trixie/main amd64 libwayland-client0 amd64 1.23.1-3 [26.8 kB]
-Get:127 http://deb.debian.org/debian trixie/main amd64 libwayland-cursor0 amd64 1.23.1-3 [11.9 kB]
-Get:128 http://deb.debian.org/debian trixie/main amd64 libwayland-egl1 amd64 1.23.1-3 [5860 B]
-Get:129 http://deb.debian.org/debian trixie/main amd64 libxcursor1 amd64 1:1.2.3-1 [39.7 kB]
-Get:130 http://deb.debian.org/debian trixie/main amd64 libxinerama1 amd64 2:1.1.4-3+b4 [16.0 kB]
-Get:131 http://deb.debian.org/debian trixie/main amd64 dbus-user-session amd64 1.16.2-2 [52.1 kB]
-Get:132 http://deb.debian.org/debian trixie/main amd64 libdconf1 amd64 0.40.0-5 [41.8 kB]
-Get:133 http://deb.debian.org/debian trixie/main amd64 dconf-service amd64 0.40.0-5 [32.4 kB]
-Get:134 http://deb.debian.org/debian trixie/main amd64 dconf-gsettings-backend amd64 0.40.0-5 [28.6 kB]
-Get:135 http://deb.debian.org/debian trixie/main amd64 libgtk-3-common all 3.24.49-3 [4908 kB]
-Get:136 http://deb.debian.org/debian trixie/main amd64 libgtk-3-0t64 amd64 3.24.49-3 [2769 kB]
-Get:137 http://deb.debian.org/debian trixie/main amd64 libglvnd0 amd64 1.7.0-1+b2 [52.0 kB]
-Get:138 http://deb.debian.org/debian trixie/main amd64 libxcb-glx0 amd64 1.17.0-2+b1 [122 kB]
-Get:139 http://deb.debian.org/debian trixie/main amd64 libxxf86vm1 amd64 1:1.1.4-1+b4 [19.3 kB]
-Get:140 http://deb.debian.org/debian trixie/main amd64 libvulkan1 amd64 1.4.309.0-1 [130 kB]
-Get:141 http://deb.debian.org/debian trixie/main amd64 libgl1-mesa-dri amd64 25.0.7-2+deb13u1 [46.2 kB]
-Get:142 http://deb.debian.org/debian trixie/main amd64 libglx-mesa0 amd64 25.0.7-2+deb13u1 [143 kB]
-Get:143 http://deb.debian.org/debian trixie/main amd64 libglx0 amd64 1.7.0-1+b2 [34.9 kB]
-Get:144 http://deb.debian.org/debian trixie/main amd64 libgl1 amd64 1.7.0-1+b2 [89.5 kB]
-Get:145 http://deb.debian.org/debian trixie/main amd64 x11-common all 1:7.7+24+deb13u1 [217 kB]
-Get:146 http://deb.debian.org/debian trixie/main amd64 libice6 amd64 2:1.1.1-1 [65.4 kB]
-Get:147 http://deb.debian.org/debian trixie/main amd64 libsm6 amd64 2:1.2.6-1 [37.3 kB]
-Get:148 http://deb.debian.org/debian trixie/main amd64 libxt6t64 amd64 1:1.2.1-1.2+b2 [188 kB]
-Get:149 http://deb.debian.org/debian trixie/main amd64 libxmu6 amd64 2:1.1.3-3+b4 [59.0 kB]
-Get:150 http://deb.debian.org/debian trixie/main amd64 libxpm4 amd64 1:3.5.17-1+deb13u1 [55.9 kB]
-Get:151 http://deb.debian.org/debian trixie/main amd64 libxaw7 amd64 2:1.0.16-1 [212 kB]
-Get:152 http://deb.debian.org/debian trixie/main amd64 libxcb-shape0 amd64 1.17.0-2+b1 [106 kB]
-Get:153 http://deb.debian.org/debian trixie/main amd64 libxft2 amd64 2.3.6-1+b4 [54.5 kB]
-Get:154 http://deb.debian.org/debian trixie/main amd64 libxkbfile1 amd64 1:1.1.0-1+b4 [76.5 kB]
-Get:155 http://deb.debian.org/debian trixie/main amd64 libxmuu1 amd64 2:1.1.3-3+b4 [21.9 kB]
-Get:156 http://deb.debian.org/debian trixie/main amd64 libxtst6 amd64 2:1.2.5-1 [25.8 kB]
-Get:157 http://deb.debian.org/debian trixie/main amd64 libxv1 amd64 2:1.0.11-1.1+b3 [23.4 kB]
-Get:158 http://deb.debian.org/debian trixie/main amd64 libxxf86dga1 amd64 2:1.1.5-1+b3 [20.8 kB]
-Get:159 http://deb.debian.org/debian trixie/main amd64 x11-utils amd64 7.7+7 [182 kB]
-Get:160 http://deb.debian.org/debian trixie/main amd64 xdg-utils all 1.2.1-2 [75.8 kB]
-Get:161 http://deb.debian.org/debian trixie/main amd64 libisl23 amd64 0.27-1 [659 kB]
-Get:162 http://deb.debian.org/debian trixie/main amd64 libmpfr6 amd64 4.2.2-1 [729 kB]
-Get:163 http://deb.debian.org/debian trixie/main amd64 libmpc3 amd64 1.3.1-1+b3 [52.2 kB]
-Get:164 http://deb.debian.org/debian trixie/main amd64 cpp-14-x86-64-linux-gnu amd64 14.2.0-19 [11.0 MB]
-Get:165 http://deb.debian.org/debian trixie/main amd64 cpp-14 amd64 14.2.0-19 [1280 B]
-Get:166 http://deb.debian.org/debian trixie/main amd64 cpp-x86-64-linux-gnu amd64 4:14.2.0-1 [4840 B]
-Get:167 http://deb.debian.org/debian trixie/main amd64 cpp amd64 4:14.2.0-1 [1568 B]
-Get:168 http://deb.debian.org/debian trixie/main amd64 libtext-iconv-perl amd64 1.7-8+b4 [14.4 kB]
-Get:169 http://deb.debian.org/debian trixie/main amd64 emacsen-common all 3.0.8 [13.6 kB]
-Get:170 http://deb.debian.org/debian trixie/main amd64 dictionaries-common all 1.30.10 [174 kB]
-Get:171 http://deb.debian.org/debian trixie/main amd64 libnftables1 amd64 1.1.3-1 [332 kB]
-Get:172 http://deb.debian.org/debian trixie/main amd64 dnsmasq-base amd64 2.91-1+deb13u2 [507 kB]
-Get:173 http://security.debian.org/debian-security trixie-security/main amd64 libjavascriptcoregtk-4.1-0 amd64 2.54.3-1~deb13u1 [7778 kB]
-Get:174 http://deb.debian.org/debian trixie/main amd64 fonts-liberation2 all 1:2.1.5-3 [6412 B]
-Get:175 http://deb.debian.org/debian trixie/main amd64 fonts-noto-color-emoji all 2.051-0+deb13u1 [10.1 MB]
-Get:176 http://security.debian.org/debian-security trixie-security/main amd64 gir1.2-javascriptcoregtk-4.1 amd64 2.54.3-1~deb13u1 [54.6 kB]
-Get:177 http://security.debian.org/debian-security trixie-security/main amd64 libwebkit2gtk-4.1-0 amd64 2.54.3-1~deb13u1 [24.9 MB]
-Get:178 http://deb.debian.org/debian trixie/main amd64 libcc1-0 amd64 14.2.0-19 [42.8 kB]
-Get:179 http://deb.debian.org/debian trixie/main amd64 libgomp1 amd64 14.2.0-19 [137 kB]
-Get:180 http://deb.debian.org/debian trixie/main amd64 libitm1 amd64 14.2.0-19 [26.0 kB]
-Get:181 http://deb.debian.org/debian trixie/main amd64 libasan8 amd64 14.2.0-19 [2725 kB]
-Get:182 http://deb.debian.org/debian trixie/main amd64 liblsan0 amd64 14.2.0-19 [1204 kB]
-Get:183 http://deb.debian.org/debian trixie/main amd64 libtsan2 amd64 14.2.0-19 [2460 kB]
-Get:184 http://deb.debian.org/debian trixie/main amd64 libubsan1 amd64 14.2.0-19 [1074 kB]
-Get:185 http://deb.debian.org/debian trixie/main amd64 libhwasan0 amd64 14.2.0-19 [1488 kB]
-Get:186 http://deb.debian.org/debian trixie/main amd64 libquadmath0 amd64 14.2.0-19 [145 kB]
-Get:187 http://deb.debian.org/debian trixie/main amd64 libgcc-14-dev amd64 14.2.0-19 [2672 kB]
-Get:188 http://security.debian.org/debian-security trixie-security/main amd64 gir1.2-webkit2-4.1 amd64 2.54.3-1~deb13u1 [111 kB]
-Get:189 http://security.debian.org/debian-security trixie-security/main amd64 linux-headers-6.12.118+deb13-common all 6.12.118-1 [11.4 MB]
-Get:190 http://deb.debian.org/debian trixie/main amd64 gcc-14-x86-64-linux-gnu amd64 14.2.0-19 [21.4 MB]
-Get:191 http://security.debian.org/debian-security trixie-security/main amd64 linux-kbuild-6.12.118+deb13 amd64 6.12.118-1 [1981 kB]
-Get:192 http://security.debian.org/debian-security trixie-security/main amd64 linux-headers-6.12.118+deb13-amd64 amd64 6.12.118-1 [3307 kB]
-Get:193 http://security.debian.org/debian-security trixie-security/main amd64 linux-headers-amd64 amd64 6.12.118-1 [1412 B]
+Get:100 http://security.debian.org/debian-security trixie-security/main amd64 libjavascriptcoregtk-4.1-0 amd64 2.54.3-1~deb13u1 [7778 kB]
+Get:101 http://deb.debian.org/debian trixie/main amd64 fontconfig amd64 2.15.0-2.3 [463 kB]
+Get:102 http://deb.debian.org/debian trixie/main amd64 libfribidi0 amd64 1.0.16-1 [26.5 kB]
+Get:103 http://deb.debian.org/debian trixie/main amd64 libthai-data all 0.1.29-2 [168 kB]
+Get:104 http://security.debian.org/debian-security trixie-security/main amd64 gir1.2-javascriptcoregtk-4.1 amd64 2.54.3-1~deb13u1 [54.6 kB]
+Get:105 http://security.debian.org/debian-security trixie-security/main amd64 libwebkit2gtk-4.1-0 amd64 2.54.3-1~deb13u1 [24.9 MB]
+Get:106 http://deb.debian.org/debian trixie/main amd64 libdatrie1 amd64 0.2.13-3+b1 [38.1 kB]
+Get:107 http://deb.debian.org/debian trixie/main amd64 libthai0 amd64 0.1.29-2+b1 [49.4 kB]
+Get:108 http://deb.debian.org/debian trixie/main amd64 libpango-1.0-0 amd64 1.56.3-1 [226 kB]
+Get:109 http://deb.debian.org/debian trixie/main amd64 libasyncns0 amd64 0.8-6+b5 [12.0 kB]
+Get:110 http://deb.debian.org/debian trixie/main amd64 libmp3lame0 amd64 3.100-6+b3 [363 kB]
+Get:111 http://deb.debian.org/debian trixie/main amd64 libmpg123-0t64 amd64 1.32.10-1+deb13u1 [149 kB]
+Get:112 http://deb.debian.org/debian trixie/main amd64 libvorbis0a amd64 1.3.7-3 [90.0 kB]
+Get:113 http://deb.debian.org/debian trixie/main amd64 libvorbisenc2 amd64 1.3.7-3 [75.4 kB]
+Get:114 http://deb.debian.org/debian trixie/main amd64 libsndfile1 amd64 1.2.2-2+deb13u1 [199 kB]
+Get:115 http://deb.debian.org/debian trixie/main amd64 libpulse0 amd64 17.0+dfsg1-2+b1 [276 kB]
+Get:116 http://deb.debian.org/debian trixie/main amd64 libxcomposite1 amd64 1:0.4.6-1 [16.3 kB]
+Get:117 http://deb.debian.org/debian trixie/main amd64 libxdamage1 amd64 1:1.1.6-1+b2 [15.5 kB]
+Get:118 http://deb.debian.org/debian trixie/main amd64 libxfixes3 amd64 1:6.0.0-2+b4 [20.2 kB]
+Get:119 http://deb.debian.org/debian trixie/main amd64 xkb-data all 2.42-1 [790 kB]
+Get:120 http://deb.debian.org/debian trixie/main amd64 libxkbcommon0 amd64 1.7.0-2 [113 kB]
+Get:121 http://deb.debian.org/debian trixie/main amd64 libxnvctrl0 amd64 535.171.04-1+b2 [14.2 kB]
+Get:122 http://deb.debian.org/debian trixie/main amd64 libxrandr2 amd64 2:1.5.4-1+b3 [36.3 kB]
+Get:123 http://deb.debian.org/debian trixie/main amd64 libcairo-gobject2 amd64 1.18.4-1+b1 [130 kB]
+Get:124 http://security.debian.org/debian-security trixie-security/main amd64 gir1.2-webkit2-4.1 amd64 2.54.3-1~deb13u1 [111 kB]
+Get:125 http://security.debian.org/debian-security trixie-security/main amd64 linux-headers-6.12.118+deb13-common all 6.12.118-1 [11.4 MB]
+Get:126 http://deb.debian.org/debian trixie/main amd64 libcloudproviders0 amd64 0.3.6-2 [29.2 kB]
+Get:127 http://security.debian.org/debian-security trixie-security/main amd64 linux-kbuild-6.12.118+deb13 amd64 6.12.118-1 [1981 kB]
+Get:128 http://deb.debian.org/debian trixie/main amd64 libcolord2 amd64 1.4.7-3 [139 kB]
+Get:129 http://security.debian.org/debian-security trixie-security/main amd64 linux-headers-6.12.118+deb13-amd64 amd64 6.12.118-1 [3307 kB]
+Get:130 http://security.debian.org/debian-security trixie-security/main amd64 linux-headers-amd64 amd64 6.12.118-1 [1412 B]
+Get:131 http://deb.debian.org/debian trixie/main amd64 libepoxy0 amd64 1.5.10-2 [193 kB]
+Get:132 http://deb.debian.org/debian trixie/main amd64 libpangoft2-1.0-0 amd64 1.56.3-1 [55.6 kB]
+Get:133 http://deb.debian.org/debian trixie/main amd64 libpangocairo-1.0-0 amd64 1.56.3-1 [35.7 kB]
+Get:134 http://deb.debian.org/debian trixie/main amd64 libwayland-client0 amd64 1.23.1-3 [26.8 kB]
+Get:135 http://deb.debian.org/debian trixie/main amd64 libwayland-cursor0 amd64 1.23.1-3 [11.9 kB]
+Get:136 http://deb.debian.org/debian trixie/main amd64 libwayland-egl1 amd64 1.23.1-3 [5860 B]
+Get:137 http://deb.debian.org/debian trixie/main amd64 libxcursor1 amd64 1:1.2.3-1 [39.7 kB]
+Get:138 http://deb.debian.org/debian trixie/main amd64 libxinerama1 amd64 2:1.1.4-3+b4 [16.0 kB]
+Get:139 http://deb.debian.org/debian trixie/main amd64 dbus-user-session amd64 1.16.2-2 [52.1 kB]
+Get:140 http://deb.debian.org/debian trixie/main amd64 libdconf1 amd64 0.40.0-5 [41.8 kB]
+Get:141 http://deb.debian.org/debian trixie/main amd64 dconf-service amd64 0.40.0-5 [32.4 kB]
+Get:142 http://deb.debian.org/debian trixie/main amd64 dconf-gsettings-backend amd64 0.40.0-5 [28.6 kB]
+Get:143 http://deb.debian.org/debian trixie/main amd64 libgtk-3-common all 3.24.49-3 [4908 kB]
+Get:144 http://deb.debian.org/debian trixie/main amd64 libgtk-3-0t64 amd64 3.24.49-3 [2769 kB]
+Get:145 http://deb.debian.org/debian trixie/main amd64 libglvnd0 amd64 1.7.0-1+b2 [52.0 kB]
+Get:146 http://deb.debian.org/debian trixie/main amd64 libxcb-glx0 amd64 1.17.0-2+b1 [122 kB]
+Get:147 http://deb.debian.org/debian trixie/main amd64 libxxf86vm1 amd64 1:1.1.4-1+b4 [19.3 kB]
+Get:148 http://deb.debian.org/debian trixie/main amd64 libvulkan1 amd64 1.4.309.0-1 [130 kB]
+Get:149 http://deb.debian.org/debian trixie/main amd64 libgl1-mesa-dri amd64 25.0.7-2+deb13u1 [46.2 kB]
+Get:150 http://deb.debian.org/debian trixie/main amd64 libglx-mesa0 amd64 25.0.7-2+deb13u1 [143 kB]
+Get:151 http://deb.debian.org/debian trixie/main amd64 libglx0 amd64 1.7.0-1+b2 [34.9 kB]
+Get:152 http://deb.debian.org/debian trixie/main amd64 libgl1 amd64 1.7.0-1+b2 [89.5 kB]
+Get:153 http://deb.debian.org/debian trixie/main amd64 x11-common all 1:7.7+24+deb13u1 [217 kB]
+Get:154 http://deb.debian.org/debian trixie/main amd64 libice6 amd64 2:1.1.1-1 [65.4 kB]
+Get:155 http://deb.debian.org/debian trixie/main amd64 libsm6 amd64 2:1.2.6-1 [37.3 kB]
+Get:156 http://deb.debian.org/debian trixie/main amd64 libxt6t64 amd64 1:1.2.1-1.2+b2 [188 kB]
+Get:157 http://deb.debian.org/debian trixie/main amd64 libxmu6 amd64 2:1.1.3-3+b4 [59.0 kB]
+Get:158 http://deb.debian.org/debian trixie/main amd64 libxpm4 amd64 1:3.5.17-1+deb13u1 [55.9 kB]
+Get:159 http://deb.debian.org/debian trixie/main amd64 libxaw7 amd64 2:1.0.16-1 [212 kB]
+Get:160 http://deb.debian.org/debian trixie/main amd64 libxcb-shape0 amd64 1.17.0-2+b1 [106 kB]
+Get:161 http://deb.debian.org/debian trixie/main amd64 libxft2 amd64 2.3.6-1+b4 [54.5 kB]
+Get:162 http://deb.debian.org/debian trixie/main amd64 libxkbfile1 amd64 1:1.1.0-1+b4 [76.5 kB]
+Get:163 http://deb.debian.org/debian trixie/main amd64 libxmuu1 amd64 2:1.1.3-3+b4 [21.9 kB]
+Get:164 http://deb.debian.org/debian trixie/main amd64 libxtst6 amd64 2:1.2.5-1 [25.8 kB]
+Get:165 http://deb.debian.org/debian trixie/main amd64 libxv1 amd64 2:1.0.11-1.1+b3 [23.4 kB]
+Get:166 http://deb.debian.org/debian trixie/main amd64 libxxf86dga1 amd64 2:1.1.5-1+b3 [20.8 kB]
+Get:167 http://deb.debian.org/debian trixie/main amd64 x11-utils amd64 7.7+7 [182 kB]
+Get:168 http://deb.debian.org/debian trixie/main amd64 xdg-utils all 1.2.1-2 [75.8 kB]
+Get:169 http://deb.debian.org/debian trixie/main amd64 libisl23 amd64 0.27-1 [659 kB]
+Get:170 http://deb.debian.org/debian trixie/main amd64 libmpfr6 amd64 4.2.2-1 [729 kB]
+Get:171 http://deb.debian.org/debian trixie/main amd64 libmpc3 amd64 1.3.1-1+b3 [52.2 kB]
+Get:172 http://deb.debian.org/debian trixie/main amd64 cpp-14-x86-64-linux-gnu amd64 14.2.0-19 [11.0 MB]
+Get:173 http://deb.debian.org/debian trixie/main amd64 cpp-14 amd64 14.2.0-19 [1280 B]
+Get:174 http://deb.debian.org/debian trixie/main amd64 cpp-x86-64-linux-gnu amd64 4:14.2.0-1 [4840 B]
+Get:175 http://deb.debian.org/debian trixie/main amd64 cpp amd64 4:14.2.0-1 [1568 B]
+Get:176 http://deb.debian.org/debian trixie/main amd64 libtext-iconv-perl amd64 1.7-8+b4 [14.4 kB]
+Get:177 http://deb.debian.org/debian trixie/main amd64 emacsen-common all 3.0.8 [13.6 kB]
+Get:178 http://deb.debian.org/debian trixie/main amd64 dictionaries-common all 1.30.10 [174 kB]
+Get:179 http://deb.debian.org/debian trixie/main amd64 libnftables1 amd64 1.1.3-1 [332 kB]
+Get:180 http://deb.debian.org/debian trixie/main amd64 dnsmasq-base amd64 2.91-1+deb13u2 [507 kB]
+Get:181 http://deb.debian.org/debian trixie/main amd64 fonts-liberation2 all 1:2.1.5-3 [6412 B]
+Get:182 http://deb.debian.org/debian trixie/main amd64 fonts-noto-color-emoji all 2.051-0+deb13u1 [10.1 MB]
+Get:183 http://deb.debian.org/debian trixie/main amd64 libcc1-0 amd64 14.2.0-19 [42.8 kB]
+Get:184 http://deb.debian.org/debian trixie/main amd64 libgomp1 amd64 14.2.0-19 [137 kB]
+Get:185 http://deb.debian.org/debian trixie/main amd64 libitm1 amd64 14.2.0-19 [26.0 kB]
+Get:186 http://deb.debian.org/debian trixie/main amd64 libasan8 amd64 14.2.0-19 [2725 kB]
+Get:187 http://deb.debian.org/debian trixie/main amd64 liblsan0 amd64 14.2.0-19 [1204 kB]
+Get:188 http://deb.debian.org/debian trixie/main amd64 libtsan2 amd64 14.2.0-19 [2460 kB]
+Get:189 http://deb.debian.org/debian trixie/main amd64 libubsan1 amd64 14.2.0-19 [1074 kB]
+Get:190 http://deb.debian.org/debian trixie/main amd64 libhwasan0 amd64 14.2.0-19 [1488 kB]
+Get:191 http://deb.debian.org/debian trixie/main amd64 libquadmath0 amd64 14.2.0-19 [145 kB]
+Get:192 http://deb.debian.org/debian trixie/main amd64 libgcc-14-dev amd64 14.2.0-19 [2672 kB]
+Get:193 http://deb.debian.org/debian trixie/main amd64 gcc-14-x86-64-linux-gnu amd64 14.2.0-19 [21.4 MB]
 Get:194 http://deb.debian.org/debian trixie/main amd64 gcc-14 amd64 14.2.0-19 [540 kB]
 Get:195 http://deb.debian.org/debian trixie/main amd64 gcc-x86-64-linux-gnu amd64 4:14.2.0-1 [1436 B]
 Get:196 http://deb.debian.org/debian trixie/main amd64 gcc amd64 4:14.2.0-1 [5136 B]
@@ -525,7 +525,7 @@ Get:310 http://deb.debian.org/debian trixie/main amd64 sway amd64 1.10.1-2 [330 
 Get:311 http://deb.debian.org/debian trixie/main amd64 wireless-regdb all 2026.09.03-1~deb13u1 [12.5 kB]
 Get:312 http://deb.debian.org/debian trixie/main amd64 wpasupplicant amd64 2:2.10-24 [1426 kB]
 Preconfiguring packages ...
-Fetched 368 MB in 2s (160 MB/s)
+Fetched 368 MB in 5s (71.1 MB/s)
 Selecting previously unselected package greetd.
 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 24421 files and directories currently installed.)
 Preparing to unpack .../000-greetd_0.10.3-4_amd64.deb ...
@@ -1741,7 +1741,7 @@ Signing key: /var/lib/dkms/mok.key
 Public certificate (MOK): /var/lib/dkms/mok.pub
 Certificate or key are missing, generating self signed certificate for MOK...
 
-Building module(s)... done.
+Building module(s).... done.
 Signing module /var/lib/dkms/broadcom-sta/6.30.223.271/build/wl.ko
 Installing /lib/modules/6.12.118+deb13-amd64/updates/dkms/wl.ko.xz
 Running depmod..... done.

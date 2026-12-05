@@ -1,15 +1,15 @@
-## VM test: fresh (2026-12-05 03:07Z, package carrel_1.48_all.deb)
+## VM test: fresh (2026-12-05 03:53Z, package carrel_1.49_all.deb)
 
 - ✅ Debian 13 machine up
-- ✅ Haint Blue 1.48 package installed
+- ✅ Haint Blue 1.49 package installed
 - ✅ Broadcom Wi-Fi driver installed (kept) and built, on a Mac with a Broadcom chip
 - ✅ Without a Broadcom chip, no Broadcom driver (this test machine)
 - ✅ Startup stays on paper after the boot screen (no dark moment caught)
 - ✅ First start asks which app to open (panel showing)
 - ✅ Chose Docs for power-on
 - ✅ Paper look on the sign-in page (0 red pixels)
-- ✅ Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.48)
-- ✅ Haint Blue's wlroots installed, and apt keeps it (0.18.2-3+carrel1.48)
+- ✅ Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.49)
+- ✅ Haint Blue's wlroots installed, and apt keeps it (0.18.2-3+carrel1.49)
 - ✅ Sway starts with the boot screen's picture
 - ✅ Sway's startup cover is there to lift
 - ✅ carrel boot-report shows the startup's steps
@@ -54,13 +54,13 @@
 - ✅ Dark text console (light on the panel's grey)
 - ✅ Kernel updates held
 - ✅ writer has no admin rights
-- ✅ carrel version reports 1.48
+- ✅ carrel version reports 1.49
 - ✅ Shutting down: the logo page back over the screen, untinted
 - ✅ Shutting down: the warm tint stays off
 - ✅ Startup progress on the logo: the bar, the ghost and the step's line
 - ✅ A sound card and its volume ({"card": "Intel", "level": 7, "muted": false, "changed": 0})
 - ✅ Volume up key: two steps (6 to 8 of 16)
-- ✅ The top bar shows the volume for a moment (287 then 170 bright pixels)
+- ✅ The top bar shows the volume for a moment (283 then 166 bright pixels)
 - ✅ Mute key: sound off, and the speaker with a slash stays in the bar
 - ✅ The start sound plays
 - ✅ The sounds reach the speakers (573440 to 1605632 bytes recorded)

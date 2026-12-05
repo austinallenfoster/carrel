@@ -1,0 +1,4 @@
+Dec 05 04:00:55 carrel-test systemd[1]: Started carrel-panel.service - Haint Blue panel (Wi-Fi, Bluetooth, paper mode, shut down) on 127.0.0.1:8099.
+Dec 05 04:00:55 carrel-test systemd[1]: Starting greetd.service - Greeter daemon...
+Dec 05 04:00:55 carrel-test systemd[1]: Started greetd.service - Greeter daemon.
+Dec 05 04:00:55 carrel-test greetd[759]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
