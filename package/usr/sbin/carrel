@@ -383,7 +383,7 @@ cmd_boot_report() {
     echo "plymouth.debug drm.debug=0x04" > "$STATE/record-boot-args"
     rm -f /var/log/plymouth-debug.log
     update-grub >/dev/null 2>&1 && chmod 0600 /boot/grub/grub.cfg
-    ok "The next normal start is recorded. Restart into Haint Blue (normal), then restart into maintenance and run:  sudo carrel boot-report --recorded"
+    ok "The next normal start is recorded. Restart, then (in the panel's terminal) run:  sudo carrel boot-report --recorded"
     return
   fi
   local b=-1
@@ -417,8 +417,10 @@ cmd_boot_report() {
   fi
   if grep -q 'sway\[' <<<"$j"; then
     echo "Sway and the screen (recorded start):"
-    grep 'sway\[' <<<"$j" | grep -E 'Current CRTC|\(preferred\)|needs CRTC|Requesting modeset|Modesetting|commit failed|Page-flip failed|Startup (background|cover)' \
-      | sed -E 's/sway\[[0-9]+\]: //; s/ \[(wlr|sway)[^]]*\]//g; s/\[(backend|sway)\/[^]]*\] //; s/ +/ /g' | cut -c1-150 | head -n 8 | sed 's/^/  /'
+    # (Seconds from power-on: when sway began, and when its first frame was on the panel.)
+    grep -E 'sway\[' <<<"$j" | head -n 1 | sed -E 's/^([0-9.]+) .*/  \1 sway began/'
+    grep 'sway\[' <<<"$j" | grep -E 'Current CRTC|\(preferred\)|needs CRTC|Requesting modeset|Modesetting|commit failed|Page-flip failed|Startup (background|cover|picture)' \
+      | sed -E 's/sway\[[0-9]+\]: //; s/ \[(wlr|sway)[^]]*\]//g; s/\[(backend|sway)\/[^]]*\] //; s/ +/ /g' | cut -c1-150 | head -n 10 | sed 's/^/  /'
     echo "The graphics driver (recorded start):"
     # (Its notes from when sway takes the screen over, the last of them; not the panel's
     # description from early in the start, which matched first and filled this before 1.40.)
@@ -428,6 +430,10 @@ cmd_boot_report() {
     echo "Taking over the firmware's screen (recorded start):"
     grep -E 'kernel: .*(initial plane|BIOS|inherit|reus|fbdev|framebuffer|stride|pitch|takeover|preserv)' <<<"$j" | grep -vE 'efifb: (probing|mode)' \
       | sed -E 's/kernel: i915 [0-9a-f:.]+: \[drm[^ ]* \[i915\]\] //; s/kernel: i915 [0-9a-f:.]+: \[drm\] //' | cut -c1-150 | head -n 8 | sed 's/^/  /'
+  fi
+  if [[ $b == 0 ]]; then
+    echo "What the Haint Blue screen waited for (this start):"
+    systemd-analyze critical-chain greetd.service --no-pager 2>/dev/null | grep -E '@|\+' | head -n 12 | cut -c1-120 | sed 's/^/  /'
   fi
   if [[ -s /var/log/plymouth-debug.log ]]; then
     echo "The boot screen (recorded start; all of it in /var/log/plymouth-debug.log):"
