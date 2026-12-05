@@ -540,7 +540,7 @@ check_splash() {
   if [[ $n == 2 ]]; then pass "The startup picture and carrel-splash are in the startup image"
   else flunk "carrel-splash or its picture isn't in the startup image ($n of 2)"; fi
   vm "sudo systemctl stop greetd; sleep 3; sudo sh -c 'gzip -dc /boot/grub/carrel/logo-screen.rgb.gz > /run/splash-test.rgb'
-      sudo sh -c 'nohup /usr/lib/carrel/bin/carrel-splash /run/splash-test.rgb > /run/splash-test.log 2>&1 &'; sleep 3" >/dev/null 2>&1
+      sudo sh -c 'nohup /usr/lib/carrel/bin/carrel-splash --force /run/splash-test.rgb > /run/splash-test.log 2>&1 &'; sleep 3" >/dev/null 2>&1
   shot splash-drawn
   out=$(vm "sudo cat /run/splash-test.log" 2>/dev/null)
   local corner mid
@@ -548,6 +548,9 @@ check_splash() {
   mid=$(convert "$OUT/splash-drawn.png" -gravity center -crop 400x200+0+0 -colorspace gray -format '%[fx:minima]' info: 2>/dev/null)
   if [[ $out == *"startup picture on screen"* && $corner == "#F6F4EF" ]] && awk "BEGIN{exit !(${mid:-1} < 0.5)}"; then
     pass "carrel-splash draws the startup picture on the screen (paper $corner, the logo in the middle)"
+    # And it's gone, its picture left on the screen for sway to replace.
+    if ! vm "pgrep -x carrel-splash" >/dev/null 2>&1; then pass "carrel-splash leaves nothing running (the picture stays on the screen)"
+    else flunk "carrel-splash is still running after drawing"; fi
   else flunk "carrel-splash didn't draw the startup picture (corner $corner, darkest in the middle ${mid:-?}; splash-drawn.png): $out"; fi
   vm "sudo pkill -x carrel-splash; sudo rm -f /run/splash-test.rgb; sudo systemctl start greetd" >/dev/null 2>&1
   sleep 20

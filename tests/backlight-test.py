@@ -32,6 +32,15 @@ echo "$v" > "$CARREL_SYS/class/backlight/intel_backlight/actual_brightness"
 LOGGER = '#!/bin/sh\necho "logger $*" >> "$LOG"\n'
 UDEVADM = '#!/bin/sh\necho ID_PATH=pci-0000:00:02.0\n'
 SB = '#!/bin/sh\necho "systemd-backlight $*" >> "$LOG"\n'
+# grub-editenv FILE create | list | set NAME=VALUE, on a plain text file
+GRUB_EDITENV = r'''#!/bin/sh
+f=$1; shift
+case $1 in
+  create) : > "$f" ;;
+  list) cat "$f" ;;
+  set) echo "grub-editenv set $2" >> "$LOG"; grep -v "^${2%%=*}=" "$f" > "$f.new" 2>/dev/null; echo "$2" >> "$f.new"; mv "$f.new" "$f" ;;
+esac
+'''
 
 
 def setup(tmp, *, actual, curtain=True, saved="2000"):
@@ -50,14 +59,15 @@ def setup(tmp, *, actual, curtain=True, saved="2000"):
         open(os.path.join(savedd, "pci-0000:00:02.0:backlight:intel_backlight"), "w").write(saved + "\n")
     bindir = os.path.join(root, "bin")
     os.makedirs(bindir)
-    for name, body in (("brightnessctl", BRIGHTNESSCTL), ("logger", LOGGER), ("udevadm", UDEVADM), ("sb", SB)):
+    for name, body in (("brightnessctl", BRIGHTNESSCTL), ("logger", LOGGER), ("udevadm", UDEVADM), ("sb", SB),
+                       ("grub-editenv", GRUB_EDITENV)):
         open(os.path.join(bindir, name), "w").write(body)
         os.chmod(os.path.join(bindir, name), 0o755)
     user_run = os.path.join(root, "user")
     os.makedirs(user_run)
     env = dict(os.environ, PATH=bindir + ":" + os.environ["PATH"], CARREL_SYS=os.path.join(root, "sys"),
                CARREL_RUN=run, CARREL_SAVED=savedd, CARREL_SB=os.path.join(bindir, "sb"),
-               XDG_RUNTIME_DIR=user_run, LOG=os.path.join(root, "log"))
+               XDG_RUNTIME_DIR=user_run, LOG=os.path.join(root, "log"), CARREL_GRUBENV=os.path.join(root, "grubenv"))
     open(env["LOG"], "w").close()
     return root, env, sysd
 
@@ -142,6 +152,20 @@ with tempfile.TemporaryDirectory() as tmp:
     bl(env, "load", "backlight:intel_backlight")
     check(read(os.path.join(sysd, "brightness")) == "2000" and not os.path.exists(os.path.join(root, "run/carrel-curtain-lift")),
           "after carrel-splash: faded on to the saved brightness at startup, nothing for the session to lift")
+
+    # At shut down: the screen's brightness into GRUB's environment (for the next start's
+    # startup picture), once; not nearly dark; nothing for the keyboard's light.
+    root, env, sysd = setup(tmp, actual=1500)
+    bl(env, "remember", "backlight:intel_backlight")
+    check(read(env["CARREL_GRUBENV"]) == "carrel_brightness=1500", f"remember: the brightness in GRUB's environment ({read(env['CARREL_GRUBENV'])!r})")
+    open(env["LOG"], "w").close()
+    bl(env, "remember", "backlight:intel_backlight")
+    check("grub-editenv set" not in read(env["LOG"]), "remember: not written again when it hasn't changed")
+    open(os.path.join(sysd, "brightness"), "w").write("10\n")
+    bl(env, "remember", "backlight:intel_backlight")
+    check(read(env["CARREL_GRUBENV"]) == f"carrel_brightness={2777 // 20}", "remember: never nearly dark (5% at least)")
+    bl(env, "remember", "leds:smc::kbd_backlight")
+    check(read(env["CARREL_GRUBENV"]) == f"carrel_brightness={2777 // 20}", "remember: only the screen's")
 
     # No curtain (a maintenance start, or not a Mac): the fade in at startup, as before.
     root, env, sysd = setup(tmp, actual=1228, curtain=False)

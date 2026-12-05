@@ -306,6 +306,14 @@ if [[ $SCENARIO == usb ]]; then
     printf 'write %s /var/lib/carrel/default-app\nsif /var/lib/carrel/default-app mode 0100644\n' "$WORK/default-app" \
       | sudo debugfs -w -f - "$loop" >/dev/null 2>&1
     if [[ $(sudo debugfs -R "cat /var/lib/carrel/default-app" "$loop" 2>/dev/null) == docs ]]; then log "Default app set: docs"; else log "WARN couldn't set the default app"; fi
+    # Haint Blue's own startup picture (carrel-splash) at this start too, as on a Mac (where it
+    # follows the backlight curtain, Intel only): carrel_splash=force in GRUB's environment puts
+    # carrel.splash=force on the kernel's command line. The film then shows the hand-overs
+    # (the picture, the boot screen, sway) for black frames and jumps. (Test disk only.)
+    rm -f "$WORK/grubenv-film"; grub-editenv "$WORK/grubenv-film" create; grub-editenv "$WORK/grubenv-film" set carrel_splash=force
+    sudo debugfs -w -R "rm /boot/grub/grubenv" "$loop" >/dev/null 2>&1 || true
+    printf 'write %s /boot/grub/grubenv\nsif /boot/grub/grubenv mode 0100644\n' "$WORK/grubenv-film" | sudo debugfs -w -f - "$loop" >/dev/null 2>&1
+    sudo debugfs -R "cat /boot/grub/grubenv" "$loop" 2>/dev/null | grep -q carrel_splash=force && log "Film: the startup picture forced on (carrel.splash=force)"
     # This virtual machine's graphics are drawn in software, in tiles, and its virtual screen
     # shows a frame while it's still being drawn (a Mac's Intel graphics show a frame once it's
     # drawn). For the film, sway draws with its plain CPU renderer, which finishes each frame

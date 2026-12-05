@@ -87,6 +87,15 @@ if [ "$(cat "$STATE/boot-screen.sum" 2>/dev/null)" != "$theme_sum" ] && command 
   fi
 fi
 
+# The screen's saved brightness in GRUB's environment (carrel-backlight keeps it there at each
+# shut down from now on), for the startup picture's first start after this update.
+for f in /var/lib/systemd/backlight/*backlight:intel_backlight; do
+  [ -r "$f" ] || continue
+  b=$(tr -cd '0-9' < "$f")
+  [ -e /boot/grub/grubenv ] || grub-editenv /boot/grub/grubenv create 2>/dev/null || true
+  [ -n "$b" ] && [ "$b" -gt 0 ] && grub-editenv /boot/grub/grubenv set "carrel_brightness=$b" 2>/dev/null || true
+done
+
 # 7. Boot menu. Macs boot reliably only from the "removable media" location.
 if [ -d /sys/firmware/efi ] && [ -d /boot/efi/EFI ]; then
   grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable >/dev/null 2>&1 \

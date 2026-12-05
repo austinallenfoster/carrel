@@ -39,8 +39,13 @@ DEFAULT_SIZE = (1440, 900)
 
 
 def screen_size():
-    """The built-in screen's size: its preferred mode, else the frame buffer's, else the 13" Air's."""
-    for status in sorted(glob.glob("/sys/class/drm/card*-*/status")):
+    """The built-in screen's size: its preferred mode, else the frame buffer's, else the 13" Air's.
+    The built-in screen (eDP, LVDS) first, so a monitor plugged in at start (DP, HDMI, listed
+    before it) doesn't set the size of the boot menu and the startup picture."""
+    def builtin_first(path):
+        name = os.path.basename(os.path.dirname(path))
+        return (0 if "-eDP-" in name or "-LVDS-" in name else 1, name)
+    for status in sorted(glob.glob("/sys/class/drm/card*-*/status"), key=builtin_first):
         try:
             if open(status).read().strip() != "connected":
                 continue
@@ -221,17 +226,28 @@ def main(args):
         if same:
             return 0
     make(size, OUT)
+    print(f"Haint Blue: boot screens made for {text}")
+    if "--if-changed" not in args:
+        # (postinst: it rebuilds the startup image itself, if the picture changed.)
+        write_size(text)
+        return 0
+    update_grub()
+    # The startup image carries the startup picture (carrel-splash): made again in the
+    # background, gently (this start doesn't need it), never alongside an install (dpkg
+    # rebuilds it then, and two at once would spoil it: tried again next start). The size is
+    # noted only once it's done, so an interrupted rebuild is made again at the next start.
+    job = ("pgrep -x dpkg >/dev/null || pgrep -x apt-get >/dev/null || pgrep -x apt >/dev/null && exit 0; "
+           f"update-initramfs -u && mkdir -p {os.path.dirname(SIZE_FILE)} && echo {text} > {SIZE_FILE}")
+    subprocess.run(["systemd-run", "--quiet", "--collect", "--no-block", "--unit=carrel-startup-image",
+                    "-p", "Nice=19", "-p", "IOSchedulingClass=idle", "/bin/sh", "-c", job],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    return 0
+
+
+def write_size(text):
     os.makedirs(os.path.dirname(SIZE_FILE), exist_ok=True)
     with open(SIZE_FILE, "w") as f:
         f.write(text + "\n")
-    print(f"Haint Blue: boot screens made for {text}")
-    if "--if-changed" in args:
-        update_grub()
-        # The startup image carries the startup picture (carrel-splash): made again, in the
-        # background (it takes a while, and this start doesn't need it).
-        subprocess.run(["systemd-run", "--quiet", "--collect", "--no-block", "--unit=carrel-startup-image",
-                        "update-initramfs", "-u"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-    return 0
 
 
 if __name__ == "__main__":

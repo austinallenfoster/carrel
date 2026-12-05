@@ -11,13 +11,21 @@
  * carrel-graphics hook) the moment the driver is ready, then lifts the curtain on it, to the
  * firmware's brightness (carrel-backlight takes it to the saved one once Linux is running).
  *
- * It stays (not the display's master: sway takes the screen over as usual) until something
- * else is on the screen, then goes; its picture goes with it.
+ * Then it closes its frame (DRM_IOCTL_MODE_CLOSEFB: the picture stays on the screen, owned by
+ * the driver, until sway's first frame replaces it) and exits: nothing is left running across
+ * the switch to the installed system, and nothing times out under the picture.
+ *
+ * The brightness it lifts to is the one Linux saved at the last shut down (carrel-backlight
+ * keeps it in GRUB's environment, which puts it on the kernel's command line as
+ * carrel.brightness=N), so there's no second change once Linux is up; else the firmware's.
  *
  * Started from scripts/init-top/carrel-curtain after a curtain, in the background:
  *   carrel-splash [PICTURE]       PICTURE: raw "w h" (two little-endian uint32) then RGB rows
- * Nothing at all if anything doesn't fit (no picture, a size that isn't the screen's, the
- * display taken): the curtain then lifts on sway's first frame, as before.
+ * Only on Intel's graphics (the card whose driver is i915), on the built-in screen, at its own
+ * size. Anything that doesn't fit (no picture, another size, the display taken) and it does
+ * nothing: the curtain then lifts on sway's first frame, as before.
+ * carrel.splash=force on the command line, or --force (tests, in QEMU): any graphics, no
+ * curtain to lift.
  */
 #include <errno.h>
 #include <stdarg.h>
@@ -34,8 +42,9 @@
 #include <drm/drm.h>
 #include <drm/drm_mode.h>
 
-#define CARD "/dev/dri/card0"
 #define BACKLIGHT "/sys/class/backlight/intel_backlight"
+
+static int forced;   /* carrel.splash=force */
 
 __attribute__((format(printf, 1, 2))) static void say(const char *fmt, ...)
 {
@@ -88,45 +97,96 @@ static void write_long(const char *path, long v)
     close(fd);
 }
 
-/* The firmware's brightness, from the curtain's note (/run/carrel-curtain: duty=N). */
-static long firmware_duty(void)
+static char cmdline[4096];
+
+/* A value from the kernel's command line (name=VALUE), or NULL. */
+static const char *arg(const char *name)
 {
-    char buf[256];
+    size_t n = strlen(name);
+    for (char *p = cmdline; (p = strstr(p, name)) != NULL; p += n)
+        if ((p == cmdline || p[-1] == ' ') && p[n] == '=') return p + n + 1;
+    return NULL;
+}
+
+/* A number from the curtain's note (/run/carrel-curtain: duty=N, max=M), or -1. */
+static long note(const char *key)
+{
+    char buf[256], k[16];
     int fd = open("/run/carrel-curtain", O_RDONLY | O_CLOEXEC);
     if (fd < 0) return -1;
     ssize_t n = read(fd, buf, sizeof buf - 1);
     close(fd);
     if (n <= 0) return -1;
     buf[n] = 0;
-    char *d = strstr(buf, "duty=");
-    return d ? strtol(d + 5, NULL, 10) : -1;
+    snprintf(k, sizeof k, "%s=", key);
+    char *d = strstr(buf, k);
+    return d ? strtol(d + strlen(k), NULL, 10) : -1;
 }
 
-/* The curtain up, in a quick ease-out to the firmware's brightness. */
+/* The curtain up, in a quick ease-out: to the brightness Linux saved at the last shut down
+ * (carrel.brightness), else the firmware's (in this backlight's steps). */
 static void lift(void)
 {
-    long want = firmware_duty();
     for (int i = 0; i < 200 && access(BACKLIGHT "/brightness", W_OK) != 0; i++) nap_ms(10);
     long max = read_long(BACKLIGHT "/max_brightness");
     if (max <= 0) {
         say("no backlight to lift the curtain with: carrel-backlight will");
         return;
     }
+    const char *saved = arg("carrel.brightness");
+    long want = saved ? strtol(saved, NULL, 10) : -1, from = saved ? 1 : 0;
+    if (want <= 0 || want > max) {
+        long duty = note("duty"), pmax = note("max");
+        want = duty;
+        if (duty > 0 && pmax > 0 && pmax != max) want = duty * max / pmax;
+        from = 0;
+    }
     if (want <= 0 || want > max) want = max * 3 / 4;
-    if (want < max / 20) want = max / 20;
+    if (want < max / 20) want = max / 20;   /* never nearly dark, as systemd-backlight */
     for (int i = 1; i <= 10; i++) {
         long t = 1000 - (1000 - i * 100) * (1000 - i * 100) / 1000;
         write_long(BACKLIGHT "/brightness", want * t / 1000);
         nap_ms(20);
     }
     write_long(BACKLIGHT "/brightness", want);
+    say("curtain lifted, up to %ld of %ld (%s)", want, max, from ? "saved at the last shut down" : "the firmware's");
     int fd = open("/run/carrel-splash-shown", O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
     if (fd >= 0) close(fd);
 }
 
+/* Intel's card (driver i915; any card with carrel.splash=force), once its driver is up: its
+ * node appears then (up to 15 seconds). -1 if there's none. */
+static int open_card(void)
+{
+    for (int tries = 0; tries < 1500; tries++) {
+        for (int n = 0; n < 8; n++) {
+            char path[32], name[32] = "";
+            snprintf(path, sizeof path, "/dev/dri/card%d", n);
+            int fd = open(path, O_RDWR | O_CLOEXEC);
+            if (fd < 0) continue;
+            struct drm_version v = {.name_len = sizeof name - 1, .name = name};
+            if (xioctl(fd, DRM_IOCTL_VERSION, &v) == 0 && (forced || strcmp(name, "i915") == 0)) return fd;
+            close(fd);   /* the firmware's simple frame buffer, say: not the one to draw on */
+        }
+        nap_ms(10);
+    }
+    return -1;
+}
+
 int main(int argc, char **argv)
 {
-    const char *picture = argc > 1 ? argv[1] : "/usr/share/carrel/splash.rgb";
+    int argi = 1;
+    if (argc > argi && strcmp(argv[argi], "--force") == 0) { forced = 1; argi++; }   /* tests */
+    const char *picture = argc > argi ? argv[argi] : "/usr/share/carrel/splash.rgb";
+    int cf = open("/proc/cmdline", O_RDONLY | O_CLOEXEC);
+    if (cf >= 0) {
+        ssize_t n = read(cf, cmdline, sizeof cmdline - 1);
+        if (n > 0) cmdline[n] = 0;
+        close(cf);
+    }
+    for (char *p = cmdline; *p; p++) if (*p == '\n') *p = ' ';
+    const char *mode_arg = arg("carrel.splash");
+    forced = forced || (mode_arg && strncmp(mode_arg, "force", 5) == 0);
 
     /* The picture first: nothing to wait for without one. */
     int pf = open(picture, O_RDONLY | O_CLOEXEC);
@@ -146,14 +206,10 @@ int main(int argc, char **argv)
     if (rgb == MAP_FAILED) return 0;
     rgb += 8;
 
-    /* The graphics driver: its card appears once it's ready (up to 15 seconds). */
-    int fd = -1;
-    for (int i = 0; i < 1500 && fd < 0; i++) {
-        fd = open(CARD, O_RDWR | O_CLOEXEC);
-        if (fd < 0) nap_ms(10);
-    }
+    /* The graphics driver's card, once it's up. */
+    int fd = open_card();
     if (fd < 0) {
-        say("no graphics card (%s): nothing drawn", CARD);
+        say("no Intel graphics card: nothing drawn");
         return 0;
     }
     (void)xioctl(fd, DRM_IOCTL_SET_MASTER, NULL);
@@ -246,13 +302,19 @@ int main(int argc, char **argv)
         return 0;
     }
     nap_ms(20);   /* the next vertical blank: the picture is what the panel shows */
-    say("startup picture on screen (%ux%u): lifting the curtain", pw, ph);
-    lift();
-    (void)xioctl(fd, DRM_IOCTL_DROP_MASTER, NULL);   /* sway (or the boot screen) takes over as usual */
+    say("startup picture on screen (%ux%u)%s", pw, ph, forced ? " (forced)" : "");
+    if (!forced && access("/run/carrel-curtain", F_OK) == 0) lift();
 
-    /* Until something else is on the screen (sway's first frame), up to three minutes: the
-     * picture lives as long as this does. */
-    for (int i = 0; i < 3600; i++) {
+    /* The frame to the driver: the picture stays on the screen until sway's first frame
+     * replaces it, with nothing of ours left running. (Without CLOSEFB, closing would take the
+     * picture off the screen: then this stays, until something else is on it, up to a minute.) */
+    struct drm_mode_closefb cl = {.fb_id = fbc.fb_id};
+    if (xioctl(fd, DRM_IOCTL_MODE_CLOSEFB, &cl) == 0) {
+        close(fd);
+        return 0;
+    }
+    (void)xioctl(fd, DRM_IOCTL_DROP_MASTER, NULL);
+    for (int i = 0; i < 1200; i++) {
         struct drm_mode_crtc now = {.crtc_id = crtc_id};
         if (xioctl(fd, DRM_IOCTL_MODE_GETCRTC, &now) == 0 && now.fb_id != fbc.fb_id) break;
         nap_ms(50);

@@ -52,6 +52,19 @@ write_level() { echo "$2" > "$1/brightness" 2>/dev/null; }
 lift_value() { sed -n "s/^$1=//p" "$LIFT" 2>/dev/null; }
 
 case ${1:-} in
+  remember)
+    # At shut down (after systemd-backlight's own save): the screen's brightness into GRUB's
+    # environment, so the next start's carrel-splash lifts the curtain straight to it.
+    [[ ${2:-} == backlight:intel_backlight ]] || exit 0
+    sys=$SYS/class/backlight/intel_backlight
+    max=$(cat "$sys/max_brightness" 2>/dev/null); now=$(cat "$sys/brightness" 2>/dev/null)
+    [[ $max =~ ^[0-9]+$ && $now =~ ^[0-9]+$ ]] && (( max > 0 )) || exit 0
+    (( now < max / 20 )) && now=$(( max / 20 ))     # as the restore does: never nearly dark
+    env=${CARREL_GRUBENV:-/boot/grub/grubenv}
+    [[ -e $env ]] || grub-editenv "$env" create 2>/dev/null || exit 0
+    [[ $(grub-editenv "$env" list 2>/dev/null | sed -n 's/^carrel_brightness=//p') == "$now" ]] && exit 0
+    grub-editenv "$env" set "carrel_brightness=$now" 2>/dev/null || true
+    exit 0 ;;
   lift)
     [[ -r $LIFT ]] || exit 0
     flag=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/carrel-curtain-lifted
