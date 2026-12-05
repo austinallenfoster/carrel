@@ -15,7 +15,7 @@
 # =============================================================================
 set -euo pipefail
 
-CARREL_VERSION="1.53"
+CARREL_VERSION="1.54"
 RELEASES="https://github.com/austinallenfoster/haint-blue/releases/download"
 DEB_NAME="carrel_${CARREL_VERSION}_all.deb"
 CACHE=/var/cache/carrel

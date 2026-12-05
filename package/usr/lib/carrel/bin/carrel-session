@@ -9,6 +9,15 @@ export XDG_CURRENT_DESKTOP=sway XDG_SESSION_TYPE=wayland XDG_SESSION_DESKTOP=swa
 if [ -r /boot/grub/carrel/menu.png ]; then
   export SWAY_STARTUP_BACKGROUND=/boot/grub/carrel/menu.png SWAY_STARTUP_COVER=90
 fi
+# The backlight curtain (a Mac's normal start): the screen has been dark since the graphics
+# driver took it over, and lights as sway's first frame (the startup screen) reaches it: sway
+# creates SWAY_STARTUP_SHOWN then, and carrel-backlight, waiting for it, fades the light up.
+SWAY_STARTUP_SHOWN=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/carrel-startup-shown
+export SWAY_STARTUP_SHOWN
+rm -f "$SWAY_STARTUP_SHOWN"
+if [ -r /run/carrel-curtain-lift ]; then
+  setsid /usr/lib/carrel/bin/carrel-backlight lift >/dev/null 2>&1 < /dev/null &
+fi
 # A recorded start (sudo carrel boot-report --record): everything sway does goes to the system
 # log, for carrel boot-report.
 if [ -e /run/carrel/record-start ]; then

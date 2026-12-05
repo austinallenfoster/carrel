@@ -18,9 +18,14 @@ Description: A startup picture from the very first frame, optionally covering st
  .
  "startup_cover layer NAME X Y WIDTH PNG" puts small pictures on the cover (Haint Blue's
  startup progress: a bar, the ghost at its tip, a line of text); they go when it lifts.
+ .
+ SWAY_STARTUP_SHOWN=<file> is created once the startup picture's first frame is on the
+ screen (the output's first presented frame after it was placed): Haint Blue keeps the
+ backlight off until then (what the firmware left is on screen till that frame), and lights it
+ as the file appears.
 Author: Haint Blue <https://github.com/austinallenfoster/haint-blue>
 Forwarded: no
-Last-Update: 2026-12-03
+Last-Update: 2026-12-05
 ---
 diff --git a/include/sway/commands.h b/include/sway/commands.h
 index 5210d3b..7b1385c 100644
@@ -61,7 +66,7 @@ index c2c12ee..089b431 100644
  	{ "swap", cmd_swap },
  	{ "title_format", cmd_title_format },
 diff --git a/sway/config/output.c b/sway/config/output.c
-index 9fb3a12..b4cb6e8 100644
+index 9fb3a12..3224c78 100644
 --- a/sway/config/output.c
 +++ b/sway/config/output.c
 @@ -1,17 +1,23 @@
@@ -88,7 +93,7 @@ index 9fb3a12..b4cb6e8 100644
  #include "sway/config.h"
  #include "sway/desktop/transaction.h"
  #include "sway/input/cursor.h"
-@@ -860,6 +866,393 @@ static void sort_output_configs_by_priority(
+@@ -860,6 +866,444 @@ static void sort_output_configs_by_priority(
  	qsort(configs, configs_len, sizeof(*configs), compare_matched_output_config_priority);
  }
  
@@ -440,6 +445,54 @@ index 9fb3a12..b4cb6e8 100644
 +	startup_cover_start();
 +}
 +
++/*
++ * SWAY_STARTUP_SHOWN=<file>: created once the startup picture's first frame is on the screen
++ * (the output's first "present" after it was placed): Haint Blue keeps the backlight off until
++ * then, because until that frame the screen still shows what the firmware left (a strip of old
++ * graphics memory, after the graphics driver's takeover), and lights it as this appears.
++ */
++static struct wl_listener startup_shown_present;
++static struct wl_listener startup_shown_destroy;
++static bool startup_shown_waiting = false;
++
++static void startup_shown_stop(void) {
++	if (startup_shown_waiting) {
++		wl_list_remove(&startup_shown_present.link);
++		wl_list_remove(&startup_shown_destroy.link);
++		startup_shown_waiting = false;
++	}
++}
++
++static void handle_startup_shown_present(struct wl_listener *listener, void *data) {
++	struct wlr_output_event_present *event = data;
++	if (!event->presented) {
++		return;
++	}
++	startup_shown_stop();
++	const char *path = getenv("SWAY_STARTUP_SHOWN");
++	FILE *f = path && *path ? fopen(path, "w") : NULL;
++	if (f) {
++		fclose(f);
++	}
++	sway_log(SWAY_INFO, "Startup picture on screen%s%s", f ? ": " : "", f ? path : "");
++}
++
++static void handle_startup_shown_destroy(struct wl_listener *listener, void *data) {
++	startup_shown_stop();
++}
++
++static void startup_shown_watch(struct sway_output *output) {
++	const char *path = getenv("SWAY_STARTUP_SHOWN");
++	if (startup_shown_waiting || !path || !*path) {
++		return;
++	}
++	startup_shown_present.notify = handle_startup_shown_present;
++	wl_signal_add(&output->wlr_output->events.present, &startup_shown_present);
++	startup_shown_destroy.notify = handle_startup_shown_destroy;
++	wl_signal_add(&output->wlr_output->events.destroy, &startup_shown_destroy);
++	startup_shown_waiting = true;
++}
++
 +// Places the startup picture over the screen the output is about to show (its first one
 +// only), at the size it will have once this state is committed.
 +static void startup_background_prepare(struct sway_output *output,
@@ -473,6 +526,9 @@ index 9fb3a12..b4cb6e8 100644
 +	if (scale <= 0 || width <= 0 || height <= 0) {
 +		return;
 +	}
++	if (!startup_background_output) {
++		startup_shown_watch(output);
++	}
 +	startup_background_output = output;
 +	wlr_scene_buffer_set_dest_size(startup_background,
 +		(int)(width / scale + 0.5f), (int)(height / scale + 0.5f));
@@ -482,7 +538,7 @@ index 9fb3a12..b4cb6e8 100644
  static bool apply_resolved_output_configs(struct matched_output_config *configs,
  		size_t configs_len, bool test_only, bool degrade_to_off) {
  	struct wlr_backend_output_state *states = calloc(configs_len, sizeof(*states));
-@@ -907,6 +1300,8 @@ static bool apply_resolved_output_configs(struct matched_output_config *configs,
+@@ -907,6 +1351,8 @@ static bool apply_resolved_output_configs(struct matched_output_config *configs,
  		struct matched_output_config *cfg = &configs[idx];
  		struct wlr_backend_output_state *backend_state = &states[idx];
  

@@ -80,11 +80,18 @@ with tempfile.TemporaryDirectory() as tmp:
           f"after a curtain: the brightness to come back to noted, the screen left dark ({lift!r})")
     check("dark until Haint Blue's startup screen" in read(env["LOG"]), "and said so in the log")
 
-    # The session lifts it: a fade up through brightnessctl, to the saved brightness, once.
+    # The session lifts it once the startup screen is on the panel (sway's word): a fade up
+    # through brightnessctl, to the saved brightness, once.
+    import threading, time
+    shown = os.path.join(env["XDG_RUNTIME_DIR"], "carrel-startup-shown")
+    t0 = time.time()
+    threading.Timer(0.6, lambda: open(shown, "w").close()).start()
     bl(env, "lift")
+    waited = time.time() - t0
+    check(waited >= 0.6, f"lift: waits for the startup screen's first frame ({waited:.2f}s)")
     steps = [l for l in read(env["LOG"]).splitlines() if l.startswith("brightnessctl")]
     values = [int(l.split()[-1]) for l in steps]
-    check(len(values) >= 10 and values == sorted(values) and values[-1] == 2000 and values[0] > 0,
+    check(len(values) >= 8 and values == sorted(values) and values[-1] == 2000 and values[0] > 0,
           f"lift: a fade up in {len(values)} steps to 2000 ({values[:3]}...{values[-2:]})")
     check(all("-d intel_backlight set" in l for l in steps), "through brightnessctl, on the screen's backlight")
     open(env["LOG"], "w").close()
@@ -96,6 +103,7 @@ with tempfile.TemporaryDirectory() as tmp:
     root, env, sysd = setup(tmp, actual=0)
     bl(env, "load", "backlight:intel_backlight")
     open(os.path.join(sysd, "actual_brightness"), "w").write("2000\n")
+    open(os.path.join(env["XDG_RUNTIME_DIR"], "carrel-startup-shown"), "w").close()
     bl(env, "lift")
     check("brightnessctl" not in read(env["LOG"]), "lift: the screen lit already, nothing")
 

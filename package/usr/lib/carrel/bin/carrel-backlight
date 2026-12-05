@@ -11,8 +11,10 @@
 # screen's doesn't cover it: seen on a 2015 11" Air), so at startup this only notes the
 # brightness to come back to (/run/carrel-curtain-lift) and the screen stays dark;
 #
-# carrel-backlight lift: in the session, as carrel-start begins (the startup screen drawn, the
-#   start sound playing), the screen fades up to it (through brightnessctl, logind's);
+# carrel-backlight lift: started by carrel-session just before sway; waits for sway's word that
+#   the startup screen's first frame is on the panel (SWAY_STARTUP_SHOWN, Haint Blue's sway
+#   patch; carrel-start, a moment later, as a fallback), then fades the screen up to it in a
+#   quarter of a second (through brightnessctl, logind's);
 # carrel-backlight check: the safety net (carrel-curtain-check.service, twenty seconds in): if
 #   the screen is still dark after a curtain, lit to it anyway.
 set -u
@@ -33,14 +35,13 @@ firmware_level() {
   echo "$duty"
 }
 
-# fade SYSDIR FROM TO SETTER...: up (or down) in an ease-out, each step through SETTER VALUE.
+# fade STEPS PAUSE FROM TO SETTER...: up (or down) in an ease-out, each step through SETTER VALUE.
 fade() {
-  local from=$2 to=$3 steps=14 i t; shift 3
-  (( from < to / 10 )) && steps=22      # up from dark: a little slower, so the logo comes up gently
+  local steps=$1 pause=$2 from=$3 to=$4 i t; shift 4
   for (( i = 1; i <= steps; i++ )); do
     t=$(( 1000 - (1000 - i * 1000 / steps) * (1000 - i * 1000 / steps) / 1000 ))
     "$@" $(( from + (to - from) * t / 1000 )) || return 1
-    sleep 0.035
+    sleep "$pause"
   done
 }
 write_level() { echo "$2" > "$1/brightness" 2>/dev/null; }
@@ -56,10 +57,13 @@ case ${1:-} in
     dev=$(lift_value device); want=$(lift_value want)
     sys=$SYS/class/backlight/$dev
     [[ -n $dev && $want =~ ^[0-9]+$ && -r $sys/actual_brightness ]] || exit 0
+    # Until the startup screen's first frame is on the panel (sway says so; carrel-start says
+    # so a moment later if sway can't): up to 15 seconds, then anyway.
+    shown=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/carrel-startup-shown
+    for (( i = 0; i < 1500; i++ )); do [[ -e $shown ]] && break; sleep 0.01; done
     now=$(cat "$sys/actual_brightness")
     [[ $now =~ ^[0-9]+$ ]] && (( now < want / 2 )) || exit 0     # lit already (the safety net)
-    sleep 0.15    # the startup screen's first frame on the panel before the light comes up
-    fade "$sys" "$now" "$want" brightnessctl -q -d "$dev" set \
+    fade 10 0.015 "$now" "$want" brightnessctl -q -d "$dev" set \
       && logger -t carrel-backlight "$dev: curtain lifted on Haint Blue's startup screen, up to $want" \
       || logger -t carrel-backlight "$dev: couldn't lift the curtain (brightnessctl); the safety net will"
     exit 0 ;;
@@ -109,6 +113,6 @@ if [[ -r $NOTE && $dev == intel_backlight ]]; then
   exit 0
 fi
 logger -t carrel-backlight "$dev: firmware left it at $now/$max; restoring $want ($from) in a fade"
-fade "$sys" "$now" "$want" write_level "$sys"
+fade 14 0.035 "$now" "$want" write_level "$sys"
 write_level "$sys" "$want" || exec "$SB" "$@"
 exit 0

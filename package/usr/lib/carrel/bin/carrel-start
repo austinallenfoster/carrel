@@ -21,9 +21,10 @@ setsid /usr/lib/carrel/bin/carrel-start-progress >/dev/null 2>&1 < /dev/null &
 # The start sound, as the logo comes up (quiet, and nothing while the sound is off or the
 # sounds are off in the panel).
 setsid /usr/lib/carrel/bin/carrel-sound play start >/dev/null 2>&1 < /dev/null &
-# The backlight curtain lifts: the screen was kept dark from the graphics driver's takeover
-# until now, Haint Blue's startup screen drawn over the whole of it (carrel-backlight).
-setsid /usr/lib/carrel/bin/carrel-backlight lift >/dev/null 2>&1 < /dev/null &
+# The backlight curtain: sway says when its first frame (the startup screen) is on the panel,
+# and carrel-backlight (started by carrel-session) lights the screen then. Should sway not
+# have said (an older sway), the startup screen is up by now: say so here.
+[ -n "${SWAY_STARTUP_SHOWN:-}" ] && : >> "$SWAY_STARTUP_SHOWN"
 mapfile -t apps < <(carrel_apps)
 
 online() {
