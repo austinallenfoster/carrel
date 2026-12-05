@@ -539,10 +539,17 @@ check_splash() {
   n=$(vm "sudo lsinitramfs /boot/initrd.img-\$(uname -r) | grep -cE 'bin/carrel-splash\$|share/carrel/splash.rgb\$'" 2>/dev/null)
   if [[ $n == 2 ]]; then pass "The startup picture and carrel-splash are in the startup image"
   else flunk "carrel-splash or its picture isn't in the startup image ($n of 2)"; fi
-  vm "sudo systemctl stop greetd; sleep 3; sudo sh -c 'gzip -dc /boot/grub/carrel/logo-screen.rgb.gz > /run/splash-test.rgb'
+  # The picture at the size carrel-splash will use here: the connected screen's preferred mode
+  # (listed first). (This machine's power-on screens are 1440x900, its screen 1280x800; on a
+  # Mac both are the built-in screen's own size.)
+  vm "sudo systemctl stop greetd; sleep 3
+      sz=\$(for s in /sys/class/drm/card*-*/status; do [ \"\$(cat \"\$s\")\" = connected ] && head -n 1 \"\${s%/status}/modes\" && break; done)
+      echo \"screen \$sz\" | sudo tee /run/splash-test.size
+      sudo /usr/lib/carrel/bin/carrel-boot-screen --size \"\$sz\" --out /run/splash-test
+      sudo sh -c 'gzip -dc /run/splash-test/logo-screen.rgb.gz > /run/splash-test.rgb'
       sudo sh -c 'nohup /usr/lib/carrel/bin/carrel-splash --force /run/splash-test.rgb > /run/splash-test.log 2>&1 &'; sleep 3" >/dev/null 2>&1
   shot splash-drawn
-  out=$(vm "sudo cat /run/splash-test.log" 2>/dev/null)
+  out=$(vm "sudo cat /run/splash-test.size /run/splash-test.log" 2>/dev/null)
   local corner mid
   corner=$(convert "$OUT/splash-drawn.png" -crop 1x1+8+8 -depth 8 txt:- 2>/dev/null | grep -o '#[0-9A-F]\{6\}' | head -1)
   mid=$(convert "$OUT/splash-drawn.png" -gravity center -crop 400x200+0+0 -colorspace gray -format '%[fx:minima]' info: 2>/dev/null)
@@ -552,7 +559,7 @@ check_splash() {
     if ! vm "pgrep -x carrel-splash" >/dev/null 2>&1; then pass "carrel-splash leaves nothing running (the picture stays on the screen)"
     else flunk "carrel-splash is still running after drawing"; fi
   else flunk "carrel-splash didn't draw the startup picture (corner $corner, darkest in the middle ${mid:-?}; splash-drawn.png): $out"; fi
-  vm "sudo pkill -x carrel-splash; sudo rm -f /run/splash-test.rgb; sudo systemctl start greetd" >/dev/null 2>&1
+  vm "sudo pkill -x carrel-splash; sudo rm -rf /run/splash-test.rgb /run/splash-test /run/splash-test.size; sudo systemctl start greetd" >/dev/null 2>&1
   sleep 20
 }
 
