@@ -1,4 +1,4 @@
-## VM test: fresh (2026-12-05 18:23Z, package carrel_1.61_all.deb)
+## VM test: fresh (2026-12-05 18:43Z, package carrel_1.61_all.deb)
 
 - ✅ Debian 13 machine up
 - ✅ Haint Blue 1.61 package installed
@@ -60,10 +60,10 @@
 - ✅ Startup progress on the logo: the bar, the ghost and the step's line
 - ✅ A sound card and its volume ({"card": "Intel", "level": 7, "muted": false, "changed": 0})
 - ✅ Volume up key: two steps (6 to 8 of 16)
-- ✅ The top bar shows the volume for a moment (284 then 167 bright pixels)
+- ✅ The top bar shows the volume for a moment (293 then 176 bright pixels)
 - ✅ Mute key: sound off, and the speaker with a slash stays in the bar
 - ✅ The start sound plays
-- ✅ The sounds reach the speakers (573440 to 1605632 bytes recorded)
+- ✅ The sounds reach the speakers (573440 to 1601536 bytes recorded)
 - ✅ Sounds off in the panel: none play
 - ✅ The backlight curtain is in the startup image (its script and its program)
 - ✅ The curtain left QEMU's screen alone (not Intel graphics: nothing to do)
@@ -112,6 +112,7 @@
 - ✅ A recorded start shows what sway does with the screen
 - ✅ The graphics driver's notes stop by themselves
 - ✅ The startup picture and carrel-splash are in the startup image
-- ❌ carrel-splash didn't draw the startup picture (corner #000000, darkest in the middle 0; splash-drawn.png): carrel-splash: the startup picture is 1440x900, the screen 1280x800: nothing drawn
+- ✅ carrel-splash draws the startup picture on the screen (paper #F6F4EF, the logo in the middle)
+- ✅ carrel-splash leaves nothing running (the picture stays on the screen)
 
-**RESULT: FAILED**
+**RESULT: PASSED**
