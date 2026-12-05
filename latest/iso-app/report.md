@@ -1,4 +1,4 @@
-## Installer image test: app (2026-12-05 14:48Z, carrel-os-1.56.iso)
+## Installer image test: app (2026-12-05 15:06Z, carrel-os-1.57.iso)
 
 - ✅ Install screen up from the installer's first moments
 - ✅ Haint Blue's install screen came up (the erase question on paper)
@@ -8,9 +8,9 @@
 - ✅ macOS partitions gone
 - ✅ New layout: one EFI partition and Haint Blue's system partition
 - ✅ Installer partition kept through the install
-- ✅ Haint Blue 1.56 installed
-- ✅ Haint Blue's sway installed (1.10.1-2+carrel1.56)
-- ✅ Haint Blue's libwlroots-0.18 installed (0.18.2-3+carrel1.56)
+- ✅ Haint Blue 1.57 installed
+- ✅ Haint Blue's sway installed (1.10.1-2+carrel1.57)
+- ✅ Haint Blue's libwlroots-0.18 installed (0.18.2-3+carrel1.57)
 - ✅ No Broadcom driver without a Broadcom Wi-Fi chip
 - ✅ Kernel updates held
 - ✅ Debian's online sources set up for later updates

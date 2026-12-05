@@ -1,0 +1,8 @@
+== sway's environment:
+SWAY_STARTUP_COVER=90
+SWAY_STARTUP_BACKGROUND=/boot/grub/carrel/menu.png
+XDG_RUNTIME_DIR=/run/user/1001
+SWAY_STARTUP_SHOWN=/run/user/1001/carrel-startup-shown
+== sway's word:
+== the files:
+ls: cannot open directory '/run/user/1001/': Permission denied

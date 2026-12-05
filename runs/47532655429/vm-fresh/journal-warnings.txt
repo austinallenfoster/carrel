@@ -1,0 +1,16 @@
+Dec 05 08:54:37 carrel-test kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
+Dec 05 08:54:37 carrel-test kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
+Dec 05 08:54:37 carrel-test kernel: amd_pstate: The CPPC feature is supported but currently disabled by the BIOS.
+                                    Please enable it if your BIOS has the CPPC option.
+Dec 05 08:54:37 carrel-test kernel: amd_pstate: the _CPC object is not present in SBIOS or ACPI disabled
+Dec 05 08:54:37 carrel-test systemd-ssh-generator[273]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+Dec 05 08:54:37 carrel-test (sd-exec-[263]: /usr/lib/systemd/system-generators/systemd-ssh-generator failed with exit status 1.
+Dec 05 08:54:40 carrel-test kernel: device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
+Dec 05 08:59:06 carrel-test (uetoothd)[8815]: bluetooth.service: ConfigurationDirectory 'bluetooth' already exists but the mode is different. (File system: 755 ConfigurationDirectoryMode: 555)
+Dec 05 09:00:13 carrel-test systemd-ssh-generator[11440]: Failed to query local AF_VSOCK CID: Cannot assign requested address
+Dec 05 09:00:13 carrel-test (sd-exec-[11429]: /usr/lib/systemd/system-generators/systemd-ssh-generator failed with exit status 1.
+Dec 05 09:01:30 carrel-test kernel: kauditd_printk_skb: 102 callbacks suppressed
+Dec 05 09:02:20 carrel-test kernel: sd 2:0:0:0: Power-on or device reset occurred
+Dec 05 09:03:20 carrel-test kernel: kauditd_printk_skb: 76 callbacks suppressed
+Dec 05 09:03:31 carrel-test systemd[1]: carrel-splash-done.service: Failed with result 'exit-code'.
+Dec 05 09:03:31 carrel-test systemd[1]: Failed to start carrel-splash-done.service - Haint Blue: the boot screen quits once the Haint Blue screen is up.

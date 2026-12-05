@@ -1,0 +1,11 @@
+label: gpt
+label-id: 6ECC4D6B-D758-4408-A41D-77F8A752FEDB
+device: /home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw
+unit: sectors
+first-lba: 2048
+last-lba: 41943006
+sector-size: 512
+
+/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw1 : start=        2048, size=     1048576, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=348465CA-4A4B-43EB-AA05-704747025ACE
+/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw2 : start=     1050624, size=    30818304, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=DD0C6A2B-D429-49AE-AE95-249B59B60933
+/home/runner/work/haint-blue/haint-blue/iso-work/app/disk.raw3 : start=    31868928, size=    10072064, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, uuid=B0602CCE-69B7-4CC6-97C2-DF28F461C17B, name="CARRELINST"
