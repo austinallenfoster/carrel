@@ -14,7 +14,7 @@ fi
 # creates SWAY_STARTUP_SHOWN then, and carrel-backlight, waiting for it, fades the light up.
 SWAY_STARTUP_SHOWN=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/carrel-startup-shown
 export SWAY_STARTUP_SHOWN
-rm -f "$SWAY_STARTUP_SHOWN"
+rm -f "$SWAY_STARTUP_SHOWN" "${SWAY_STARTUP_SHOWN%/*}/carrel-start-ran"
 if [ -r /run/carrel-curtain-lift ]; then
   setsid /usr/lib/carrel/bin/carrel-backlight lift >/dev/null 2>&1 < /dev/null &
 fi

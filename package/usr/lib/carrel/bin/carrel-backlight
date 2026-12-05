@@ -13,8 +13,11 @@
 #
 # carrel-backlight lift: started by carrel-session just before sway; waits for sway's word that
 #   the startup screen's first frame is on the panel (SWAY_STARTUP_SHOWN, Haint Blue's sway
-#   patch; carrel-start, a moment later, as a fallback), then fades the screen up to it in a
-#   quarter of a second (through brightnessctl, logind's);
+#   patch, which writes "sway" in it), then fades the screen up to it in a quarter of a second
+#   (through brightnessctl, logind's). Should sway never say (one without the patch), 1.5
+#   seconds after carrel-start began (its own file, carrel-start-ran: it begins before sway's
+#   first frame can be on the panel, so it isn't the cue itself), or 15 seconds in at most. The
+#   log names the cue and the wait;
 # carrel-backlight check: the safety net (carrel-curtain-check.service, twenty seconds in): if
 #   the screen is still dark after a curtain, lit to it anyway.
 set -u
@@ -57,14 +60,22 @@ case ${1:-} in
     dev=$(lift_value device); want=$(lift_value want)
     sys=$SYS/class/backlight/$dev
     [[ -n $dev && $want =~ ^[0-9]+$ && -r $sys/actual_brightness ]] || exit 0
-    # Until the startup screen's first frame is on the panel (sway says so; carrel-start says
-    # so a moment later if sway can't): up to 15 seconds, then anyway.
-    shown=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/carrel-startup-shown
-    for (( i = 0; i < 1500; i++ )); do [[ -e $shown ]] && break; sleep 0.01; done
+    # Until the startup screen's first frame is on the panel: sway's word (looked for every
+    # 25 ms); else 1.5 s after carrel-start began; else 15 s in.
+    run=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+    shown=$run/carrel-startup-shown started=$run/carrel-start-ran
+    cue=timeout grace=-1
+    for (( i = 0; i < 600; i++ )); do
+      if [[ -s $shown ]]; then cue=$(head -c 16 "$shown" | tr -cd 'a-z-'); cue=${cue:-sway}; break; fi
+      if (( grace < 0 )) && [[ -e $started ]]; then grace=60; fi
+      if (( grace > 0 )); then grace=$(( grace - 1 )); (( grace == 0 )) && { cue=carrel-start; break; }; fi
+      sleep 0.025
+    done
+    waited=$(( i * 25 ))
     now=$(cat "$sys/actual_brightness")
     [[ $now =~ ^[0-9]+$ ]] && (( now < want / 2 )) || exit 0     # lit already (the safety net)
     fade 10 0.015 "$now" "$want" brightnessctl -q -d "$dev" set \
-      && logger -t carrel-backlight "$dev: curtain lifted on Haint Blue's startup screen, up to $want" \
+      && logger -t carrel-backlight "$dev: curtain lifted on Haint Blue's startup screen, up to $want (cue: $cue, waited $waited ms)" \
       || logger -t carrel-backlight "$dev: couldn't lift the curtain (brightnessctl); the safety net will"
     exit 0 ;;
   check)

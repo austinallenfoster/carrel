@@ -4,6 +4,8 @@ restore only notes the brightness and the screen stays dark; the session's lift 
 (through brightnessctl) once; the safety net lights a screen still dark; and with no curtain the
 restore fades in as before."""
 import os
+import threading
+import time
 import subprocess
 import sys
 import tempfile
@@ -82,13 +84,16 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # The session lifts it once the startup screen is on the panel (sway's word): a fade up
     # through brightnessctl, to the saved brightness, once.
-    import threading, time
+
     shown = os.path.join(env["XDG_RUNTIME_DIR"], "carrel-startup-shown")
     t0 = time.time()
-    threading.Timer(0.6, lambda: open(shown, "w").close()).start()
+    started = os.path.join(env["XDG_RUNTIME_DIR"], "carrel-start-ran")
+    open(started, "w").close()   # carrel-start began first: no cue by itself
+    threading.Timer(0.6, lambda: open(shown, "w").write("sway\n")).start()
     bl(env, "lift")
     waited = time.time() - t0
-    check(waited >= 0.6, f"lift: waits for the startup screen's first frame ({waited:.2f}s)")
+    check(waited >= 0.6, f"lift: waits for sway's word, not carrel-start's beginning ({waited:.2f}s)")
+    check("cue: sway, waited" in read(env["LOG"]), "the log names the cue and the wait")
     steps = [l for l in read(env["LOG"]).splitlines() if l.startswith("brightnessctl")]
     values = [int(l.split()[-1]) for l in steps]
     check(len(values) >= 8 and values == sorted(values) and values[-1] == 2000 and values[0] > 0,
@@ -99,11 +104,20 @@ with tempfile.TemporaryDirectory() as tmp:
     bl(env, "lift")
     check("brightnessctl" not in read(env["LOG"]), "lift: only once a session (a second start of the session's script does nothing)")
 
+    # A sway that never says: 1.5 seconds after carrel-start began.
+    root, env, sysd = setup(tmp, actual=0)
+    bl(env, "load", "backlight:intel_backlight")
+    open(os.path.join(env["XDG_RUNTIME_DIR"], "carrel-start-ran"), "w").close()
+    t0 = time.time()
+    bl(env, "lift")
+    waited = time.time() - t0
+    check(1.4 <= waited < 4 and "cue: carrel-start" in read(env["LOG"]), f"no word from sway: lifted 1.5 s after carrel-start began ({waited:.2f}s)")
+
     # Lifted already (the safety net got there first): nothing.
     root, env, sysd = setup(tmp, actual=0)
     bl(env, "load", "backlight:intel_backlight")
     open(os.path.join(sysd, "actual_brightness"), "w").write("2000\n")
-    open(os.path.join(env["XDG_RUNTIME_DIR"], "carrel-startup-shown"), "w").close()
+    open(os.path.join(env["XDG_RUNTIME_DIR"], "carrel-startup-shown"), "w").write("sway\n")
     bl(env, "lift")
     check("brightnessctl" not in read(env["LOG"]), "lift: the screen lit already, nothing")
 

@@ -517,9 +517,10 @@ check_curtain() {
   else flunk "The curtain on QEMU's screen: '$line'"; fi
   # Haint Blue's sway says when its first frame is on the screen (the curtain lifts then).
   local uid; uid=$(vm id -u writer 2>/dev/null)
-  if vm "grep -qa SWAY_STARTUP_SHOWN /usr/bin/sway && test -e /run/user/$uid/carrel-startup-shown" 2>/dev/null; then
-    pass "Sway says when the startup screen is on the panel (the curtain's cue)"
-  else flunk "No word from sway that the startup screen is on the panel"; fi
+  local cue; cue=$(vm "cat /run/user/$uid/carrel-startup-shown" 2>/dev/null)
+  if [[ $cue == sway ]] && vm "test -e /run/user/$uid/carrel-start-ran" 2>/dev/null; then
+    pass "Sway says when the startup screen is on the panel (the curtain's cue: $cue)"
+  else flunk "No word from sway that the startup screen is on the panel ('$cue')"; fi
 }
 
 check_running() {

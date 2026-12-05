@@ -19,8 +19,8 @@ Description: A startup picture from the very first frame, optionally covering st
  "startup_cover layer NAME X Y WIDTH PNG" puts small pictures on the cover (Haint Blue's
  startup progress: a bar, the ghost at its tip, a line of text); they go when it lifts.
  .
- SWAY_STARTUP_SHOWN=<file> is created once the startup picture's first frame is on the
- screen (the output's first presented frame after it was placed): Haint Blue keeps the
+ SWAY_STARTUP_SHOWN=<file> is written ("sway") once the startup picture's first frame is on
+ the screen (the output's first presented frame after it was placed): Haint Blue keeps the
  backlight off until then (what the firmware left is on screen till that frame), and lights it
  as the file appears.
 Author: Haint Blue <https://github.com/austinallenfoster/haint-blue>
@@ -66,7 +66,7 @@ index c2c12ee..089b431 100644
  	{ "swap", cmd_swap },
  	{ "title_format", cmd_title_format },
 diff --git a/sway/config/output.c b/sway/config/output.c
-index 9fb3a12..3224c78 100644
+index 9fb3a12..bf1ab9d 100644
 --- a/sway/config/output.c
 +++ b/sway/config/output.c
 @@ -1,17 +1,23 @@
@@ -93,7 +93,7 @@ index 9fb3a12..3224c78 100644
  #include "sway/config.h"
  #include "sway/desktop/transaction.h"
  #include "sway/input/cursor.h"
-@@ -860,6 +866,444 @@ static void sort_output_configs_by_priority(
+@@ -860,6 +866,445 @@ static void sort_output_configs_by_priority(
  	qsort(configs, configs_len, sizeof(*configs), compare_matched_output_config_priority);
  }
  
@@ -446,8 +446,8 @@ index 9fb3a12..3224c78 100644
 +}
 +
 +/*
-+ * SWAY_STARTUP_SHOWN=<file>: created once the startup picture's first frame is on the screen
-+ * (the output's first "present" after it was placed): Haint Blue keeps the backlight off until
++ * SWAY_STARTUP_SHOWN=<file>: written ("sway") once the startup picture's first frame is on the
++ * screen (the output's first "present" after it was placed): Haint Blue keeps the backlight off until
 + * then, because until that frame the screen still shows what the firmware left (a strip of old
 + * graphics memory, after the graphics driver's takeover), and lights it as this appears.
 + */
@@ -472,6 +472,7 @@ index 9fb3a12..3224c78 100644
 +	const char *path = getenv("SWAY_STARTUP_SHOWN");
 +	FILE *f = path && *path ? fopen(path, "w") : NULL;
 +	if (f) {
++		fputs("sway\n", f);   // who gave the cue (Haint Blue's start can give a fallback one)
 +		fclose(f);
 +	}
 +	sway_log(SWAY_INFO, "Startup picture on screen%s%s", f ? ": " : "", f ? path : "");
@@ -538,7 +539,7 @@ index 9fb3a12..3224c78 100644
  static bool apply_resolved_output_configs(struct matched_output_config *configs,
  		size_t configs_len, bool test_only, bool degrade_to_off) {
  	struct wlr_backend_output_state *states = calloc(configs_len, sizeof(*states));
-@@ -907,6 +1351,8 @@ static bool apply_resolved_output_configs(struct matched_output_config *configs,
+@@ -907,6 +1352,8 @@ static bool apply_resolved_output_configs(struct matched_output_config *configs,
  		struct matched_output_config *cfg = &configs[idx];
  		struct wlr_backend_output_state *backend_state = &states[idx];
  

@@ -22,9 +22,10 @@ setsid /usr/lib/carrel/bin/carrel-start-progress >/dev/null 2>&1 < /dev/null &
 # sounds are off in the panel).
 setsid /usr/lib/carrel/bin/carrel-sound play start >/dev/null 2>&1 < /dev/null &
 # The backlight curtain: sway says when its first frame (the startup screen) is on the panel,
-# and carrel-backlight (started by carrel-session) lights the screen then. Should sway not
-# have said (an older sway), the startup screen is up by now: say so here.
-[ -n "${SWAY_STARTUP_SHOWN:-}" ] && : >> "$SWAY_STARTUP_SHOWN"
+# and carrel-backlight (started by carrel-session) lights the screen then. This only says
+# carrel-start began: sway runs it before that frame can be on the panel (a slow full modeset
+# especially), so it's no cue itself, only the start of a short wait for a sway that never says.
+: > "$RUN/carrel-start-ran"
 mapfile -t apps < <(carrel_apps)
 
 online() {
