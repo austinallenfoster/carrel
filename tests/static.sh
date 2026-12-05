@@ -13,7 +13,7 @@ check() { if "$@"; then echo "  ok: $*"; else echo "  FAILED: $*"; fail=1; fi; }
 step "Shell scripts (bash -n, shellcheck)"
 shell_files=(carrel-setup.sh tools/build-deb.sh tests/*.sh "$P"/usr/sbin/carrel "$P"/usr/lib/carrel/carrel-apply
   "$P"/usr/lib/carrel/migrate-from-script "$P"/usr/lib/carrel/installer-cleanup tools/build-iso.sh tools/build-sources.sh tools/build-macapp.sh macapp/carrel-mac-helper "$P"/DEBIAN/postinst "$P"/DEBIAN/prerm "$P"/DEBIAN/postrm
-  "$P"/usr/lib/carrel/apps.sh "$P"/usr/lib/carrel/bin/carrel-{session,start,switch,app,panel,watch,paper} "$P"/usr/lib/systemd/system-sleep/carrel-wifi
+  "$P"/usr/lib/carrel/apps.sh "$P"/usr/lib/carrel/bin/carrel-{session,start,switch,app,panel,watch,paper,backlight} "$P"/usr/share/initramfs-tools/scripts/init-top/carrel-curtain "$P"/usr/lib/systemd/system-sleep/carrel-wifi
   "$P"/etc/grub.d/{06_carrel_screen,09_carrel,42_carrel_maintenance})
 for f in "${shell_files[@]}"; do
   case $(head -n 1 "$f") in *bash*) check bash -n "$f" ;; *) check sh -n "$f" ;; esac
@@ -27,6 +27,7 @@ check grep -q 'preseed/late_command string sh /cdrom/carrel/late.sh' iso/preseed
 check tests/ui-watch.sh
 check python3 -I tests/writer-tabs-test.py   # Writer's tabs and the start screen after the last ✕
 check python3 -I tests/startup-disk-test.py  # the Mac startup disk: the partition id, from the table
+check python3 -I tests/curtain-test.py       # the backlight curtain: which register, what it leaves alone
 check python3 -I tests/sound-test.py         # the volume keys, the bar's speaker, the start and shut-down sounds
 # Broadcom's Wi-Fi driver only for a Broadcom Wi-Fi chip (not Broadcom's Ethernet or card reader).
 wifi_case() {   # expected, then vendor:class pairs of a pretend machine

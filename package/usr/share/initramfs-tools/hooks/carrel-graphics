@@ -9,6 +9,8 @@ prereqs() { echo "$PREREQ"; }
 case "$1" in prereqs) prereqs; exit 0 ;; esac
 . /usr/share/initramfs-tools/hook-functions
 manual_add_modules i915
+# The backlight curtain for i915's takeover (scripts/init-top/carrel-curtain): built static.
+[ -x /usr/lib/carrel/bin/carrel-curtain ] && copy_exec /usr/lib/carrel/bin/carrel-curtain /usr/lib/carrel/bin
 # No text (label) plugins for the boot screen: with one, Plymouth's script plugin shows the
 # kernel's log in a console viewer over the screen as it starts (seen on a MacBook Air set up
 # by an older Haint Blue: lines of log over the boot menu's picture). Haint Blue's boot screen

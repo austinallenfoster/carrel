@@ -15,6 +15,8 @@
 #    sudo carrel blocked         Pages the lock refused lately (to fine-tune an app's site list).
 #    sudo carrel boot-report     How the last normal start went, on one screen (to photograph).
 #                                (--record: the next normal start is recorded in detail; --recorded: that detail.)
+#    sudo carrel curtain-test    The screen's backlight registers, then the screen off for
+#                                3 seconds and back (checks the startup's backlight curtain).
 #    carrel version              Show the installed version.
 #
 #  These run from "Haint Blue maintenance" in the boot menu, logged in as the admin.
@@ -408,8 +410,8 @@ cmd_boot_report() {
     [[ -r $d ]] && bl+="Mac firmware level $(od -An -t u2 -j 4 -N 2 "$d" | tr -d '[:space:]')"
     echo "Brightness: ${bl:-no backlight found}"
     echo "Seconds from power-on ($([[ $b == 0 ]] && echo 'this start' || echo 'the last normal start')):"
-    grep -E 'efifb: mode|\] fb0: |fb0: .*frame buffer|i915 .*\[drm\] (Found|fb0)|Started plymouth-start|Load/Save Screen Backlight|Starting plymouth-quit\.|Finished plymouth-quit\.|Started greetd|session opened for user writer|carrel-start\[|carrel-backlight\[|carrel-splash-done.service: Deactivated|Startup finished in .*userspace' <<<"$j" \
-      | cut -c1-150 | head -n 18 | sed 's/^/  /'
+    grep -E 'efifb: mode|\] fb0: |fb0: .*frame buffer|i915 .*\[drm\] (Found|fb0)|Started plymouth-start|carrel-curtain:|Load/Save Screen Backlight|Starting plymouth-quit\.|Finished plymouth-quit\.|Started greetd|session opened for user writer|carrel-start\[|carrel-backlight\[|carrel-splash-done.service: Deactivated|Startup finished in .*userspace' <<<"$j" \
+      | cut -c1-150 | head -n 20 | sed 's/^/  /'
     grep -q 'sway\[' <<<"$j" && echo "(A recorded start: sudo carrel boot-report --recorded)"
     set -o pipefail; return
   fi
@@ -446,5 +448,8 @@ case "${1:-}" in
   blocked)        cmd_blocked ;;
   version)        version; echo ;;
   boot-report)    cmd_boot_report "${2:-}" ;;
+  curtain-test)   need_root; /usr/lib/carrel/bin/carrel-curtain --show
+                  echo "The screen goes dark for 3 seconds, then comes back."; sleep 2
+                  /usr/lib/carrel/bin/carrel-curtain --blink 3 ;;
   *) sed -n '2,20p' "${BASH_SOURCE[0]}"; exit 1 ;;
 esac

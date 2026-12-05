@@ -1,0 +1,14 @@
+[Unit]
+Description=Haint Blue: the screen lit, if the startup's backlight curtain is still down
+# The startup image turned the backlight off for the graphics driver's takeover
+# (carrel-curtain); carrel-backlight fades it up. If that didn't happen within ten seconds
+# (no backlight device, the fade failed), the screen comes back at the firmware's brightness.
+ConditionPathExists=/run/carrel-curtain
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sleep 10
+ExecStart=/usr/lib/carrel/bin/carrel-backlight check
+
+[Install]
+WantedBy=multi-user.target

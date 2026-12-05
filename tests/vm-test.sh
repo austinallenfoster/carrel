@@ -483,6 +483,20 @@ PY
   vm "$api -d '{\"sounds\": true}' http://127.0.0.1:8099/api/sound" >/dev/null 2>&1
 }
 
+# The backlight curtain for the graphics driver's takeover (on a Mac): in the startup image,
+# and here (QEMU's graphics, not Intel's) it does nothing, so nothing waits on it.
+check_curtain() {
+  log "Checking the backlight curtain"
+  local n line
+  n=$(vm "sudo lsinitramfs /boot/initrd.img-\$(uname -r) | grep -c carrel-curtain" 2>/dev/null)
+  if [[ $n == 2 ]]; then pass "The backlight curtain is in the startup image (its script and its program)"
+  else flunk "The backlight curtain isn't in the startup image ($n of 2 files)"; fi
+  line=$(vm "sudo journalctl -k -b --no-pager -o cat | grep -m1 carrel-curtain:" 2>/dev/null)
+  if [[ $line == *"not Intel graphics"* ]] && ! vm "test -e /run/carrel-curtain" 2>/dev/null; then
+    pass "The curtain left QEMU's screen alone ($line)"
+  else flunk "The curtain on QEMU's screen: '$line'"; fi
+}
+
 check_running() {
   log "Checking the running machine"
   # Haint Blue's own sway (the startup picture from its first frame), kept by the apt pin.
@@ -682,6 +696,7 @@ first_start
 check_running
 check_going_down
 check_sound
+check_curtain
 check_passkeys
 check_switching
 check_writer

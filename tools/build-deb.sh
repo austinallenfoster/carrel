@@ -13,12 +13,18 @@ cp -a package "$ROOT"
 find "$ROOT" -name __pycache__ -prune -exec rm -rf {} +
 rm -f "$ROOT/DEBIAN/control.in"
 
+# carrel-curtain runs in the startup image, which has no Python: C, built static (a Mac is
+# always x86-64; the package is "all" for everything else in it).
+gcc -static -O2 -Wall -Wextra -Werror -o "$ROOT/usr/lib/carrel/bin/carrel-curtain" tools/curtain/carrel-curtain.c
+strip "$ROOT/usr/lib/carrel/bin/carrel-curtain"
+
 # Permissions: everything readable; programs executable.
 find "$ROOT" -type d -exec chmod 0755 {} +
 find "$ROOT" -type f -exec chmod 0644 {} +
 chmod 0755 "$ROOT"/DEBIAN/{postinst,prerm,postrm} "$ROOT"/usr/sbin/carrel \
   "$ROOT"/usr/lib/carrel/bin/* "$ROOT"/usr/lib/carrel/{carrel-apply,migrate-from-script,panel-server.py,installer-cleanup} \
-  "$ROOT"/usr/lib/systemd/system-sleep/carrel-wifi "$ROOT"/etc/grub.d/*
+  "$ROOT"/usr/lib/systemd/system-sleep/carrel-wifi "$ROOT"/etc/grub.d/* \
+  "$ROOT"/usr/share/initramfs-tools/scripts/init-top/carrel-curtain
 
 # Files under /etc are the keyholder's to edit: dpkg keeps their changes on update.
 (cd "$ROOT" && find etc -type f | sed 's#^#/#' | sort) > "$ROOT/DEBIAN/conffiles"

@@ -1,26 +1,72 @@
 #!/bin/bash
 # carrel-backlight load DEVICE: systemd-backlight's restore at startup, for the screen's
-# backlight in a fade of about half a second from wherever the firmware left it. DEVICE is
-# systemd's own (backlight:intel_backlight, leds:smc::kbd_backlight); anything but a screen
-# backlight, or anything unexpected, goes to systemd-backlight as before.
+# backlight in a fade from wherever the firmware left it. DEVICE is systemd's own
+# (backlight:intel_backlight, leds:smc::kbd_backlight); anything but a screen backlight, or
+# anything unexpected, goes to systemd-backlight as before.
+#
+# Since 1.48 the startup image turns the backlight off for the graphics driver's takeover
+# (carrel-curtain, which notes the firmware's brightness in /run/carrel-curtain), so this is
+# what lights the screen: the Haint Blue logo fades up from dark, to the saved brightness, or
+# (the first start after installing, nothing saved yet) to the firmware's.
+#
+# carrel-backlight check: the safety net (carrel-curtain-check.service, ten seconds in): if the
+# screen is still dark after a curtain, back to the firmware's brightness.
 set -u
 SB=/usr/lib/systemd/systemd-backlight
+NOTE=/run/carrel-curtain
+
+# The firmware's brightness from the curtain's note, in this device's steps (or nothing).
+firmware_level() {
+  local max=$1 duty pmax
+  [[ -r $NOTE ]] || return 1
+  duty=$(sed -n 's/^duty=//p' "$NOTE"); pmax=$(sed -n 's/^max=//p' "$NOTE")
+  [[ $duty =~ ^[0-9]+$ ]] && (( duty > 0 )) || return 1
+  # i915's steps are the PWM's own; scale only if the device counts differently.
+  if [[ $pmax =~ ^[0-9]+$ ]] && (( pmax > 0 && pmax != max )); then duty=$(( duty * max / pmax )); fi
+  echo "$duty"
+}
+
+if [[ ${1:-} == check ]]; then
+  [[ -r $NOTE ]] || exit 0
+  sys=/sys/class/backlight/intel_backlight
+  if [[ -w $sys/brightness && -r $sys/max_brightness ]]; then
+    max=$(cat "$sys/max_brightness")
+    now=$(cat "$sys/actual_brightness" 2>/dev/null || cat "$sys/brightness")
+    if [[ $max =~ ^[0-9]+$ && $now =~ ^[0-9]+$ ]] && (( max > 0 && now < max / 20 )); then
+      want=$(firmware_level "$max") || want=$(( max * 3 / 4 ))
+      echo "$want" > "$sys/brightness" 2>/dev/null
+      logger -t carrel-backlight "intel_backlight: still dark ten seconds in ($now/$max): lit at $want"
+    fi
+  else
+    /usr/lib/carrel/bin/carrel-curtain --restore
+  fi
+  exit 0
+fi
+
 [[ ${1:-} == load && ${2:-} == backlight:* ]] || exec "$SB" "$@"
 dev=${2#backlight:}
 sys=/sys/class/backlight/$dev
 [[ -w $sys/brightness && -r $sys/max_brightness ]] || exec "$SB" "$@"
 id=$(udevadm info -q property -p "$sys" 2>/dev/null | sed -n 's/^ID_PATH=//p')
 saved=/var/lib/systemd/backlight/${id:+$id:}backlight:$dev
-[[ -r $saved ]] || exec "$SB" "$@"
 max=$(cat "$sys/max_brightness")
 now=$(cat "$sys/actual_brightness" 2>/dev/null || cat "$sys/brightness")
-want=$(tr -cd '0-9' < "$saved")
-[[ $max =~ ^[0-9]+$ && $now =~ ^[0-9]+$ && $want =~ ^[0-9]+$ ]] && (( max > 0 )) || exec "$SB" "$@"
+[[ $max =~ ^[0-9]+$ && $now =~ ^[0-9]+$ ]] && (( max > 0 )) || exec "$SB" "$@"
+if [[ -r $saved ]]; then
+  want=$(tr -cd '0-9' < "$saved")
+  [[ $want =~ ^[0-9]+$ ]] || exec "$SB" "$@"
+  from="saved"
+elif want=$(firmware_level "$max"); then
+  from="the firmware's (nothing saved yet)"     # the first start after installing
+else
+  exec "$SB" "$@"                               # no curtain, nothing saved: as systemd does
+fi
 # As systemd does: never restore to nearly dark (at least 5%), never past the top.
 (( want < max / 20 )) && want=$(( max / 20 ))
 (( want > max )) && want=$max
-logger -t carrel-backlight "$dev: firmware left it at $now/$max; restoring $want in a fade"
-steps=14
+logger -t carrel-backlight "$dev: firmware left it at $now/$max; restoring $want ($from) in a fade"
+# Up from dark (the curtain) a little slower than a small step, so the logo comes up gently.
+steps=14; (( now < max / 20 )) && steps=22
 for (( i = 1; i <= steps; i++ )); do
   # ease out: quick at first, settling gently
   t=$(( 1000 - (1000 - i * 1000 / steps) * (1000 - i * 1000 / steps) / 1000 ))

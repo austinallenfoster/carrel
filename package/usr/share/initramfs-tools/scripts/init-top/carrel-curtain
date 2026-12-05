@@ -1,0 +1,12 @@
+#!/bin/sh
+# Haint Blue: the screen's backlight off before the graphics driver (i915) loads and takes the
+# screen over from the Mac's firmware, so the strip of undrawn graphics memory that takeover
+# uncovers (old text after a restart, static after a cold start) is never lit. carrel-backlight
+# fades the screen up on the Haint Blue logo once Linux is running. Only on normal starts
+# ("splash"), Intel graphics without a gmux, and normal polarity: carrel-curtain checks.
+# Named to run before init-top/udev, which loads i915.
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in prereqs) prereqs; exit 0 ;; esac
+[ -x /usr/lib/carrel/bin/carrel-curtain ] && /usr/lib/carrel/bin/carrel-curtain 2>/dev/null
+exit 0
