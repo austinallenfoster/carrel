@@ -1,0 +1,3 @@
+[    2.182492] carrel-test carrel-splash: startup picture on screen (1280x800; the driver's card after 0 ms, its screen after 0) (forced)
+[    2.716032] carrel-test carrel-splash: startup picture on screen (1280x800; the driver's card after 0 ms, its screen after 1) (forced)
+result=success

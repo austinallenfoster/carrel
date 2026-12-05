@@ -1,5 +1,0 @@
-14:30:50  Downloading the Debian 13 image
-14:30:55  Starting the virtual machine
-14:31:10  ssh ready after 15s
-14:31:11  PASS Debian 13 machine up
-14:31:11  Installing Haint Blue 1.4 (script version)

@@ -1,0 +1,27 @@
+Haint Blue 1.63 · Ubuntu 24.04 PC v2 (i440FX + PIIX, arch_caps fix, 1996) · kernel 6.12.118+deb13-amd64 · virtio-pci
+Start settings:
+   ro console=tty0 console=ttyS0,115200 earlyprintk=ttyS0,115200 consoleblank=0 vt.default_red=31,214,120,200,127,190,127,236,155,230,150,225,160,210,160,250 vt.d
+  efault_grn=30,98,170,165,182,140,182,232,150,120,200,195,205,165,205,248 vt.default_blu=27,84,110,90,187,170,187,223,139,105,135,120,210,195,210,243 acpi_backli
+  ght=native quiet splash fbcon=map:9 loglevel=1 systemd.show_status=false rd.systemd.show_status=false rd.udev.log_level=0 udev.log_level=0 vt.global_cursor_defa
+  ult=0 plymouth.nolog mem_sleep_default=s2idle drm_kms_helper.fbdev_emulation=0 carrel.splash=force
+Text console: Console: colour dummy device 80x25;
+Startup disk: (not a Mac, or not run)
+Brightness: no backlight found
+Seconds from power-on (this start):
+  2.17 kernel: fb0: VESA VGA frame buffer device
+  2.17 carrel-curtain: not Intel graphics: nothing to do
+  2.18 carrel-splash: startup picture on screen (1280x800; the driver's card after 0 ms, its screen after 0) (forced)
+  2.36 systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
+  2.71 carrel-splash: startup picture on screen (1280x800; the driver's card after 0 ms, its screen after 1) (forced)
+  3.90 systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+  4.00 systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
+  4.02 systemd[1]: Started greetd.service - Greeter daemon.
+  4.09 greetd[772]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
+  4.16 (systemd)[797]: pam_unix(systemd-user:session): session opened for user writer(uid=1001) by writer(uid=0)
+  5.71 carrel-start[933]: Startup logo lifted
+  6.59 systemd[1]: carrel-splash-done.service: Deactivated successfully.
+  6.59 systemd[1]: Startup finished in 1.574s (kernel) + 5.016s (userspace) = 6.591s.
+  164.17 sudo[5598]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  164.74 carrel-start[5644]: Startup logo lifted
+  166.92 sudo[5969]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  239.57 sudo[6938]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
