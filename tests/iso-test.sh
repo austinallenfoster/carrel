@@ -207,7 +207,8 @@ for i in $(seq -w 1 24); do
   convert "$WORK/peek.ppm" "$OUT/5-boot-$i.png" 2>/dev/null
   paper_at 4 4 && paper_shots=$((paper_shots + 1))
 done
-if (( paper_shots >= 3 )); then pass "Haint Blue's startup screen (paper with the logo) ($paper_shots of 24 early screenshots)"; else flunk "No paper power-on screen (see 5-boot-*.png)"; fi
+# (Two or more: it's up for two to three seconds, looked at every 1.3 or so.)
+if (( paper_shots >= 2 )); then pass "Haint Blue's startup screen (paper with the logo) ($paper_shots of 24 early screenshots)"; else flunk "No paper power-on screen (see 5-boot-*.png)"; fi
 sleep 70; shot "5-first-start"
 sleep 80; shot "6-first-start-later"
 sleep 150                                   # the system log reaches the disk every 5 minutes

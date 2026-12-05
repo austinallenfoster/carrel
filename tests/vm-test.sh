@@ -443,10 +443,15 @@ check_sound() {
   local a b; a=$(ink sound-volume); b=$(ink sound-after)
   if (( ${a:-0} > ${b:-0} + 40 )); then pass "The top bar shows the volume for a moment ($a then $b bright pixels)"
   else flunk "The top bar didn't show the volume (sound-volume.png: $a, sound-after.png: $b)"; fi
-  monitor "sendkey audiomute"; sleep 3
-  shot sound-muted
+  monitor "sendkey audiomute"
+  # The volume shows for 1.8 seconds, then the bar keeps only the speaker with a slash (looked
+  # at up to three times: a busy VM redraws late).
+  local c
+  for _ in 1 2 3; do
+    sleep 3; shot sound-muted; c=$(ink sound-muted)
+    (( ${c:-0} > ${b:-0} + 12 )) && break
+  done
   read -r _ m2 < <(sstate | level)
-  local c; c=$(ink sound-muted)
   if [[ $m2 == True ]] && (( ${c:-0} > ${b:-0} + 12 )); then pass "Mute key: sound off, and the speaker with a slash stays in the bar"
   else flunk "Mute key: muted $m2, bar $c vs $b (sound-muted.png)"; fi
   before=$(stat -c %s "$WORK/sound.wav" 2>/dev/null || echo 0)
@@ -498,7 +503,8 @@ check_curtain() {
       echo "== after:"; vm "sudo lsinitramfs /boot/initrd.img-\$(uname -r) | grep -E 'carrel'"; } > "$OUT/curtain-initramfs.txt" 2>&1
     sed 's/^/    | /' "$OUT/curtain-initramfs.txt" | head -40
   fi
-  line=$(vm "sudo journalctl -k -b --no-pager -o cat | grep -m1 carrel-curtain:" 2>/dev/null)
+  # (Its kernel-log line is filed under its own name, carrel-curtain, not the kernel's.)
+  line=$(vm "sudo journalctl -b --no-pager -t carrel-curtain -o cat | head -n 1" 2>/dev/null)
   if [[ $line == *"not Intel graphics"* ]] && ! vm "test -e /run/carrel-curtain" 2>/dev/null; then
     pass "The curtain left QEMU's screen alone ($line)"
   else flunk "The curtain on QEMU's screen: '$line'"; fi
