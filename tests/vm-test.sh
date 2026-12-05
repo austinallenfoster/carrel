@@ -556,6 +556,14 @@ check_splash() {
   sleep 20
 }
 
+# carrel-splash-done with no boot screen running (as on Intel Macs, plymouth.enable=0): it
+# ends well, so its unit doesn't fail at every start there.
+check_splash_done_alone() {
+  if vm "! /usr/bin/plymouth --ping 2>/dev/null && sudo timeout 30 /usr/lib/carrel/bin/carrel-splash-done" >/dev/null 2>&1; then
+    pass "carrel-splash-done ends well with no boot screen running (Macs: plymouth.enable=0)"
+  else flunk "carrel-splash-done fails with no boot screen running"; fi
+}
+
 check_running() {
   log "Checking the running machine"
   # Haint Blue's own sway (the startup picture from its first frame), kept by the apt pin.
@@ -756,6 +764,7 @@ check_running
 check_going_down
 check_sound
 check_curtain
+check_splash_done_alone
 check_passkeys
 check_switching
 check_writer

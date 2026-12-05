@@ -25,4 +25,9 @@ if [ -e /var/lib/carrel/record-boot-args ]; then
   rm -f /var/lib/carrel/record-boot-args
   update-grub >/dev/null 2>&1 && chmod 0600 /boot/grub/grub.cfg
 fi
-exec /usr/bin/plymouth quit --retain-splash
+# The boot screen, if it's running (on Intel Macs it's off since 1.59, plymouth.enable=0:
+# Haint Blue's own startup picture is the boot screen there).
+if /usr/bin/plymouth --ping 2>/dev/null; then
+  exec /usr/bin/plymouth quit --retain-splash
+fi
+exit 0
