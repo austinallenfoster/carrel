@@ -28,6 +28,7 @@ check tests/ui-watch.sh
 check python3 -I tests/writer-tabs-test.py   # Writer's tabs and the start screen after the last ✕
 check python3 -I tests/startup-disk-test.py  # the Mac startup disk: the partition id, from the table
 check python3 -I tests/curtain-test.py       # the backlight curtain: which register, what it leaves alone
+check python3 -I tests/backlight-test.py     # the curtain lifted: noted at startup, faded up in the session, the safety net
 check python3 -I tests/sound-test.py         # the volume keys, the bar's speaker, the start and shut-down sounds
 # Broadcom's Wi-Fi driver only for a Broadcom Wi-Fi chip (not Broadcom's Ethernet or card reader).
 wifi_case() {   # expected, then vendor:class pairs of a pretend machine

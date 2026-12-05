@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""carrel-backlight against a pretend /sys and /run: after a backlight curtain the startup's
+restore only notes the brightness and the screen stays dark; the session's lift fades it up
+(through brightnessctl) once; the safety net lights a screen still dark; and with no curtain the
+restore fades in as before."""
+import os
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+BL = os.path.join(HERE, "..", "package/usr/lib/carrel/bin/carrel-backlight")
+fails = 0
+
+
+def check(ok, what):
+    global fails
+    print(("ok    " if ok else "FAIL  ") + what)
+    fails += 0 if ok else 1
+
+
+# brightnessctl (as logind does it for the session) and sysfs both write "brightness"; a real
+# panel's actual_brightness follows it.
+BRIGHTNESSCTL = r'''#!/bin/sh
+echo "brightnessctl $*" >> "$LOG"
+for v; do :; done
+echo "$v" > "$CARREL_SYS/class/backlight/intel_backlight/brightness"
+echo "$v" > "$CARREL_SYS/class/backlight/intel_backlight/actual_brightness"
+'''
+LOGGER = '#!/bin/sh\necho "logger $*" >> "$LOG"\n'
+UDEVADM = '#!/bin/sh\necho ID_PATH=pci-0000:00:02.0\n'
+SB = '#!/bin/sh\necho "systemd-backlight $*" >> "$LOG"\n'
+
+
+def setup(tmp, *, actual, curtain=True, saved="2000"):
+    root = tempfile.mkdtemp(dir=tmp)
+    sysd = os.path.join(root, "sys/class/backlight/intel_backlight")
+    os.makedirs(sysd)
+    for name, val in (("max_brightness", "2777"), ("brightness", str(actual)), ("actual_brightness", str(actual))):
+        open(os.path.join(sysd, name), "w").write(val + "\n")
+    run = os.path.join(root, "run")
+    os.makedirs(run)
+    if curtain:
+        open(os.path.join(run, "carrel-curtain"), "w").write("mode=pch\nduty=1228\nmax=2777\n")
+    savedd = os.path.join(root, "saved")
+    os.makedirs(savedd)
+    if saved is not None:
+        open(os.path.join(savedd, "pci-0000:00:02.0:backlight:intel_backlight"), "w").write(saved + "\n")
+    bindir = os.path.join(root, "bin")
+    os.makedirs(bindir)
+    for name, body in (("brightnessctl", BRIGHTNESSCTL), ("logger", LOGGER), ("udevadm", UDEVADM), ("sb", SB)):
+        open(os.path.join(bindir, name), "w").write(body)
+        os.chmod(os.path.join(bindir, name), 0o755)
+    user_run = os.path.join(root, "user")
+    os.makedirs(user_run)
+    env = dict(os.environ, PATH=bindir + ":" + os.environ["PATH"], CARREL_SYS=os.path.join(root, "sys"),
+               CARREL_RUN=run, CARREL_SAVED=savedd, CARREL_SB=os.path.join(bindir, "sb"),
+               XDG_RUNTIME_DIR=user_run, LOG=os.path.join(root, "log"))
+    open(env["LOG"], "w").close()
+    return root, env, sysd
+
+
+def bl(env, *args):
+    return subprocess.run(["bash", BL, *args], env=env, capture_output=True, text=True, timeout=30)
+
+
+def read(path):
+    try:
+        return open(path).read().strip()
+    except OSError:
+        return ""
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    # A curtain, a saved brightness: noted, still dark.
+    root, env, sysd = setup(tmp, actual=0)
+    bl(env, "load", "backlight:intel_backlight")
+    lift = read(os.path.join(root, "run/carrel-curtain-lift"))
+    check(lift == "device=intel_backlight\nwant=2000" and read(os.path.join(sysd, "brightness")) == "0",
+          f"after a curtain: the brightness to come back to noted, the screen left dark ({lift!r})")
+    check("dark until Haint Blue's startup screen" in read(env["LOG"]), "and said so in the log")
+
+    # The session lifts it: a fade up through brightnessctl, to the saved brightness, once.
+    bl(env, "lift")
+    steps = [l for l in read(env["LOG"]).splitlines() if l.startswith("brightnessctl")]
+    values = [int(l.split()[-1]) for l in steps]
+    check(len(values) >= 10 and values == sorted(values) and values[-1] == 2000 and values[0] > 0,
+          f"lift: a fade up in {len(values)} steps to 2000 ({values[:3]}...{values[-2:]})")
+    check(all("-d intel_backlight set" in l for l in steps), "through brightnessctl, on the screen's backlight")
+    open(env["LOG"], "w").close()
+    open(os.path.join(sysd, "actual_brightness"), "w").write("0\n")
+    bl(env, "lift")
+    check("brightnessctl" not in read(env["LOG"]), "lift: only once a session (a second start of the session's script does nothing)")
+
+    # Lifted already (the safety net got there first): nothing.
+    root, env, sysd = setup(tmp, actual=0)
+    bl(env, "load", "backlight:intel_backlight")
+    open(os.path.join(sysd, "actual_brightness"), "w").write("2000\n")
+    bl(env, "lift")
+    check("brightnessctl" not in read(env["LOG"]), "lift: the screen lit already, nothing")
+
+    # The safety net: still dark, lit to the noted brightness; lit, left alone.
+    root, env, sysd = setup(tmp, actual=0)
+    bl(env, "load", "backlight:intel_backlight")
+    bl(env, "check")
+    check(read(os.path.join(sysd, "brightness")) == "2000" and "still dark" in read(env["LOG"]), "check: still dark, lit to 2000")
+    root, env, sysd = setup(tmp, actual=1500)
+    bl(env, "check")
+    check(read(os.path.join(sysd, "brightness")) == "1500", "check: lit, left alone")
+
+    # The first start after installing (nothing saved): the firmware's brightness.
+    root, env, sysd = setup(tmp, actual=0, saved=None)
+    bl(env, "load", "backlight:intel_backlight")
+    check(read(os.path.join(root, "run/carrel-curtain-lift")).endswith("want=1228"), "nothing saved: back to the firmware's brightness (1228)")
+
+    # No curtain (a maintenance start, or not a Mac): the fade in at startup, as before.
+    root, env, sysd = setup(tmp, actual=1228, curtain=False)
+    bl(env, "load", "backlight:intel_backlight")
+    check(read(os.path.join(sysd, "brightness")) == "2000" and not os.path.exists(os.path.join(root, "run/carrel-curtain-lift")),
+          "no curtain: faded to the saved brightness at startup, as before")
+    root, env, sysd = setup(tmp, actual=1228, curtain=False, saved=None)
+    bl(env, "load", "backlight:intel_backlight")
+    check("systemd-backlight load backlight:intel_backlight" in read(env["LOG"]), "no curtain, nothing saved: systemd-backlight's own")
+    bl(env, "load", "leds:smc::kbd_backlight")
+    check("systemd-backlight load leds:smc::kbd_backlight" in read(env["LOG"]), "the keyboard's light: systemd-backlight's own")
+
+sys.exit(1 if fails else 0)
