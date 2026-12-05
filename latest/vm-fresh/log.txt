@@ -1,96 +1,31 @@
-17:29:47  Downloading the Debian 13 image
-17:29:54  Starting the virtual machine
-17:30:15  ssh ready after 21s
-17:30:15  PASS Debian 13 machine up
-17:30:15  Installing the Haint Blue package with the setup script
-17:31:35  PASS Haint Blue 1.58 package installed
-17:31:36  PASS Broadcom Wi-Fi driver installed (kept) and built, on a Mac with a Broadcom chip
-17:31:36  PASS Without a Broadcom chip, no Broadcom driver (this test machine)
-17:31:36  Handing the VM's network to NetworkManager, as on a laptop
-17:31:36  Rebooting; filming startup
-17:32:56  PASS Startup stays on paper after the boot screen (no dark moment caught)
-17:32:57  ssh ready after 1s
-17:34:27  Answering the first-start question
-17:34:28  PASS First start asks which app to open (panel showing)
-17:34:28  PASS Chose Docs for power-on
-17:35:41  PASS Paper look on the sign-in page (0 red pixels)
-17:35:41  Checking the running machine
-17:35:42  PASS Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.58)
-17:35:43  PASS Haint Blue's wlroots installed, and apt keeps it (0.18.2-3+carrel1.58)
-17:35:43  PASS Sway starts with the boot screen's picture
-17:35:43  PASS Sway's startup cover is there to lift
-17:35:43  PASS carrel boot-report shows the startup's steps
-17:35:44  PASS carrel boot-report --record marks the next start to record
-17:35:44  PASS Warm tint arrives as the startup logo lifts
-17:35:45  PASS Sway lifts the logo with the colour change ('startup_cover off gamma')
-17:35:46  PASS Startup progress pictures go on the logo ('startup_cover layer')
-17:35:47  PASS Startup progress pictures go with the logo
-17:35:55  PASS A notice floats on top without taking the keyboard
-17:35:55  PASS No text plugin for the boot screen (system or startup image)
-17:35:56  PASS The boot screen is in the startup image (Plymouth, its drawing plugin, Haint Blue's theme)
-17:35:56    (plymouth-start ran in the running system as well)
-17:35:56  PASS Screen brightness through the graphics driver (acpi_backlight=native)
-17:35:56  PASS Maintenance has the same brightness control
-17:35:56  PASS No text-console screen layer on a normal start (the driver's first picture is the boot screen's)
-17:35:57  PASS Maintenance keeps its text console layer
-17:35:57  PASS Screen brightness comes back in a fade (carrel-backlight)
-17:35:57  PASS Top bar visible on screen
-17:35:57  PASS Quill at the top left of the bar
-17:35:57  PASS Trackpad settings saved from the panel
-17:35:57  PASS greetd running
-17:35:58  PASS carrel-panel running
-17:35:58  PASS NetworkManager running
-17:35:58  PASS No failed services
-17:35:58  PASS Startup finished
-17:35:58  PASS Haint Blue screen (sway) running as writer
-17:35:58  PASS Docs (Chromium app window) running
-17:35:59  PASS Docs window on screen
-17:35:59  PASS Top bar showing
-17:36:03  PASS Top bar: app icons (Docs bright), Wi-Fi and the time
-17:36:03  PASS Paper-mode add-on installed in the browser
-17:36:03  PASS No sway error bar
-17:36:03  PASS Panel answers on 127.0.0.1:8099
-17:36:03  PASS Paper-mode add-on served
-17:36:04  PASS Paper look and focus mode on from the start
-17:36:04  PASS Browser lock in place
-17:36:04  PASS Internet pictures blocked
-17:36:04  PASS Boot screen set up
-17:36:04  PASS Maintenance entry in boot menu
-17:36:04  PASS Boot menu: 'Start Haint Blue' (no Debian entries)
-17:36:05  PASS Power-on screens set up (1440x900)
-17:36:05  PASS Silent start: black power-on screen and hand-off to Linux, one second for Esc
-17:36:05  PASS Dark text console (light on the panel's grey)
-17:36:05  PASS Kernel updates held
-17:36:06  PASS writer has no admin rights
-17:36:06  PASS carrel version reports 1.58
-17:36:11  Checking the screen going down
-17:36:18  PASS Shutting down: the logo page back over the screen, untinted
-17:36:18  PASS Shutting down: the warm tint stays off
-17:36:23  PASS Startup progress on the logo: the bar, the ghost and the step's line
-17:36:30  Checking the sound
-17:36:30  sound: {"card": "Intel", "level": 7, "muted": false, "changed": 0}
-17:36:30  PASS A sound card and its volume ({"card": "Intel", "level": 7, "muted": false, "changed": 0})
-17:36:32  PASS Volume up key: two steps (6 to 8 of 16)
-17:36:36  PASS The top bar shows the volume for a moment (298 then 181 bright pixels)
-17:36:39  PASS Mute key: sound off, and the speaker with a slash stays in the bar
-17:36:44  PASS The start sound plays
-17:36:48  PASS The sounds reach the speakers (573440 to 1605632 bytes recorded)
-17:36:48  PASS Sounds off in the panel: none play
-17:36:49  Checking the backlight curtain
-17:36:49  PASS The backlight curtain is in the startup image (its script and its program)
-17:36:49  PASS The curtain left QEMU's screen alone (not Intel graphics: nothing to do)
-17:36:50  PASS Sway says when the startup screen is on the panel (the curtain's cue: sway)
-17:36:50  PASS Browser can use Bluetooth (phone passkeys)
-17:36:50  PASS Google's passkey pages allowed
-17:36:50  Switching to Word
-17:38:07  PASS Cmd+Tab's switch opens Word on its own screen
-17:38:07  PASS Word's screen is showing
-17:38:07  PASS Docs still open behind it
-17:38:08  PASS Word runs in its own browser profile
-17:38:08  PASS Look add-on 1.7 installed for Word
-17:38:08  Blocked on the way to Word's sign-in: 
-17:38:24  PASS Blocked-sites log records refused pages
-17:38:24  PASS Cmd+Tab bound to the app switcher
-17:38:25  PASS Bing image search blocked
-17:38:29  Opening Writer
-17:38:29  PASS Writer is one of the apps (local)
+17:41:20  Downloading the Debian 13 image
+17:41:26  Starting the virtual machine
+17:41:42  ssh ready after 16s
+17:41:42  PASS Debian 13 machine up
+17:41:42  Installing the Haint Blue package with the setup script
+17:43:16  FAIL Package install failed (see install-package.log)
+    | Setting up libshout3:amd64 (2.4.6-1+b3) ...
+    | Setting up gir1.2-soup-3.0:amd64 (3.6.5-3) ...
+    | Setting up libreoffice-base-core (4:26.8.3.1-0+deb13u1) ...
+    | Setting up chromium (156.0.8078.129-1~deb13u1) ...
+    | update-alternatives: using /usr/bin/chromium to provide /usr/bin/x-www-browser (x-www-browser) in auto mode
+    | update-alternatives: using /usr/bin/chromium to provide /usr/bin/gnome-www-browser (gnome-www-browser) in auto mode
+    | Setting up libreoffice-gtk3 (4:26.8.3.1-0+deb13u1) ...
+    | Setting up libreoffice-writer (4:26.8.3.1-0+deb13u1) ...
+    | Setting up gstreamer1.0-plugins-good:amd64 (1.26.2-1+deb13u2) ...
+    | Setting up gir1.2-gtk-3.0:amd64 (3.24.49-3) ...
+    | Setting up libwebkit2gtk-4.1-0:amd64 (2.54.3-1~deb13u1) ...
+    | Setting up gir1.2-webkit2-4.1:amd64 (2.54.3-1~deb13u1) ...
+    | Setting up carrel (1.59) ...
+    | Created symlink '/etc/systemd/system/default.target' → '/usr/lib/systemd/system/graphical.target'.
+    | dpkg: error processing package carrel (--configure):
+    |  installed carrel package post-installation script subprocess returned error exit status 1
+    | Processing triggers for dictionaries-common (1.30.10) ...
+    | Processing triggers for libc-bin (2.41-12+deb13u5) ...
+    | Processing triggers for initramfs-tools (0.148.4) ...
+    | update-initramfs: Generating /boot/initrd.img-6.12.118+deb13-amd64
+    | W: plymouth: The plugin label-pango.so is missing, the selected theme might not work as expected.
+    | W: plymouth: You might want to install the plymouth-themes package to fix this.
+    | Errors were encountered while processing:
+    |  carrel
+    | E: Sub-process /usr/bin/dpkg returned an error code (1)

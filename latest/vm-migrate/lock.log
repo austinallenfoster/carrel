@@ -22,20 +22,3 @@ done
 
 [1m==> 2/3  'keeper' login password[0m
 New password: 
-Retype new password: 
-passwd: password updated successfully
-  [32m✓[0m Admin password changed
-
-[1m==> 3/3  Final checks[0m
-  [32m✓[0m Direct root login disabled
-  [32m✓[0m 'writer' can't log in with a password (auto-login only)
-  [32m✓[0m 'writer' has no admin rights
-
-  Locked. Last step, keyholder: make sure the Mac's FIRMWARE password is set
-  (see the guide). Without it, someone could boot from a USB stick.
-
-  To get back in later: reboot, choose "Carrel maintenance (keyholder only)",
-  enter user "keyholder" + the boot password, then log in as 'keeper'.
-
-  Reboot now:  sudo reboot
-

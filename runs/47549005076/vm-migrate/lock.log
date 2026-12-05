@@ -1,0 +1,24 @@
+
+  ==================================================================
+   KEYHOLDER ONLY from here. The writer should look away.
+
+   You'll set two passwords (they can be the same if you like):
+     1. Boot password: unlocks the maintenance entry at startup.
+     2. Login password for 'keeper', the admin account.
+   Save both in your password manager.
+  ==================================================================
+
+Keyholder ready? Type YES to continue: YES
+
+[1m==> 1/3  Boot password (GRUB)[0m
+  New boot password: 
+  Again: 
+Generating grub configuration file ...
+Found linux image: /boot/vmlinuz-6.12.118+deb13-amd64
+Found initrd image: /boot/initrd.img-6.12.118+deb13-amd64
+Adding boot menu entry for UEFI Firmware Settings ...
+done
+  [32m✓[0m Boot menu locked (normal boot needs no password)
+
+[1m==> 2/3  'keeper' login password[0m
+New password: 
