@@ -490,7 +490,14 @@ check_curtain() {
   local n line
   n=$(vm "sudo lsinitramfs /boot/initrd.img-\$(uname -r) | grep -c carrel-curtain" 2>/dev/null)
   if [[ $n == 2 ]]; then pass "The backlight curtain is in the startup image (its script and its program)"
-  else flunk "The backlight curtain isn't in the startup image ($n of 2 files)"; fi
+  else
+    flunk "The backlight curtain isn't in the startup image ($n of 2 files)"
+    { echo "== in the startup image:"; vm "sudo lsinitramfs /boot/initrd.img-\$(uname -r) | grep -E 'carrel|init-top|ORDER'"
+      echo "== /boot:"; vm "ls -l /boot; cat /var/lib/carrel/boot-screen.sum"
+      echo "== rebuilt now:"; vm "sudo update-initramfs -u -k \$(uname -r) -v 2>&1 | grep -iE 'curtain|carrel|E:|W:|fail'"
+      echo "== after:"; vm "sudo lsinitramfs /boot/initrd.img-\$(uname -r) | grep -E 'carrel'"; } > "$OUT/curtain-initramfs.txt" 2>&1
+    sed 's/^/    | /' "$OUT/curtain-initramfs.txt" | head -40
+  fi
   line=$(vm "sudo journalctl -k -b --no-pager -o cat | grep -m1 carrel-curtain:" 2>/dev/null)
   if [[ $line == *"not Intel graphics"* ]] && ! vm "test -e /run/carrel-curtain" 2>/dev/null; then
     pass "The curtain left QEMU's screen alone ($line)"
