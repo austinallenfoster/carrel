@@ -126,8 +126,10 @@ static int open_regs(struct regs *r, int writable, char *why, size_t n)
     r->cpu_ctl = rd(r, BLC_PWM_CPU_CTL);
     r->pch_ctl1 = rd(r, BLC_PWM_PCH_CTL1);
     r->pch_ctl2 = rd(r, BLC_PWM_PCH_CTL2);
-    /* As i915 decides: the CPU's register while its PWM is on and the PCH isn't overriding it. */
-    r->cpu_mode = (r->cpu_ctl2 & BLM_PWM_ENABLE) && !(r->pch_ctl1 & BLM_PCH_OVERRIDE_ENABLE);
+    /* As i915 decides (lpt_setup_backlight): the CPU's register while both PWMs are on and the
+     * PCH isn't overriding the CPU's. (Sandy/Ivy Bridge: both on, no override bit: the CPU's.) */
+    r->cpu_mode = (r->pch_ctl1 & BLM_PCH_PWM_ENABLE) && (r->cpu_ctl2 & BLM_PWM_ENABLE) &&
+                  !(r->pch_ctl1 & BLM_PCH_OVERRIDE_ENABLE);
     r->reg = r->cpu_mode ? BLC_PWM_CPU_CTL : BLC_PWM_PCH_CTL2;
     r->duty = rd(r, r->reg) & DUTY_MASK;
     r->max = r->pch_ctl2 >> 16;   /* the PWM's period: the brightest */

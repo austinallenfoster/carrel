@@ -7,9 +7,10 @@ Description=Haint Blue: the screen lit, if the startup's backlight curtain is st
 ConditionPathExists=/run/carrel-curtain
 
 [Service]
-Type=oneshot
-ExecStart=/bin/sleep 20
-ExecStart=/usr/lib/carrel/bin/carrel-backlight check
+# Not oneshot: a target waits for the oneshot units it wants, and the wait held
+# multi-user.target back twenty seconds at every start.
+Type=exec
+ExecStart=/bin/sh -c 'sleep 20; exec /usr/lib/carrel/bin/carrel-backlight check'
 
 [Install]
 WantedBy=multi-user.target

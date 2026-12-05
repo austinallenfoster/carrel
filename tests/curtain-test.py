@@ -77,6 +77,11 @@ with tempfile.TemporaryDirectory() as tmp:
     check(reg(m, CPU_CTL) == 0 and reg(m, PCH_CTL2) == 0x0AD9_0000, "CPU mode: the duty in BLC_PWM_CPU_CTL to 0, the PCH's untouched")
     check("mode=cpu\nduty=1024" in note(m), "CPU mode noted")
 
+    # The CPU's PWM on but the PCH's off: i915 reads the PCH's register, so that's the one.
+    m = machine({**cpu, PCH_CTL1: 0x00000000, PCH_CTL2: 0x0AD9_0500})
+    run(m)
+    check(reg(m, PCH_CTL2) == 0x0AD9_0000 and reg(m, CPU_CTL) == 0x400, "the PCH's PWM off: PCH mode, as i915 decides")
+
     # Left alone.
     for label, kw, regs in (("a maintenance start (no splash)", {"cmdline": "BOOT_IMAGE=/vmlinuz ro single"}, pch),
                             ("not Intel graphics (QEMU's)", {"vendor": "0x1af4"}, pch),
