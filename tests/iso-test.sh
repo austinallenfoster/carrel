@@ -200,15 +200,17 @@ boot firstboot
 # The startup screen: paper with the logo, after the black power-on screen (silent start).
 paper_at() { [[ $(convert "$WORK/peek.ppm" -crop 1x1+"$1"+"$2" -depth 8 txt:- 2>/dev/null | grep -o '#[0-9A-F]\{6\}' | head -n 1) == "#F6F4EF" ]]; }
 peek() { rm -f "$WORK/peek.ppm"; mon "screendump $WORK/peek.ppm"; sleep 0.3; [[ -s $WORK/peek.ppm ]]; }
-paper_shots=0
-for i in $(seq -w 1 24); do
-  sleep 1
+# Looked at about every 0.4 seconds for 24 seconds (every third look kept as 5-boot-NN.png):
+# the logo is up for one to three seconds before the first start's welcome, in this VM.
+paper_shots=0 looks=0
+for i in $(seq 1 60); do
+  sleep 0.1
   peek || continue
-  convert "$WORK/peek.ppm" "$OUT/5-boot-$i.png" 2>/dev/null
+  looks=$((looks + 1))
+  (( i % 3 == 0 )) && convert "$WORK/peek.ppm" "$OUT/5-boot-$(printf %02d $((i / 3))).png" 2>/dev/null
   paper_at 4 4 && paper_shots=$((paper_shots + 1))
 done
-# (Two or more: it's up for two to three seconds, looked at every 1.3 or so.)
-if (( paper_shots >= 2 )); then pass "Haint Blue's startup screen (paper with the logo) ($paper_shots of 24 early screenshots)"; else flunk "No paper power-on screen (see 5-boot-*.png)"; fi
+if (( paper_shots >= 2 )); then pass "Haint Blue's startup screen (paper with the logo) ($paper_shots of $looks early looks)"; else flunk "No paper power-on screen ($paper_shots of $looks looks; see 5-boot-*.png)"; fi
 sleep 70; shot "5-first-start"
 sleep 80; shot "6-first-start-later"
 sleep 150                                   # the system log reaches the disk every 5 minutes
