@@ -1337,10 +1337,15 @@ def open_maintenance(password):
     env = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "XDG_RUNTIME_DIR": run, "WAYLAND_DISPLAY": display,
            "HOME": "/root", "LANG": os.environ.get("LANG", "C.UTF-8")}
     try:
-        # In a scope of its own, so it isn't the panel's: an update restarts the panel, and the
-        # terminal (with the update still printing in it) has to stay open.
-        subprocess.Popen(["systemd-run", "--scope", "--quiet", "--collect",
+        # A service of its own, started by systemd: not the panel's process, so an update (which
+        # restarts the panel) leaves the terminal open; and not in the panel's sandbox (its own
+        # /tmp and /var/tmp, deleted when it restarts, and /home read-only), so the system's
+        # tools work there. (1.45 to 1.50 ran it in a scope, in the panel's sandbox: an update
+        # restarted the panel, and update-initramfs then had no /var/tmp.)
+        setenv = [f"--setenv={k}={v}" for k, v in env.items()]
+        subprocess.Popen(["systemd-run", "--quiet", "--collect", "--service-type=exec",
                           f"--unit=carrel-maintenance-{int(time.time() * 1000)}",
+                          "--description=Haint Blue maintenance terminal", *setenv,
                           "foot", "--app-id=io.carrel.maintenance", "--title=Haint Blue maintenance",
                           "-o", "colors.background=1f1e1b", "-o", "colors.foreground=ece8df",
                           "-o", "main.pad=14x12", "--", "runuser", "-l", admin],

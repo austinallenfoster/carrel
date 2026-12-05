@@ -15,7 +15,7 @@
 # =============================================================================
 set -euo pipefail
 
-CARREL_VERSION="1.50"
+CARREL_VERSION="1.51"
 RELEASES="https://github.com/austinallenfoster/haint-blue/releases/download"
 DEB_NAME="carrel_${CARREL_VERSION}_all.deb"
 CACHE=/var/cache/carrel
@@ -84,6 +84,10 @@ cmd_install() {
   [[ ${ID:-} == debian ]] || die "Haint Blue expects Debian (found: ${ID:-unknown})."
   local codename=${VERSION_CODENAME:-trixie}
   [[ $codename == trixie ]] || warn "Written for Debian 13 (trixie); you have '$codename'. Continuing anyway."
+  # Temporary files (the startup image is built in one) on the disk, in a folder of Haint
+  # Blue's: /tmp and /var/tmp can be a sandbox's that goes away mid-install (up to 1.50 the
+  # panel's maintenance terminal ran in the panel's, which an update restarts).
+  mkdir -p "$CACHE/tmp" && export TMPDIR=$CACHE/tmp
   if [[ -z $CARREL_OFFLINE_REPO ]]; then
     getent hosts deb.debian.org >/dev/null || die "No internet. Plug in the USB Ethernet adapter (or tether a phone), or join Wi-Fi with: sudo nmtui"
   else

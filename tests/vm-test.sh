@@ -139,6 +139,13 @@ check_maintenance_terminal() {
   if grep -q '"ok": true' "$OUT/maintenance-terminal.json" && writer_sway "-t get_tree" 2>/dev/null | grep -q '"app_id": "io.carrel.maintenance"' \
      && vm "pgrep -u keeper -x bash >/dev/null"; then
     pass "Maintenance terminal opens from the panel, signed in as keeper"; else flunk "No maintenance terminal (maintenance-terminal.json, .png)"; fi
+  # Outside the panel's sandbox (its own /tmp and /var/tmp, gone when it restarts): the same
+  # files as everything else, so an update's tools work in it.
+  local fpid
+  fpid=$(vm "pgrep -n -x foot" 2>/dev/null)
+  if [[ -n $fpid ]] && vm "sudo test \"\$(sudo readlink /proc/$fpid/ns/mnt)\" = \"\$(sudo readlink /proc/1/ns/mnt)\"" 2>/dev/null; then
+    pass "The maintenance terminal sees the system's own /tmp and /var/tmp (not the panel's sandbox)"
+  else flunk "The maintenance terminal runs in the panel's sandbox (foot $fpid)"; fi
   # An update restarts the panel: the terminal (with the update in it) stays open.
   vm "sudo systemctl restart carrel-panel" >/dev/null 2>&1; sleep 3
   if writer_sway "-t get_tree" 2>/dev/null | grep -q '"app_id": "io.carrel.maintenance"'; then
