@@ -1,4 +1,4 @@
-## VM test: migrate (2026-12-05 06:09Z, package carrel_1.50_all.deb)
+## VM test: migrate (2026-12-05 06:53Z, package carrel_1.50_all.deb)
 
 - ✅ Debian 13 machine up
 - ✅ Haint Blue 1.4 installed
@@ -63,10 +63,10 @@
 - ✅ Startup progress on the logo: the bar, the ghost and the step's line
 - ✅ A sound card and its volume ({"card": "Intel", "level": 7, "muted": false, "changed": 0})
 - ✅ Volume up key: two steps (6 to 8 of 16)
-- ✅ The top bar shows the volume for a moment (276 then 159 bright pixels)
+- ✅ The top bar shows the volume for a moment (281 then 164 bright pixels)
 - ✅ Mute key: sound off, and the speaker with a slash stays in the bar
 - ✅ The start sound plays
-- ✅ The sounds reach the speakers (569344 to 1601536 bytes recorded)
+- ✅ The sounds reach the speakers (573440 to 1605632 bytes recorded)
 - ✅ Sounds off in the panel: none play
 - ✅ The backlight curtain is in the startup image (its script and its program)
 - ✅ The curtain left QEMU's screen alone (not Intel graphics: nothing to do)

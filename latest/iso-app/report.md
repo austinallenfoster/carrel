@@ -1,4 +1,4 @@
-## Installer image test: app (2026-12-05 06:23Z, carrel-os-1.50.iso)
+## Installer image test: app (2026-12-05 07:07Z, carrel-os-1.50.iso)
 
 - ✅ Install screen up from the installer's first moments
 - ✅ Haint Blue's install screen came up (the erase question on paper)
@@ -17,7 +17,7 @@
 - ✅ Package folders cleaned up
 - ✅ Keyholder account 'keeper' set up
 - ✅ Open-source notices on the machine
-- ✅ Haint Blue's startup screen (paper with the logo) (3 of 24 early screenshots)
+- ✅ Haint Blue's startup screen (paper with the logo) (12 of 60 early looks)
 - ✅ Installer partition removed on first start
 - ✅ Haint Blue's partition grew to the end of the disk
 - ✅ Haint Blue's screen came up on first start

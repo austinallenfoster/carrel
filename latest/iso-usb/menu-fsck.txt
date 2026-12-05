@@ -1,21 +1,19 @@
 e2fsck 1.47.0 (5-Feb-2023)
 /dev/loop0: recovering journal
-Clearing orphaned inode 1055953 (uid=1001, gid=1001, mode=0100600, size=4194304)
-Clearing orphaned inode 1055952 (uid=1001, gid=1001, mode=040700, size=4096)
 Pass 1: Checking inodes, blocks, and sizes
 Pass 2: Checking directory structure
 Pass 3: Checking directory connectivity
 Pass 4: Checking reference counts
 Pass 5: Checking group summary information
-Free blocks count wrong (4392483, counted=4384526).
+Free blocks count wrong (4391460, counted=4386235).
 Fix? yes
 
-Free inodes count wrong (1217213, counted=1216642).
+Free inodes count wrong (1217211, counted=1216926).
 Fix? yes
 
-Orphan file (inode 12) block 13 is not clean.
+Feature orphan_present is set but orphan file is clean.
 Clear? yes
 
 
 /dev/loop0: ***** FILE SYSTEM WAS MODIFIED *****
-/dev/loop0: 61310/1277952 files (0.1% non-contiguous), 726770/5111296 blocks
+/dev/loop0: 61026/1277952 files (0.1% non-contiguous), 725061/5111296 blocks
