@@ -20,7 +20,8 @@ Description: A startup picture from the very first frame, optionally covering st
  startup progress: a bar, the ghost at its tip, a line of text); they go when it lifts.
  .
  SWAY_STARTUP_SHOWN=<file> is written ("sway") once the startup picture's first frame is on
- the screen (the output's first presented frame after it was placed): Haint Blue keeps the
+ the screen (the output's first presented frame after it was placed, or its first request for
+ the next frame, which comes once that one is flipped on): Haint Blue keeps the
  backlight off until then (what the firmware left is on screen till that frame), and lights it
  as the file appears.
 Author: Haint Blue <https://github.com/austinallenfoster/haint-blue>
@@ -66,7 +67,7 @@ index c2c12ee..089b431 100644
  	{ "swap", cmd_swap },
  	{ "title_format", cmd_title_format },
 diff --git a/sway/config/output.c b/sway/config/output.c
-index 9fb3a12..bf1ab9d 100644
+index 9fb3a12..8465027 100644
 --- a/sway/config/output.c
 +++ b/sway/config/output.c
 @@ -1,17 +1,23 @@
@@ -93,7 +94,7 @@ index 9fb3a12..bf1ab9d 100644
  #include "sway/config.h"
  #include "sway/desktop/transaction.h"
  #include "sway/input/cursor.h"
-@@ -860,6 +866,445 @@ static void sort_output_configs_by_priority(
+@@ -860,6 +866,465 @@ static void sort_output_configs_by_priority(
  	qsort(configs, configs_len, sizeof(*configs), compare_matched_output_config_priority);
  }
  
@@ -452,22 +453,20 @@ index 9fb3a12..bf1ab9d 100644
 + * graphics memory, after the graphics driver's takeover), and lights it as this appears.
 + */
 +static struct wl_listener startup_shown_present;
++static struct wl_listener startup_shown_frame;
 +static struct wl_listener startup_shown_destroy;
 +static bool startup_shown_waiting = false;
 +
 +static void startup_shown_stop(void) {
 +	if (startup_shown_waiting) {
 +		wl_list_remove(&startup_shown_present.link);
++		wl_list_remove(&startup_shown_frame.link);
 +		wl_list_remove(&startup_shown_destroy.link);
 +		startup_shown_waiting = false;
 +	}
 +}
 +
-+static void handle_startup_shown_present(struct wl_listener *listener, void *data) {
-+	struct wlr_output_event_present *event = data;
-+	if (!event->presented) {
-+		return;
-+	}
++static void startup_shown(const char *how) {
 +	startup_shown_stop();
 +	const char *path = getenv("SWAY_STARTUP_SHOWN");
 +	FILE *f = path && *path ? fopen(path, "w") : NULL;
@@ -475,7 +474,23 @@ index 9fb3a12..bf1ab9d 100644
 +		fputs("sway\n", f);   // who gave the cue (Haint Blue's start can give a fallback one)
 +		fclose(f);
 +	}
-+	sway_log(SWAY_INFO, "Startup picture on screen%s%s", f ? ": " : "", f ? path : "");
++	sway_log(SWAY_INFO, "Startup picture on screen (%s)%s%s", how, f ? ": " : "", f ? path : "");
++}
++
++static void handle_startup_shown_present(struct wl_listener *listener, void *data) {
++	struct wlr_output_event_present *event = data;
++	if (event->presented) {
++		startup_shown("presented");
++	} else {
++		sway_log(SWAY_DEBUG, "Startup picture: a frame not presented");
++	}
++}
++
++// The output asks for its next frame once the last one has been flipped onto the screen (its
++// first one, the commit's, as nothing else is pending then): a second word for the same moment,
++// for a backend that doesn't report presentation.
++static void handle_startup_shown_frame(struct wl_listener *listener, void *data) {
++	startup_shown("flipped");
 +}
 +
 +static void handle_startup_shown_destroy(struct wl_listener *listener, void *data) {
@@ -485,13 +500,19 @@ index 9fb3a12..bf1ab9d 100644
 +static void startup_shown_watch(struct sway_output *output) {
 +	const char *path = getenv("SWAY_STARTUP_SHOWN");
 +	if (startup_shown_waiting || !path || !*path) {
++		sway_log(SWAY_DEBUG, "Startup picture: no cue to give (%s)", startup_shown_waiting ?
++			"waiting already" : "no SWAY_STARTUP_SHOWN");
 +		return;
 +	}
 +	startup_shown_present.notify = handle_startup_shown_present;
 +	wl_signal_add(&output->wlr_output->events.present, &startup_shown_present);
++	startup_shown_frame.notify = handle_startup_shown_frame;
++	wl_signal_add(&output->wlr_output->events.frame, &startup_shown_frame);
 +	startup_shown_destroy.notify = handle_startup_shown_destroy;
 +	wl_signal_add(&output->wlr_output->events.destroy, &startup_shown_destroy);
 +	startup_shown_waiting = true;
++	sway_log(SWAY_INFO, "Startup picture: its first frame on %s will be the cue (%s)",
++		output->wlr_output->name, path);
 +}
 +
 +// Places the startup picture over the screen the output is about to show (its first one
@@ -539,7 +560,7 @@ index 9fb3a12..bf1ab9d 100644
  static bool apply_resolved_output_configs(struct matched_output_config *configs,
  		size_t configs_len, bool test_only, bool degrade_to_off) {
  	struct wlr_backend_output_state *states = calloc(configs_len, sizeof(*states));
-@@ -907,6 +1352,8 @@ static bool apply_resolved_output_configs(struct matched_output_config *configs,
+@@ -907,6 +1372,8 @@ static bool apply_resolved_output_configs(struct matched_output_config *configs,
  		struct matched_output_config *cfg = &configs[idx];
  		struct wlr_backend_output_state *backend_state = &states[idx];
  

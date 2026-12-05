@@ -520,7 +520,13 @@ check_curtain() {
   local cue; cue=$(vm "cat /run/user/$uid/carrel-startup-shown" 2>/dev/null)
   if [[ $cue == sway ]] && vm "test -e /run/user/$uid/carrel-start-ran" 2>/dev/null; then
     pass "Sway says when the startup screen is on the panel (the curtain's cue: $cue)"
-  else flunk "No word from sway that the startup screen is on the panel ('$cue')"; fi
+  else
+    flunk "No word from sway that the startup screen is on the panel ('$cue')"
+    { echo "== sway's environment:"; vm "sudo cat /proc/\$(pgrep -n -x sway)/environ | tr '\\0' '\\n' | grep -E '^SWAY_|^XDG_RUNTIME'"
+      echo "== sway's word:"; vm "sudo journalctl -b --no-pager -o cat | grep -iE 'startup (picture|background|cover)' | head -n 12"
+      echo "== the files:"; vm "ls -la /run/user/$uid/ | grep -E 'carrel-(startup|start-ran)'"; } > "$OUT/curtain-cue.txt" 2>&1
+    sed 's/^/    | /' "$OUT/curtain-cue.txt"
+  fi
 }
 
 check_running() {
