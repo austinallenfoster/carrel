@@ -1,0 +1,93 @@
+14:14:58  Downloading the Debian 13 image
+14:15:06  Starting the virtual machine
+14:15:27  ssh ready after 21s
+14:15:27  PASS Debian 13 machine up
+14:15:27  Installing Haint Blue 1.4 (script version)
+14:16:42  PASS Haint Blue 1.4 installed
+14:16:50  Old-install stand-in: plymouth-themes and plymouth-label installed
+14:16:50  Rebooting; filming startup
+14:18:10  PASS Startup stays on paper after the boot screen (no dark moment caught)
+14:18:11  ssh ready after 1s
+14:19:42  PASS 1.4 running before the update
+14:19:42  Locking (keyholder passwords)
+14:20:47  PASS Keyholder lock set
+14:20:47  Installing the Haint Blue package with the setup script
+14:21:43  PASS Haint Blue 1.54 package installed
+14:21:43  PASS Broadcom's driver (installed everywhere by 1.4) removed: no Broadcom chip here
+14:21:43  Handing the VM's network to NetworkManager, as on a laptop
+14:21:44  Rebooting; filming startup
+14:23:04  PASS Startup stays on paper after the boot screen (no dark moment caught)
+14:23:04  ssh ready after 0s
+14:24:34  Answering the first-start question
+14:24:35  PASS First start asks which app to open (panel showing)
+14:24:35  PASS Chose Docs for power-on
+14:25:48  PASS Paper look on the sign-in page (0 red pixels)
+14:25:48  Checking the running machine
+14:25:49  PASS Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.54)
+14:25:50  PASS Haint Blue's wlroots installed, and apt keeps it (0.18.2-3+carrel1.54)
+14:25:50  PASS Sway starts with the boot screen's picture
+14:25:50  PASS Sway's startup cover is there to lift
+14:25:51  PASS carrel boot-report shows the startup's steps
+14:25:51  PASS carrel boot-report --record marks the next start to record
+14:25:51  PASS Warm tint arrives as the startup logo lifts
+14:25:52  PASS Sway lifts the logo with the colour change ('startup_cover off gamma')
+14:25:53  PASS Startup progress pictures go on the logo ('startup_cover layer')
+14:25:54  PASS Startup progress pictures go with the logo
+14:26:02  PASS A notice floats on top without taking the keyboard
+14:26:02  PASS No text plugin for the boot screen (system or startup image)
+14:26:03  PASS The boot screen is in the startup image (Plymouth, its drawing plugin, Haint Blue's theme)
+14:26:03    (plymouth-start ran in the running system as well)
+14:26:03  PASS Screen brightness through the graphics driver (acpi_backlight=native)
+14:26:03  PASS Maintenance has the same brightness control
+14:26:03  PASS No text-console screen layer on a normal start (the driver's first picture is the boot screen's)
+14:26:04  PASS Maintenance keeps its text console layer
+14:26:04  PASS Screen brightness comes back in a fade (carrel-backlight)
+14:26:04  PASS Top bar visible on screen
+14:26:04  PASS Quill at the top left of the bar
+14:26:04  PASS Trackpad settings saved from the panel
+14:26:04  PASS greetd running
+14:26:05  PASS carrel-panel running
+14:26:05  PASS NetworkManager running
+14:26:05  PASS No failed services
+14:26:05  PASS Startup finished
+14:26:05  PASS Haint Blue screen (sway) running as writer
+14:26:06  PASS Docs (Chromium app window) running
+14:26:06  PASS Docs window on screen
+14:26:06  PASS Top bar showing
+14:26:10  PASS Top bar: app icons (Docs bright), Wi-Fi and the time
+14:26:10  PASS Paper-mode add-on installed in the browser
+14:26:10  PASS No sway error bar
+14:26:10  PASS Panel answers on 127.0.0.1:8099
+14:26:11  PASS Paper-mode add-on served
+14:26:11  PASS Paper look and focus mode on from the start
+14:26:11  PASS Browser lock in place
+14:26:11  PASS Internet pictures blocked
+14:26:11  PASS Boot screen set up
+14:26:11  PASS Maintenance entry in boot menu
+14:26:12  PASS Boot menu: 'Start Haint Blue' (no Debian entries)
+14:26:12  PASS Power-on screens set up (1440x900)
+14:26:12  PASS Silent start: black power-on screen and hand-off to Linux, one second for Esc
+14:26:12  PASS Dark text console (light on the panel's grey)
+14:26:12  PASS Kernel updates held
+14:26:13  PASS writer has no admin rights
+14:26:13  PASS carrel version reports 1.54
+14:26:18  Checking the screen going down
+14:26:25  PASS Shutting down: the logo page back over the screen, untinted
+14:26:25  PASS Shutting down: the warm tint stays off
+14:26:30  PASS Startup progress on the logo: the bar, the ghost and the step's line
+14:26:37  Checking the sound
+14:26:37  sound: {"card": "Intel", "level": 7, "muted": false, "changed": 0}
+14:26:37  PASS A sound card and its volume ({"card": "Intel", "level": 7, "muted": false, "changed": 0})
+14:26:39  PASS Volume up key: two steps (6 to 8 of 16)
+14:26:43  PASS The top bar shows the volume for a moment (296 then 179 bright pixels)
+14:26:46  PASS Mute key: sound off, and the speaker with a slash stays in the bar
+14:26:51  PASS The start sound plays
+14:26:55  PASS The sounds reach the speakers (573440 to 1605632 bytes recorded)
+14:26:56  PASS Sounds off in the panel: none play
+14:26:56  Checking the backlight curtain
+14:26:56  PASS The backlight curtain is in the startup image (its script and its program)
+14:26:56  PASS The curtain left QEMU's screen alone (not Intel graphics: nothing to do)
+14:26:57  FAIL No word from sway that the startup screen is on the panel
+14:26:57  PASS Browser can use Bluetooth (phone passkeys)
+14:26:57  PASS Google's passkey pages allowed
+14:26:57  Switching to Word
