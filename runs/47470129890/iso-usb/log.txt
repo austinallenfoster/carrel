@@ -1,0 +1,3 @@
+02:59:44  Installing (usb), no network
+03:01:53  PASS Install screen up from the installer's first moments
+03:01:53  PASS Haint Blue's install screen came up (the erase question on paper)

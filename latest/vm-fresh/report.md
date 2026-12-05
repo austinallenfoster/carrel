@@ -1,15 +1,15 @@
-## VM test: fresh (2026-12-04 23:21Z, package carrel_1.46_all.deb)
+## VM test: fresh (2026-12-05 02:56Z, package carrel_1.47_all.deb)
 
 - ✅ Debian 13 machine up
-- ✅ Haint Blue 1.46 package installed
+- ✅ Haint Blue 1.47 package installed
 - ✅ Broadcom Wi-Fi driver installed (kept) and built, on a Mac with a Broadcom chip
 - ✅ Without a Broadcom chip, no Broadcom driver (this test machine)
 - ✅ Startup stays on paper after the boot screen (no dark moment caught)
 - ✅ First start asks which app to open (panel showing)
 - ✅ Chose Docs for power-on
 - ✅ Paper look on the sign-in page (0 red pixels)
-- ✅ Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.46)
-- ✅ Haint Blue's wlroots installed, and apt keeps it (0.18.2-3+carrel1.46)
+- ✅ Haint Blue's sway installed, and apt keeps it (1.10.1-2+carrel1.47)
+- ✅ Haint Blue's wlroots installed, and apt keeps it (0.18.2-3+carrel1.47)
 - ✅ Sway starts with the boot screen's picture
 - ✅ Sway's startup cover is there to lift
 - ✅ carrel boot-report shows the startup's steps
@@ -54,57 +54,16 @@
 - ✅ Dark text console (light on the panel's grey)
 - ✅ Kernel updates held
 - ✅ writer has no admin rights
-- ✅ carrel version reports 1.46
+- ✅ carrel version reports 1.47
 - ✅ Shutting down: the logo page back over the screen, untinted
 - ✅ Shutting down: the warm tint stays off
 - ✅ Startup progress on the logo: the bar, the ghost and the step's line
 - ✅ A sound card and its volume ({"card": "Intel", "level": 7, "muted": false, "changed": 0})
 - ✅ Volume up key: two steps (6 to 8 of 16)
-- ✅ The top bar shows the volume for a moment (301 then 184 bright pixels)
+- ✅ The top bar shows the volume for a moment (284 then 167 bright pixels)
 - ✅ Mute key: sound off, and the speaker with a slash stays in the bar
 - ✅ The start sound plays
-- ✅ The sounds reach the speakers (569344 to 1601536 bytes recorded)
+- ✅ The sounds reach the speakers (573440 to 1605632 bytes recorded)
 - ✅ Sounds off in the panel: none play
 - ✅ Browser can use Bluetooth (phone passkeys)
 - ✅ Google's passkey pages allowed
-- ✅ Cmd+Tab's switch opens Word on its own screen
-- ✅ Word's screen is showing
-- ✅ Docs still open behind it
-- ✅ Word runs in its own browser profile
-- ✅ Look add-on 1.7 installed for Word
-- ✅ Blocked-sites log records refused pages
-- ✅ Cmd+Tab bound to the app switcher
-- ✅ Bing image search blocked
-- ✅ Writer is one of the apps (local)
-- ✅ Writer opens on its own screen
-- ✅ No LibreOffice start screen
-- ✅ Writer runs without network (a network space of its own)
-- ✅ Writer's network space is empty
-- ✅ Only LibreOffice Writer installed (no Calc, Impress, Draw, Base, Math)
-- ✅ Writing folder with Backups
-- ✅ Writer set up for the paper look and focus mode
-- ✅ Macros and add-ons switched off for Writer
-- ✅ Panel finds the USB stick
-- ✅ Writer's documents copied to the USB stick (read back from the stick)
-- ✅ USB stick let go after the copy
-- ✅ Panel from the ghost opens at the left, under the bar
-- ✅ Panel from the wifi opens at the right, under the bar
-- ✅ Time zone set from the panel
-- ✅ Health check runs from the panel
-- ✅ Panel refuses an empty keyholder password
-- ✅ Keyholder lock set from the panel
-- ✅ Panel won't lock twice
-- ✅ Normal boot stays password-free after locking
-- ✅ Maintenance terminal refused with a wrong password
-- ✅ Maintenance terminal opens from the panel, signed in as keeper
-- ✅ The maintenance terminal stays open when the panel restarts (as in an update)
-- ✅ The boot menu's sign-in is keeper
-- ✅ Updates tab finds a newer Haint Blue
-- ✅ Update started with one click, no password ("locked": true)
-- ✅ Update ran from the panel and finished
-- ✅ --record puts the recording settings in the next start
-- ✅ After a recorded start the boot menu is back to normal
-- ✅ A recorded start shows what sway does with the screen
-- ✅ The graphics driver's notes stop by themselves
-
-**RESULT: PASSED**
