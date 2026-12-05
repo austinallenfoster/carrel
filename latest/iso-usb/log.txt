@@ -1,1 +1,105 @@
-17:44:57  Installing (usb), no network
+17:54:00  Installing (usb), no network
+17:56:10  PASS Install screen up from the installer's first moments
+17:56:10  PASS Haint Blue's install screen came up (the erase question on paper)
+17:58:13  WARN The installer's own screen showed through: 3a-after-e-14s
+17:58:13    carrel-screen: ready 1280x800, 32 bits per pixel, scale 1, virtio_gpudrmfb [1.2s]
+17:58:13    carrel-screen: drew again: something else had drawn over the screen [1.6s]
+17:58:13    carrel-screen: drew again: something else had drawn over the screen [2.0s]
+17:58:13    carrel-screen: drew again: something else had drawn over the screen [2.3s]
+17:58:13    carrel-screen: drew again: something else had drawn over the screen [11.9s]
+17:58:13    carrel-screen: drew again: something else had drawn over the screen [12.1s]
+18:00:14  FAIL Haint Blue's install failed; the end of its log:
+18:00:14    Setting up libwebkit2gtk-4.1-0:amd64 (2.52.6-1~deb13u1) ...
+18:00:14    Setting up gir1.2-webkit2-4.1:amd64 (2.52.6-1~deb13u1) ...
+18:00:14    Setting up carrel (1.60) ...
+18:00:14    Running in chroot, ignoring command 'daemon-reload'
+18:00:14    Created symlink '/etc/systemd/system/default.target' → '/usr/lib/systemd/system/graphical.target'.
+18:00:14    dpkg: error processing package carrel (--configure):
+18:00:14     installed carrel package post-installation script subprocess returned error exit status 1
+18:00:14    Processing triggers for libc-bin (2.41-12+deb13u5) ...
+18:00:14    Processing triggers for systemd (257.13-1~deb13u1) ...
+18:00:14    Processing triggers for libreoffice-common (4:25.2.3-2+deb13u9) ...
+18:00:14    Processing triggers for udev (257.13-1~deb13u1) ...
+18:00:14    Processing triggers for procps (2:4.0.4-9) ...
+18:00:14    Processing triggers for ca-certificates (20250419+deb13u1) ...
+18:00:14    Updating certificates in /etc/ssl/certs...
+18:00:14    0 added, 0 removed; done.
+18:00:14    Running hooks in /etc/ca-certificates/update.d...
+18:00:14    done.
+18:00:14    Processing triggers for dictionaries-common (1.30.10) ...
+18:00:14    Processing triggers for initramfs-tools (0.148.4) ...
+18:00:14    update-initramfs: Generating /boot/initrd.img-6.12.117+deb13-amd64
+18:00:14    W: plymouth: The plugin label-pango.so is missing, the selected theme might not work as expected.
+18:00:14    W: plymouth: You might want to install the plymouth-themes package to fix this.
+18:00:14    Errors were encountered while processing:
+18:00:14     carrel
+18:00:14    E: Sub-process /usr/bin/dpkg returned an error code (1)
+18:00:16  FAIL The install screen came off during the install: carrel: install screen off: Haint Blue's install failed
+carrel: cmdline: BOOT_IMAGE=/install.amd/vmlinuz auto=true priority=critical preseed/file=/cdrom/preseed.cfg carrel/mode=usb locale=en_US.UTF-8 keyboard-configuration/xkb-keymap=us netcfg/enable=false hostname=haintblue domain= quiet loglevel=1 vt.default_red=29,58,47,138,233,90,90,246,201,120,47,138,90,90,90,255 vt.default_grn=28,56,93,133,229,86,86,244,196,60,93,133,86,86,86,255 vt.default_blu=26,51,80,123,220,78,78,239,184,50,80,123,78,78,78,255 ---
+carrel: install screen on (from the start): 1280x800, 32 bits per pixel, scale 1, virtio_gpudrmfb [1.2s]
+carrel: Erase confirmed
+carrel: mode=usb cdrom=/dev/sdb1 (sdb) hd-media= ()
+carrel: mounts: rootfs /;tmpfs /run;proc /proc;sysfs /sys;devtmpfs /dev;devpts /dev/pts;/dev/sdb1 /cdrom;
+carrel: candidate /dev/sda: 20 GB QEMU HARDDISK
+carrel: installing on /dev/sda (of 1 candidates)
+carrel: installing Haint Blue into the new system
+carrel: Haint Blue install failed (see /var/log/carrel-install.log)
+carrel:   Setting up libwebkit2gtk-4.1-0:amd64 (2.52.6-1~deb13u1) ...
+carrel:   Setting up gir1.2-webkit2-4.1:amd64 (2.52.6-1~deb13u1) ...
+carrel:   Setting up carrel (1.60) ...
+carrel:   Running in chroot, ignoring command 'daemon-reload'
+carrel:   Created symlink '/etc/systemd/system/default.target' → '/usr/lib/systemd/system/graphical.target'.
+carrel:   dpkg: error processing package carrel (--configure):
+carrel:    installed carrel package post-installation script subprocess returned error exit status 1
+carrel:   Processing triggers for libc-bin (2.41-12+deb13u5) ...
+carrel:   Processing triggers for systemd (257.13-1~deb13u1) ...
+carrel:   Processing triggers for libreoffice-common (4:25.2.3-2+deb13u9) ...
+carrel:   Processing triggers for udev (257.13-1~deb13u1) ...
+carrel:   Processing triggers for procps (2:4.0.4-9) ...
+carrel:   Processing triggers for ca-certificates (20250419+deb13u1) ...
+carrel:   Updating certificates in /etc/ssl/certs...
+carrel:   0 added, 0 removed; done.
+carrel:   Running hooks in /etc/ca-certificates/update.d...
+carrel:   done.
+carrel:   Processing triggers for dictionaries-common (1.30.10) ...
+carrel:   Processing triggers for initramfs-tools (0.148.4) ...
+carrel:   update-initramfs: Generating /boot/initrd.img-6.12.117+deb13-amd64
+carrel:   W: plymouth: The plugin label-pango.so is missing, the selected theme might not work as expected.
+carrel:   W: plymouth: You might want to install the plymouth-themes package to fix this.
+carrel:   Errors were encountered while processing:
+carrel:    carrel
+carrel:   E: Sub-process /usr/bin/dpkg returned an error code (1)
+carrel: install screen off: Haint Blue's install failed
+label: gpt
+label-id: 56EEFAD8-8733-4328-9694-B4C7B9C3625E
+device: /home/runner/work/haint-blue/haint-blue/iso-work/usb/disk.raw
+unit: sectors
+first-lba: 34
+last-lba: 41943006
+sector-size: 512
+
+/home/runner/work/haint-blue/haint-blue/iso-work/usb/disk.raw1 : start=        2048, size=     1048576, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, uuid=464D6990-19F7-4DC7-819A-D37A9A982BC2
+/home/runner/work/haint-blue/haint-blue/iso-work/usb/disk.raw2 : start=     1050624, size=    40890368, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, uuid=5AC5B573-354E-492A-B89C-BA6F8DC352D4
+18:00:16  PASS macOS partitions gone
+18:00:16  PASS New layout: one EFI partition and Haint Blue's system partition
+18:00:38  FAIL Haint Blue not installed (see carrel-install.log)
+18:00:38  PASS Haint Blue's sway installed (1.10.1-2+carrel1.60)
+18:00:38  PASS Haint Blue's libwlroots-0.18 installed (0.18.2-3+carrel1.60)
+18:00:38  PASS No Broadcom driver without a Broadcom Wi-Fi chip
+18:00:38  FAIL Kernel updates not held
+18:00:38  PASS Debian's online sources set up for later updates
+18:00:38  PASS Package folders cleaned up
+18:00:38  PASS Keyholder account 'keeper' set up
+18:00:38  PASS Open-source notices on the machine
+18:00:38  First start
+18:01:06  PASS Haint Blue's startup screen (paper with the logo) (12 of 60 early looks)
+18:06:37  PASS Haint Blue's screen came up on first start
+18:06:37  PASS No Haint Blue service failed on first start
+18:06:37  Boot menu (Esc at power-on)
+18:06:37  Esc window set to five seconds for this test
+18:08:10  FAIL No boot menu after Esc on the black power-on screen (see 5-boot-*.png)
+18:08:12  A normal start, filmed
+18:08:12  Default app set: docs
+18:08:12  Film: the startup picture forced on (carrel.splash=force)
+18:08:12  Film: sway draws with its CPU renderer (this VM's software graphics show half-drawn frames)
+18:08:47  PASS Startup stays on the logo screen until the app (1194 frames filmed)

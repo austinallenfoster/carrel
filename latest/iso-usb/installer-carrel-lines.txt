@@ -1,0 +1,53 @@
+Dec  5 17:54:39 preseed: running preseed command preseed/early_command: sh /cdrom/carrel/confirm.sh
+Dec  5 17:54:40 carrel: cmdline: BOOT_IMAGE=/install.amd/vmlinuz auto=true priority=critical preseed/file=/cdrom/preseed.cfg carrel/mode=usb locale=en_US.UTF-8 keyboard-configuration/xkb-keymap=us netcfg/enable=false hostname=haintblue domain= quiet loglevel=1 vt.default_red=29,58,47,138,233,90,90,246,201,120,47,138,90,90,90,255 vt.default_grn=28,56,93,133,229,86,86,244,196,60,93,133,86,86,86,255 vt.default_blu=26,51,80,123,220,78,78,239,184,50,80,123,78,78,78,255 ---
+Dec  5 17:54:40 carrel: install screen on (from the start): 1280x800, 32 bits per pixel, scale 1, virtio_gpudrmfb [1.2s]
+Dec  5 17:56:08 carrel: Erase confirmed
+Dec  5 17:56:11 anna[4813]: DEBUG: retrieving partman-auto 177
+Dec  5 17:56:11 anna[4813]: DEBUG: retrieving partman-auto-raid 55
+Dec  5 17:56:26 anna-install: Installing partman-auto-lvm
+Dec  5 17:56:27 anna[10137]: DEBUG: retrieving partman-auto-lvm 103
+Dec  5 17:56:27 anna-install: Installing partman-auto-crypto
+Dec  5 17:56:27 anna[10231]: DEBUG: retrieving partman-auto-crypto 38
+Dec  5 17:56:29 preseed: running preseed command partman/early_command: sh /cdrom/carrel/partition.sh
+Dec  5 17:56:29 carrel: mode=usb cdrom=/dev/sdb1 (sdb) hd-media= ()
+Dec  5 17:56:29 carrel: mounts: rootfs /;tmpfs /run;proc /proc;sysfs /sys;devtmpfs /dev;devpts /dev/pts;/dev/sdb1 /cdrom;
+Dec  5 17:56:29 carrel: candidate /dev/sda: 20 GB QEMU HARDDISK
+Dec  5 17:56:29 carrel: installing on /dev/sda (of 1 candidates)
+Dec  5 17:56:59 base-installer: deb cdrom:[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/repo/ /
+Dec  5 17:56:59 base-installer: deb cdrom:[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/wifi/ /
+Dec  5 17:57:00 base-installer: Ign:2 cdrom://[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/repo  InRelease
+Dec  5 17:57:00 base-installer: Ign:3 cdrom://[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/wifi  InRelease
+Dec  5 17:57:00 base-installer: Err:5 cdrom://[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/repo  Release
+Dec  5 17:57:00 base-installer: Err:6 cdrom://[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/wifi  Release
+Dec  5 17:57:00 base-installer: E: The repository 'cdrom://[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/repo  Release' does not have a Release file.
+Dec  5 17:57:00 base-installer: E: The repository 'cdrom://[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/wifi  Release' does not have a Release file.
+Dec  5 17:57:23 apt-setup: deb cdrom:[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/repo/ /
+Dec  5 17:57:23 apt-setup: deb cdrom:[Debian GNU/Linux 13.8.0 _Trixie_ - Official amd64 NETINST with firmware 20261121-09:46]/carrel/wifi/ /
+Dec  5 17:57:40 preseed: running preseed command preseed/late_command: sh /cdrom/carrel/late.sh
+Dec  5 17:57:42 carrel: installing Haint Blue into the new system
+Dec  5 17:59:04 carrel: Haint Blue install failed (see /var/log/carrel-install.log)
+Dec  5 17:59:04 carrel:   Setting up libwebkit2gtk-4.1-0:amd64 (2.52.6-1~deb13u1) ...^M
+Dec  5 17:59:04 carrel:   Setting up gir1.2-webkit2-4.1:amd64 (2.52.6-1~deb13u1) ...^M
+Dec  5 17:59:04 carrel:   Setting up carrel (1.60) ...^M
+Dec  5 17:59:04 carrel:   Running in chroot, ignoring command 'daemon-reload'^M^M
+Dec  5 17:59:04 carrel:   Created symlink '/etc/systemd/system/default.target' → '/usr/lib/systemd/system/graphical.target'.^M^M
+Dec  5 17:59:04 carrel:   dpkg: error processing package carrel (--configure):^M
+Dec  5 17:59:04 carrel:    installed carrel package post-installation script subprocess returned error exit status 1^M
+Dec  5 17:59:04 carrel:   Processing triggers for libc-bin (2.41-12+deb13u5) ...^M
+Dec  5 17:59:04 carrel:   Processing triggers for systemd (257.13-1~deb13u1) ...^M
+Dec  5 17:59:04 carrel:   Processing triggers for libreoffice-common (4:25.2.3-2+deb13u9) ...^M
+Dec  5 17:59:04 carrel:   Processing triggers for udev (257.13-1~deb13u1) ...^M
+Dec  5 17:59:04 carrel:   Processing triggers for procps (2:4.0.4-9) ...^M
+Dec  5 17:59:04 carrel:   Processing triggers for ca-certificates (20250419+deb13u1) ...^M
+Dec  5 17:59:04 carrel:   Updating certificates in /etc/ssl/certs...^M
+Dec  5 17:59:04 carrel:   0 added, 0 removed; done.^M
+Dec  5 17:59:04 carrel:   Running hooks in /etc/ca-certificates/update.d...^M
+Dec  5 17:59:04 carrel:   done.^M
+Dec  5 17:59:04 carrel:   Processing triggers for dictionaries-common (1.30.10) ...^M
+Dec  5 17:59:04 carrel:   Processing triggers for initramfs-tools (0.148.4) ...^M
+Dec  5 17:59:04 carrel:   update-initramfs: Generating /boot/initrd.img-6.12.117+deb13-amd64^M
+Dec  5 17:59:04 carrel:   W: plymouth: The plugin label-pango.so is missing, the selected theme might not work as expected.^M
+Dec  5 17:59:04 carrel:   W: plymouth: You might want to install the plymouth-themes package to fix this.^M
+Dec  5 17:59:04 carrel:   Errors were encountered while processing:^M
+Dec  5 17:59:04 carrel:    carrel^M
+Dec  5 17:59:04 carrel:   E: Sub-process /usr/bin/dpkg returned an error code (1)
