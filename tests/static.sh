@@ -84,6 +84,29 @@ assert chr(0xE010 + round(63 * 13 / 100)) in b[\"battery\"][\"full_text\"]
 '"
 check fc-scan --format '%{charset}\n' "$P/usr/share/fonts/truetype/carrel/carrel-icons.ttf"
 check sh -n "$P/etc/default/grub.d/carrel.cfg"   # grub-mkconfig sources it as shell
+# grub-mkconfig sources it with "set -e": it has to read through on every kind of machine (an
+# Intel Mac without gmux, one with gmux, another graphics chip, not a Mac at all), with the
+# boot screen switched off only on the first and the native backlight on all but gmux ones.
+cfg_machines() {
+  local dir apple intel gmux out want_ply want_bl
+  dir=$(mktemp -d)
+  for apple in 0 1; do for intel in 0 1; do for gmux in 0 1; do
+    rm -rf "$dir/sys" && mkdir -p "$dir/sys/class/dmi/id" "$dir/sys/bus/pci/devices/0000:00:02.0" "$dir/sys/bus/acpi/devices"
+    [ $apple = 1 ] && echo "Apple Inc." > "$dir/sys/class/dmi/id/sys_vendor" || echo "QEMU" > "$dir/sys/class/dmi/id/sys_vendor"
+    [ $intel = 1 ] && echo 0x8086 > "$dir/sys/bus/pci/devices/0000:00:02.0/vendor" || echo 0x1234 > "$dir/sys/bus/pci/devices/0000:00:02.0/vendor"
+    [ $gmux = 1 ] && mkdir -p "$dir/sys/bus/acpi/devices/APP000B:00"
+    sed "s#/sys/#$dir/sys/#g; s#/var/lib/carrel/#$dir/state/#g" "$P/etc/default/grub.d/carrel.cfg" > "$dir/carrel.cfg"
+    out=$(sh -ec ". '$dir/carrel.cfg'; echo \"\$GRUB_CMDLINE_LINUX | \$GRUB_CMDLINE_LINUX_DEFAULT\"") \
+      || { echo "    carrel.cfg stops under set -e (Apple $apple, Intel $intel, gmux $gmux)"; rm -rf "$dir"; return 1; }
+    want_ply=$(( apple && intel && !gmux )); want_bl=$(( !gmux ))
+    case $out in *plymouth.enable=0*) [ $want_ply = 1 ] ;; *) [ $want_ply = 0 ] ;; esac \
+      || { echo "    plymouth.enable=0 wrong (Apple $apple, Intel $intel, gmux $gmux): $out"; rm -rf "$dir"; return 1; }
+    case $out in *acpi_backlight=native*) [ $want_bl = 1 ] ;; *) [ $want_bl = 0 ] ;; esac \
+      || { echo "    acpi_backlight=native wrong (Apple $apple, Intel $intel, gmux $gmux)"; rm -rf "$dir"; return 1; }
+  done; done; done
+  rm -rf "$dir"
+}
+check cfg_machines
 if command -v grub-script-check >/dev/null; then   # GRUB's own script language (no && or ||)
   sed -n "/^cat <<'GRUB'/,/^GRUB\$/p" "$P/etc/grub.d/06_carrel_screen" | sed '1d;$d' > "${TMPDIR:-/tmp}/carrel-06.cfg"
   check grub-script-check "${TMPDIR:-/tmp}/carrel-06.cfg"
