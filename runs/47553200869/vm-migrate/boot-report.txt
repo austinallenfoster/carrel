@@ -1,0 +1,25 @@
+Haint Blue 1.61 · Ubuntu 24.04 PC v2 (i440FX + PIIX, arch_caps fix, 1996) · kernel 6.12.118+deb13-amd64 · virtio-pci
+Start settings:
+   ro console=tty0 console=ttyS0,115200 earlyprintk=ttyS0,115200 consoleblank=0 vt.default_red=31,214,120,200,127,190,127,236,155,230,150,225,160,210,160,250 vt.d
+  efault_grn=30,98,170,165,182,140,182,232,150,120,200,195,205,165,205,248 vt.default_blu=27,84,110,90,187,170,187,223,139,105,135,120,210,195,210,243 acpi_backli
+  ght=native quiet splash fbcon=map:9 loglevel=1 systemd.show_status=false rd.systemd.show_status=false rd.udev.log_level=0 udev.log_level=0 vt.global_cursor_defa
+  ult=0 plymouth.nolog mem_sleep_default=s2idle drm_kms_helper.fbdev_emulation=0
+Text console: Console: colour dummy device 80x25;
+Startup disk: (not a Mac, or not run)
+Brightness: no backlight found
+Seconds from power-on (this start):
+  2.90 kernel: fb0: VESA VGA frame buffer device
+  2.90 carrel-curtain: not Intel graphics: nothing to do
+  3.24 systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
+  5.52 systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+  5.71 systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
+  5.76 systemd[1]: Started greetd.service - Greeter daemon.
+  5.89 greetd[768]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
+  5.96 (systemd)[825]: pam_unix(systemd-user:session): session opened for user writer(uid=1001) by writer(uid=0)
+  8.13 carrel-start[1287]: Startup logo lifted
+  8.87 systemd[1]: carrel-splash-done.service: Deactivated successfully.
+  8.88 systemd[1]: Startup finished in 2.152s (kernel) + 6.731s (userspace) = 8.884s.
+  168.07 sudo[9353]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  168.41 carrel-start[9410]: Startup logo lifted
+  171.08 sudo[9719]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  245.29 sudo[10697]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)

@@ -1,14 +1,6 @@
-Dec 05 18:00:48 haintblue kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
-Dec 05 18:00:48 haintblue kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
-Dec 05 18:00:48 haintblue kernel: amd_pstate: The CPPC feature is supported but currently disabled by the BIOS.
-                                  Please enable it if your BIOS has the CPPC option.
-Dec 05 18:00:48 haintblue kernel: amd_pstate: the _CPC object is not present in SBIOS or ACPI disabled
-Dec 05 18:00:48 haintblue kernel: ata1.00: Model 'QEMU HARDDISK', rev '2.5+', applying quirks: bridgeok
-Dec 05 18:00:48 haintblue kernel: ata1.00: LPM support broken, forcing max_power
-Dec 05 18:00:48 haintblue kernel: ata1.00: LPM support broken, forcing max_power
-Dec 05 18:00:48 haintblue systemd-udevd[370]: /usr/lib/udev/rules.d/90-alsa-restore.rules:18 GOTO="alsa_restore_std" has no matching label, ignoring.
-Dec 05 18:00:48 haintblue systemd-udevd[370]: /usr/lib/udev/rules.d/90-alsa-restore.rules:18 The line has no effect any more, dropping.
-Dec 05 18:00:48 haintblue systemd-udevd[370]: /usr/lib/udev/rules.d/90-alsa-restore.rules:22 GOTO="alsa_restore_std" has no matching label, ignoring.
-Dec 05 18:00:48 haintblue systemd-udevd[370]: /usr/lib/udev/rules.d/90-alsa-restore.rules:22 The line has no effect any more, dropping.
-Dec 05 18:00:49 haintblue kernel: FAT-fs (sda1): Volume was not properly unmounted. Some data may be corrupt. Please run fsck.
-Dec 05 18:00:57 haintblue kernel: kauditd_printk_skb: 96 callbacks suppressed
+Dec 05 18:33:14 haintblue kernel: RETBleed: WARNING: Spectre v2 mitigation leaves CPU vulnerable to RETBleed attacks, data leaks possible!
+Dec 05 18:33:14 haintblue kernel: ata1.00: Model 'QEMU HARDDISK', rev '2.5+', applying quirks: bridgeok
+Dec 05 18:33:14 haintblue kernel: ata1.00: LPM support broken, forcing max_power
+Dec 05 18:33:14 haintblue kernel: ata1.00: LPM support broken, forcing max_power
+Dec 05 18:33:28 haintblue kernel: kauditd_printk_skb: 96 callbacks suppressed
+Dec 05 18:33:28 haintblue kernel: device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
