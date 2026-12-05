@@ -1,0 +1,25 @@
+Haint Blue 1.50 · Ubuntu 24.04 PC v2 (i440FX + PIIX, arch_caps fix, 1996) · kernel 6.12.118+deb13-amd64 · virtio-pci
+Start settings:
+   ro console=tty0 console=ttyS0,115200 earlyprintk=ttyS0,115200 consoleblank=0 vt.default_red=31,214,120,200,127,190,127,236,155,230,150,225,160,210,160,250 vt.d
+  efault_grn=30,98,170,165,182,140,182,232,150,120,200,195,205,165,205,248 vt.default_blu=27,84,110,90,187,170,187,223,139,105,135,120,210,195,210,243 acpi_backli
+  ght=native quiet splash fbcon=map:9 loglevel=1 systemd.show_status=false rd.systemd.show_status=false rd.udev.log_level=0 udev.log_level=0 vt.global_cursor_defa
+  ult=0 plymouth.nolog mem_sleep_default=s2idle drm_kms_helper.fbdev_emulation=0
+Text console: Console: colour dummy device 80x25;
+Startup disk: (not a Mac, or not run)
+Brightness: no backlight found
+Seconds from power-on (this start):
+  2.00 kernel: fb0: VESA VGA frame buffer device
+  2.01 carrel-curtain: not Intel graphics: nothing to do
+  2.18 systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
+  3.76 systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+  3.82 systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
+  3.84 systemd[1]: Started greetd.service - Greeter daemon.
+  3.91 greetd[770]: pam_unix(greetd:session): session opened for user writer(uid=1001) by writer(uid=0)
+  3.99 (systemd)[800]: pam_unix(systemd-user:session): session opened for user writer(uid=1001) by writer(uid=0)
+  5.62 carrel-start[1092]: Startup logo lifted
+  6.40 systemd[1]: carrel-splash-done.service: Deactivated successfully.
+  6.40 systemd[1]: Startup finished in 1.531s (kernel) + 4.876s (userspace) = 6.407s.
+  164.33 sudo[5762]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  164.66 carrel-start[5803]: Startup logo lifted
+  167.03 sudo[6126]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
+  239.56 sudo[7079]: pam_unix(sudo:session): session opened for user writer(uid=1001) by keeper(uid=1000)
