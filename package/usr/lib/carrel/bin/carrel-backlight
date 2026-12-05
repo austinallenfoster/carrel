@@ -144,13 +144,20 @@ fi
 # As systemd does: never restore to nearly dark (at least 5%), never past the top.
 (( want < max / 20 )) && want=$(( max / 20 ))
 (( want > max )) && want=$max
-# carrel-splash (carrel-splash.service, ordered before this) put Haint Blue's startup picture
-# on the screen early and lifted the curtain on it, to the saved brightness: from here on, a
-# normal start's fade to it (nothing to see when it's already there).
+# carrel-splash (carrel-splash.service) put Haint Blue's startup picture on the screen early
+# and lifted the curtain on it, to the saved brightness: nothing left to do. Not yet (it runs
+# alongside, unordered: nothing waits for it but the session): the session lifts it on sway's
+# first frame, unless carrel-splash has by then (carrel-backlight lift finds the screen lit).
 if [[ -r $NOTE && $dev == intel_backlight && ! -e ${CARREL_RUN:-/run}/carrel-splash-shown ]]; then
   # The curtain's down: dark until the session's startup screen is drawn (carrel-start lifts it).
   printf 'device=%s\nwant=%s\n' "$dev" "$want" > "$LIFT.new" && chmod 0644 "$LIFT.new" && mv -f "$LIFT.new" "$LIFT"
   logger -t carrel-backlight "$dev: firmware left it at $now/$max; dark until Haint Blue's startup screen is drawn, then $want ($from)"
+  exit 0
+fi
+# Already there (carrel-splash lifted it to the saved brightness): nothing to fade, and no
+# half-second wait on the way to the session (this unit is before sysinit.target).
+if (( now - want <= max / 100 && want - now <= max / 100 )); then
+  logger -t carrel-backlight "$dev: already at $now/$max (the startup picture's lift); $want ($from)"
   exit 0
 fi
 logger -t carrel-backlight "$dev: firmware left it at $now/$max; restoring $want ($from) in a fade"

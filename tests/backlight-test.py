@@ -152,6 +152,16 @@ with tempfile.TemporaryDirectory() as tmp:
     bl(env, "load", "backlight:intel_backlight")
     check(read(os.path.join(sysd, "brightness")) == "2000" and not os.path.exists(os.path.join(root, "run/carrel-curtain-lift")),
           "after carrel-splash: faded on to the saved brightness at startup, nothing for the session to lift")
+    # carrel-splash lifted it to the saved brightness already (as it does from 1.62): nothing
+    # to fade, and no half-second wait on the way to the session.
+    root, env, sysd = setup(tmp, actual=2000)
+    open(os.path.join(root, "run/carrel-splash-shown"), "w").close()
+    t = time.monotonic()
+    bl(env, "load", "backlight:intel_backlight")
+    took = time.monotonic() - t
+    check(read(os.path.join(sysd, "brightness")).strip() in ("", "2000") and "already at 2000" in read(env["LOG"])
+          and not os.path.exists(os.path.join(root, "run/carrel-curtain-lift")) and took < 0.3,
+          f"after carrel-splash, already at the saved brightness: no fade, no wait ({took:.2f} s)")
 
     # At shut down: the screen's brightness into GRUB's environment (for the next start's
     # startup picture), once; not nearly dark; nothing for the keyboard's light.

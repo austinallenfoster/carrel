@@ -9,9 +9,9 @@ DefaultDependencies=no
 ConditionPathExists=|/run/carrel-curtain
 ConditionKernelCommandLine=|carrel.splash=force
 ConditionKernelCommandLine=!carrel.splash=0
-# Before systemd-backlight's restore (carrel-backlight load), so it knows whether the
-# curtain is already up (/run/carrel-splash-shown) or still to lift on sway's first frame.
-Before=systemd-backlight@backlight:intel_backlight.service sysinit.target
+# Nothing waits for it but the session (greetd: After=, so sway never finds the display still
+# held): not sysinit.target, not the backlight's restore. If it hasn't lifted the curtain by
+# sway's first frame, the session does (carrel-backlight lift).
 # Its picture (/boot is the system partition on a Haint Blue Mac: nothing to wait for).
 RequiresMountsFor=/boot/grub/carrel
 
@@ -22,7 +22,7 @@ ExecStart=/usr/lib/carrel/bin/carrel-splash
 StandardOutput=null
 StandardError=null
 # It gives up after three seconds of waiting for the screen; this is only a backstop.
-TimeoutStartSec=8
+TimeoutStartSec=6
 
 [Install]
 WantedBy=sysinit.target

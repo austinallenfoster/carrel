@@ -352,18 +352,11 @@ int main(int argc, char **argv)
     if (!forced && access("/run/carrel-curtain", F_OK) == 0) lift();
 
     /* The frame to the driver: the picture stays on the screen until sway's first frame
-     * replaces it, with nothing of ours left running. (Without CLOSEFB, closing would take the
-     * picture off the screen: then this stays, until something else is on it, up to a minute.) */
+     * replaces it, with nothing of ours left running (DRM_IOCTL_MODE_CLOSEFB: Linux 6.8 on;
+     * Debian 13 has 6.12). */
     struct drm_mode_closefb cl = {.fb_id = fbc.fb_id};
-    if (xioctl(fd, DRM_IOCTL_MODE_CLOSEFB, &cl) == 0) {
-        close(fd);
-        return 0;
-    }
-    (void)xioctl(fd, DRM_IOCTL_DROP_MASTER, NULL);
-    for (int i = 0; i < 1200; i++) {
-        struct drm_mode_crtc now = {.crtc_id = crtc_id};
-        if (xioctl(fd, DRM_IOCTL_MODE_GETCRTC, &now) == 0 && now.fb_id != fbc.fb_id) break;
-        nap_ms(50);
-    }
+    if (xioctl(fd, DRM_IOCTL_MODE_CLOSEFB, &cl) != 0)
+        say("couldn't leave the picture with the driver (%s): black until sway's first frame", strerror(errno));
+    close(fd);
     return 0;
 }
