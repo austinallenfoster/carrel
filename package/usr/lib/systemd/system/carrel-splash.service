@@ -1,0 +1,28 @@
+[Unit]
+# Haint Blue's startup picture (the logo on paper) on a Mac's screen as soon as the Intel
+# graphics driver has found it, with the backlight curtain lifted on it (carrel-curtain put the
+# backlight out for the driver's takeover). First thing in the installed system: the startup
+# image is over too soon on these Macs (within 20 ms of the driver starting).
+Description=Haint Blue: the startup picture as soon as the screen is ready
+DefaultDependencies=no
+# After a curtain, or carrel.splash=force (tests, in QEMU); never with carrel.splash=0.
+ConditionPathExists=|/run/carrel-curtain
+ConditionKernelCommandLine=|carrel.splash=force
+ConditionKernelCommandLine=!carrel.splash=0
+# Before systemd-backlight's restore (carrel-backlight load), so it knows whether the
+# curtain is already up (/run/carrel-splash-shown) or still to lift on sway's first frame.
+Before=systemd-backlight@backlight:intel_backlight.service sysinit.target
+# Its picture (/boot is the system partition on a Haint Blue Mac: nothing to wait for).
+RequiresMountsFor=/boot/grub/carrel
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/carrel/bin/carrel-splash
+# It logs to the kernel's log itself (it may start before the journal does).
+StandardOutput=null
+StandardError=null
+# It gives up after three seconds of waiting for the screen; this is only a backstop.
+TimeoutStartSec=8
+
+[Install]
+WantedBy=sysinit.target

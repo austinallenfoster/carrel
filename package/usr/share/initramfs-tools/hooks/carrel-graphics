@@ -13,13 +13,6 @@ manual_add_modules i915
 # At the same path (a target directory that doesn't exist yet is taken as the file's name:
 # 1.48 copied it as /usr/lib/carrel/bin, and the curtain never ran).
 [ -x /usr/lib/carrel/bin/carrel-curtain ] && copy_exec /usr/lib/carrel/bin/carrel-curtain
-# The startup picture for carrel-splash (the logo on paper at this screen's size, as sway
-# starts on), unpacked: the startup image itself is compressed.
-if [ -x /usr/lib/carrel/bin/carrel-splash ] && [ -r /boot/grub/carrel/logo-screen.rgb.gz ]; then
-  copy_exec /usr/lib/carrel/bin/carrel-splash
-  mkdir -p "$DESTDIR/usr/share/carrel"
-  gzip -dc /boot/grub/carrel/logo-screen.rgb.gz > "$DESTDIR/usr/share/carrel/splash.rgb" || rm -f "$DESTDIR/usr/share/carrel/splash.rgb"
-fi
 # No text (label) plugins for the boot screen: with one, Plymouth's script plugin shows the
 # kernel's log in a console viewer over the screen as it starts (seen on a MacBook Air set up
 # by an older Haint Blue: lines of log over the boot menu's picture). Haint Blue's boot screen

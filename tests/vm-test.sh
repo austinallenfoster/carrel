@@ -536,9 +536,13 @@ check_curtain() {
 check_splash() {
   log "Checking the startup picture (carrel-splash)"
   local n out
+  # From the installed system now (carrel-splash.service): the startup image is over too soon
+  # on the Macs (1.58-1.61 ran it from there).
   n=$(vm "sudo lsinitramfs /boot/initrd.img-\$(uname -r) | grep -cE 'bin/carrel-splash\$|share/carrel/splash.rgb\$'" 2>/dev/null)
-  if [[ $n == 2 ]]; then pass "The startup picture and carrel-splash are in the startup image"
-  else flunk "carrel-splash or its picture isn't in the startup image ($n of 2)"; fi
+  if [[ $n == 0 ]] && vm "systemctl is-enabled carrel-splash.service" | grep -qx enabled \
+     && vm "test -s /boot/grub/carrel/logo-screen.rgb"; then
+    pass "carrel-splash runs from the installed system (its service on, its picture on the disk, nothing in the startup image)"
+  else flunk "carrel-splash not set up to run from the installed system (in the startup image: $n; service: $(vm "systemctl is-enabled carrel-splash.service" 2>&1))"; fi
   # The picture at the size carrel-splash will use here: the connected screen's preferred mode
   # (listed first). (This machine's power-on screens are 1440x900, its screen 1280x800; on a
   # Mac both are the built-in screen's own size.)
@@ -561,6 +565,21 @@ check_splash() {
   else flunk "carrel-splash didn't draw the startup picture (corner $corner, darkest in the middle ${mid:-?}; splash-drawn.png): $out"; fi
   vm "sudo pkill -x carrel-splash; sudo rm -rf /run/splash-test.rgb /run/splash-test /run/splash-test.size; sudo systemctl start greetd" >/dev/null 2>&1
   sleep 20
+}
+
+# carrel-splash.service in a real start (carrel.splash=force for that start; see before the
+# reboot): it ran after the hand-over, waited for the driver's card and screen, and put the
+# picture up (or found the screen held by this machine's boot screen, which a Mac doesn't run).
+check_splash_start() {
+  local j
+  j=$(vm "sudo journalctl -b -o short-monotonic --no-pager -t carrel-splash; echo result=\$(systemctl show -p Result --value carrel-splash.service)
+          sudo grub-editenv /boot/grub/grubenv unset carrel_splash" 2>/dev/null)
+  echo "$j" > "$OUT/splash-start.txt"
+  if grep -q 'startup picture on screen' <<<"$j" && grep -qx 'result=success' <<<"$j"; then
+    pass "carrel-splash.service puts the startup picture up in a real start ($(grep -o "the driver's card after [0-9]* ms, its screen after [0-9]*" <<<"$j" | head -n 1) ms)"
+  elif grep -q "couldn't show the startup picture" <<<"$j" && grep -qx 'result=success' <<<"$j"; then
+    pass "carrel-splash.service finds the screen in a real start (this machine's boot screen holds it; a Mac's runs none)"
+  else flunk "carrel-splash.service in a real start: $(grep 'carrel-splash' <<<"$j" | tail -n 1 | cut -c1-160) ($(grep '^result=' <<<"$j"); splash-start.txt)"; fi
 }
 
 # carrel-splash-done with no boot screen running (as on Intel Macs, plymouth.enable=0): it
@@ -765,8 +784,17 @@ else
   else pass "Broadcom's driver (installed everywhere by 1.4) removed: no Broadcom chip here"; fi
 fi
 laptop_network
+# This start with the startup picture forced on (carrel.splash=force: on a Mac it follows the
+# backlight curtain, Intel only), made at this machine's screen size: carrel-splash.service in a
+# real start, after the hand-over to the installed system, once the driver has the screen.
+vm "sz=\$(for s in /sys/class/drm/card*-*/status; do [ \"\$(cat \"\$s\")\" = connected ] && head -n 1 \"\${s%/status}/modes\" && break; done)
+    sudo /usr/lib/carrel/bin/carrel-boot-screen --size \"\$sz\" --out /tmp/splash-sized >/dev/null
+    sudo cp /tmp/splash-sized/logo-screen.rgb /boot/grub/carrel/logo-screen.rgb
+    [ -e /boot/grub/grubenv ] || sudo grub-editenv /boot/grub/grubenv create
+    sudo grub-editenv /boot/grub/grubenv set carrel_splash=force" >/dev/null 2>&1 || true
 reboot_and_film "pkg"
 first_start
+check_splash_start
 check_running
 check_going_down
 check_sound

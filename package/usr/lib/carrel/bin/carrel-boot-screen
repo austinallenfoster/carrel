@@ -134,6 +134,14 @@ def make(size, out):
         for r in menu:
             f.write(r)
     os.replace(tmp, os.path.join(out, "logo-screen.rgb.gz"))
+    # And unpacked, for carrel-splash (the startup picture the moment the graphics driver has
+    # the screen, before sway): read straight from the disk at the very start.
+    tmp = os.path.join(out, "logo-screen.rgb.new")
+    with open(tmp, "wb") as f:
+        f.write(struct.pack("<II", w, h))
+        for r in menu:
+            f.write(r)
+    os.replace(tmp, os.path.join(out, "logo-screen.rgb"))
     paste(menu, prompt, (w - prompt[0]) // 2, int(h * 0.84))
     write_png(os.path.join(out, "splash.png"), menu)
     for part in "cwe":
@@ -220,27 +228,17 @@ def main(args):
                     and os.path.exists(os.path.join(OUT, "black.png"))
                     and os.path.exists(os.path.join(OUT, "menu-dark.png"))
                     and os.path.exists(os.path.join(OUT, "box-dark.png"))
-                    and os.path.exists(os.path.join(OUT, "logo-screen.rgb.gz")))
+                    and os.path.exists(os.path.join(OUT, "logo-screen.rgb.gz"))
+                    and os.path.exists(os.path.join(OUT, "logo-screen.rgb")))
         except OSError:
             same = False
         if same:
             return 0
     make(size, OUT)
     print(f"Haint Blue: boot screens made for {text}")
-    if "--if-changed" not in args:
-        # (postinst: it rebuilds the startup image itself, if the picture changed.)
-        write_size(text)
-        return 0
-    update_grub()
-    # The startup image carries the startup picture (carrel-splash): made again in the
-    # background, gently (this start doesn't need it), never alongside an install (dpkg
-    # rebuilds it then, and two at once would spoil it: tried again next start). The size is
-    # noted only once it's done, so an interrupted rebuild is made again at the next start.
-    job = ("pgrep -x dpkg >/dev/null || pgrep -x apt-get >/dev/null || pgrep -x apt >/dev/null && exit 0; "
-           f"update-initramfs -u && mkdir -p {os.path.dirname(SIZE_FILE)} && echo {text} > {SIZE_FILE}")
-    subprocess.run(["systemd-run", "--quiet", "--collect", "--no-block", "--unit=carrel-startup-image",
-                    "-p", "Nice=19", "-p", "IOSchedulingClass=idle", "/bin/sh", "-c", job],
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    write_size(text)
+    if "--if-changed" in args:
+        update_grub()
     return 0
 
 

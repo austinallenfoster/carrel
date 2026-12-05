@@ -144,8 +144,9 @@ fi
 # As systemd does: never restore to nearly dark (at least 5%), never past the top.
 (( want < max / 20 )) && want=$(( max / 20 ))
 (( want > max )) && want=$max
-# carrel-splash put Haint Blue's startup picture on the screen early and lifted the curtain
-# on it (to the firmware's brightness): from here on, a normal start's fade to the saved one.
+# carrel-splash (carrel-splash.service, ordered before this) put Haint Blue's startup picture
+# on the screen early and lifted the curtain on it, to the saved brightness: from here on, a
+# normal start's fade to it (nothing to see when it's already there).
 if [[ -r $NOTE && $dev == intel_backlight && ! -e ${CARREL_RUN:-/run}/carrel-splash-shown ]]; then
   # The curtain's down: dark until the session's startup screen is drawn (carrel-start lifts it).
   printf 'device=%s\nwant=%s\n' "$dev" "$want" > "$LIFT.new" && chmod 0644 "$LIFT.new" && mv -f "$LIFT.new" "$LIFT"
